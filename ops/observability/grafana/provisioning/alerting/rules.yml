@@ -472,6 +472,150 @@ groups:
         annotations:
           summary: "Mais de 2% das requisições da API do Oriens terminaram em 5xx nos últimos 5 minutos (com ao menos 0,05 req/s). Loki: {container=\"oriens-api\"}."
 
+  # Oriens daily backup (Guga2111/Oriens ops/backup, Oriens #157): textfile metrics written by
+  # oriens-backup.service and oriens-backup-drill.service. Publish only after the job is installed,
+  # otherwise "Oriens monitoramento do backup ausente" fires.
+  - orgId: 1
+    name: oriens-backup
+    folder: Oriens
+    interval: 1m
+    rules:
+      - uid: oriens-backup-failed
+        title: Oriens backup falhou
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max(oriens_backup_success == bool 0)"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "A última execução do backup do Oriens falhou (banco ou uploads). Confira sudo journalctl -u oriens-backup.service. Guia: Guga2111/Oriens ops/backup/README.md."
+      - uid: oriens-backup-stale
+        title: Oriens backup atrasado
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max(time() - oriens_backup_last_success_timestamp_seconds > bool 93600)"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "O último backup bem-sucedido do Oriens (banco ou uploads) tem mais de 26 horas. Confira o timer e o journal. Guia: Guga2111/Oriens ops/backup/README.md."
+      - uid: oriens-backup-monitoring
+        title: Oriens monitoramento do backup ausente
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max(absent(oriens_backup_success{kind=\"database\"}) or absent(oriens_backup_success{kind=\"uploads\"}) or (up{job=\"node-exporter\"} == bool 0) or node_textfile_scrape_error)"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "As métricas do backup do Oriens sumiram ou o node-exporter não lê o textfile. Sem elas, falha e atraso não alertam. Guia: Guga2111/Oriens ops/backup/README.md."
+      - uid: oriens-backup-storage
+        title: Oriens backup perto do limite gratuito
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max(oriens_backup_projected_storage_bytes) > bool 1600000000"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "A retenção projetada do backup do Oriens passou de 1,6 GB (80% do limite local de 2 GB, dentro da franquia do R2). Revise retenção e tamanhos antes do bloqueio. Guia: Guga2111/Oriens ops/backup/README.md."
+      - uid: oriens-backup-restore-stale
+        title: Oriens ensaio de restauração atrasado
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max(time() - oriens_backup_restore_timestamp_seconds > bool 2678400 or on() absent(oriens_backup_restore_timestamp_seconds))"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "Nenhum ensaio de restauração isolado do Oriens nos últimos 31 dias. Rode oriens-backup-drill.service e registre na tarefa. Guia: Guga2111/Oriens ops/backup/README.md."
+
   # Heartbeat (D71). Always firing: the "healthchecks" route pings Healthchecks.io every few minutes and
   # Healthchecks.io alerts the same Telegram when the pings stop (VPS, Docker, network or Grafana down).
   - orgId: 1
