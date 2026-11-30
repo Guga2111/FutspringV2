@@ -11,8 +11,9 @@
   ["oriens restore recent", "backup-restore-stale", {"oriens_backup_restore_timestamp_seconds": -86400}, 0],
   ["oriens space blocked", "backup-space", {"oriens_backup_space_blocked{kind=\"database\"}": 1, "oriens_backup_space_blocked{kind=\"uploads\"}": 0}, 1],
   ["oriens space ok", "backup-space", {"oriens_backup_space_blocked{kind=\"database\"}": 0, "oriens_backup_space_blocked{kind=\"uploads\"}": 0}, 0],
-  ["oriens disk low", "backup-disk-low", {"oriens_backup_filesystem_avail_bytes": 8000000000, "oriens_backup_min_free_bytes": 5000000000}, 1],
-  ["oriens disk ok", "backup-disk-low", {"oriens_backup_filesystem_avail_bytes": 20000000000, "oriens_backup_min_free_bytes": 5000000000}, 0],
+  ["oriens disk low", "backup-disk-low", {"node_filesystem_avail_bytes{job=\"node-exporter\", fstype=\"ext4\", mountpoint=\"/\"}": 8000000000, "oriens_backup_min_free_bytes": 5000000000}, 1],
+  ["oriens disk ok", "backup-disk-low", {"node_filesystem_avail_bytes{job=\"node-exporter\", fstype=\"ext4\", mountpoint=\"/\"}": 20000000000, "oriens_backup_min_free_bytes": 5000000000}, 0],
   ["oriens storage near limit", "backup-storage", {"oriens_backup_stored_bytes": 1700000000, "oriens_backup_max_total_bytes": 2000000000}, 1],
-  ["oriens storage ok", "backup-storage", {"oriens_backup_stored_bytes": 50000000, "oriens_backup_max_total_bytes": 2000000000}, 0]
+  ["oriens storage ok", "backup-storage", {"oriens_backup_stored_bytes": 50000000, "oriens_backup_max_total_bytes": 2000000000}, 0],
+  ["oriens disk low on boot ignored", "backup-disk-low", {"node_filesystem_avail_bytes{job=\"node-exporter\", fstype=\"ext4\", mountpoint=\"/boot\"}": 1000, "node_filesystem_avail_bytes{job=\"node-exporter\", fstype=\"ext4\", mountpoint=\"/\"}": 20000000000, "oriens_backup_min_free_bytes": 5000000000}, 0]
 ]

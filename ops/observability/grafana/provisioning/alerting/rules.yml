@@ -598,7 +598,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(oriens_backup_filesystem_avail_bytes < bool (2 * oriens_backup_min_free_bytes))"
+                expr: "min(node_filesystem_avail_bytes{job=\"node-exporter\", fstype=~\"ext4|xfs|btrfs\", mountpoint!~\"/boot.*\"}) < bool (2 * max(oriens_backup_min_free_bytes))"
                 instant: true
                 range: false
           - refId: C
@@ -615,7 +615,7 @@ groups:
         labels:
           project: oriens
         annotations:
-          summary: "O disco de /var/backups/oriens (o mesmo do app) tem menos que o dobro de min_free_bytes livre. O próximo backup pode ser recusado. Guia: Guga2111/Oriens ops/backup/README.md."
+          summary: "Um disco da VPS (o de /var/backups/oriens é o mesmo do app) tem menos que o dobro de min_free_bytes livre, medido pelo node-exporter a cada coleta. O próximo backup pode ser recusado. Guia: Guga2111/Oriens ops/backup/README.md."
       - uid: oriens-backup-storage
         title: Oriens backups perto do limite
         condition: C
