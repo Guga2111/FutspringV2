@@ -409,3 +409,100 @@ groups:
         execErrState: Error
         annotations:
           summary: "Teste de recuperação verificado há mais de 31 dias ou sem evidência. Execute o procedimento manual com orçamento reservado."
+
+  # Oriens API (job oriens-api, application="oriens-api"). The host disk is covered by "Disco" above:
+  # /opt/oriens-uploads and the Docker images live on the same VPS filesystems.
+  - orgId: 1
+    name: oriens
+    folder: Oriens
+    interval: 1m
+    rules:
+      - uid: oriens-api-down
+        title: Oriens API fora
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "up{job=\"oriens-api\"}"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: lt, params: [1] }
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "A API do Oriens não responde ao Prometheus há 2 minutos (container oriens-api parado, travado ou fora da rede observability). Runbook: docs/runbook.md do Oriens."
+      - uid: oriens-http-5xx
+        title: Oriens erros 5xx
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "(sum(rate(http_server_requests_seconds_count{application=\"oriens-api\", outcome=\"SERVER_ERROR\"}[5m])) or vector(0)) / sum(rate(http_server_requests_seconds_count{application=\"oriens-api\"}[5m])) and on() sum(rate(http_server_requests_seconds_count{application=\"oriens-api\"}[5m])) > 0.05"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0.02] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "Mais de 2% das requisições da API do Oriens terminaram em 5xx nos últimos 5 minutos (com ao menos 0,05 req/s). Loki: {container=\"oriens-api\"}."
+
+  # Heartbeat (D71). Always firing: the "healthchecks" route pings Healthchecks.io every few minutes and
+  # Healthchecks.io alerts the same Telegram when the pings stop (VPS, Docker, network or Grafana down).
+  - orgId: 1
+    name: heartbeat
+    folder: Observability
+    interval: 1m
+    rules:
+      - uid: observability-watchdog
+        title: Watchdog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "vector(1)"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          heartbeat: "true"
+        annotations:
+          summary: "Heartbeat sempre disparado; só vai ao Healthchecks.io, nunca ao Telegram."

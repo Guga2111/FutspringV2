@@ -58,17 +58,19 @@ jobs:
             StrictHostKeyChecking yes
           EOF2
 
-      - name: Write .env and the Telegram chat id from secrets
+      - name: Write .env, the Telegram chat id and the heartbeat URL from secrets
         env:
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           GRAFANA_ROOT_URL: ${{ vars.GRAFANA_ROOT_URL || 'https://grafana.luisgosampaio.com' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_PING_URL }}
         run: |
           set -euo pipefail
           umask 077
           # without the Telegram pair the contact point is invalid and Grafana refuses to start
-          for name in GRAFANA_ADMIN_PASSWORD TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
+          # without the heartbeat URL the webhook contact point is invalid too (README → Heartbeat)
+          for name in GRAFANA_ADMIN_PASSWORD TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID HEALTHCHECKS_PING_URL; do
             if [[ -z "${!name}" ]]; then
               echo "Missing required secret: ${name}"
               exit 1
@@ -78,10 +80,15 @@ jobs:
             echo "TELEGRAM_CHAT_ID must be the numeric chat id (README → Alerts)"
             exit 1
           fi
+          if [[ ! "${HEALTHCHECKS_PING_URL}" =~ ^https://hc-ping\.com/[A-Za-z0-9/_-]+$ ]]; then
+            echo "HEALTHCHECKS_PING_URL must be the https://hc-ping.com/<uuid> ping URL (README → Heartbeat)"
+            exit 1
+          fi
           {
             printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_ADMIN_PASSWORD"
             printf 'GRAFANA_ROOT_URL=%s\n' "$GRAFANA_ROOT_URL"
             printf 'TELEGRAM_BOT_TOKEN=%s\n' "$TELEGRAM_BOT_TOKEN"
+            printf 'HEALTHCHECKS_PING_URL=%s\n' "$HEALTHCHECKS_PING_URL"
           } > ops/observability/.env
           # Grafana re-types an env-expanded numeric value, so the chat id goes into the file (contact-points.yml)
           sed -i "s/__TELEGRAM_CHAT_ID__/${TELEGRAM_CHAT_ID}/" ops/observability/grafana/provisioning/alerting/contact-points.yml
@@ -126,9 +133,9 @@ jobs:
               | python3 -c "import sys,json; print(len(json.load(sys.stdin)))" 2>/dev/null || echo "unreadable")
             # Print only a boolean: the API response contains receiver settings.
             telegram=$(ssh "${VPS_USER}@${VPS_IP}" 'pw=$(grep "^GRAFANA_ADMIN_PASSWORD=" ~/observability/.env | cut -d= -f2-); curl -fsS --max-time 5 -u "admin:${pw}" http://127.0.0.1:8088/api/v1/provisioning/contact-points' \
-              | python3 -c "import sys,json; print(any(x.get('uid')=='telegram' and x.get('type')=='telegram' for x in json.load(sys.stdin)))" 2>/dev/null || echo "unreadable")
+              | python3 -c "import sys,json; c=json.load(sys.stdin); print(any(x.get('uid')=='telegram' and x.get('type')=='telegram' for x in c) and any(x.get('uid')=='healthchecks' and x.get('type')=='webhook' for x in c))" 2>/dev/null || echo "unreadable")
             if [[ "$grafana" == "200" && -z "$stack_down" && "$loki" == ready* && "$rules" == "$EXPECTED_RULES" && "$telegram" == "True" ]]; then
-              echo "Grafana 200, ${rules} alert rules, Telegram contact point, Loki ready and the stack's targets up (attempt ${attempt})."
+              echo "Grafana 200, ${rules} alert rules, Telegram and heartbeat contact points, Loki ready and the stack's targets up (attempt ${attempt})."
               if [[ -n "${down// /}" ]]; then
                 echo "::warning::Prometheus targets still down: ${down} (a project deploy may still be running)."
               fi
