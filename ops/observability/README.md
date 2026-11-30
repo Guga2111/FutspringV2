@@ -170,7 +170,7 @@ counts as down, 2 min) and *Oriens erros 5xx* (`application="oriens-api"`, > 2% 
 
 ### Heartbeat (Healthchecks.io)
 
-The *Watchdog* rule (folder **Observability**) always fires. Its route (`heartbeat="true"` in `policies.yml`)
+The *Watchdog* rule (folder **Observability**) fires while Prometheus answers `vector(1)`; no data or a query error turns it OK, which stops the pings. Its route (`heartbeat="true"` in `policies.yml`)
 sends it only to the `healthchecks` webhook, every 5 minutes, never to Telegram. If the VPS, Docker, the network
 or Grafana stops, the pings stop and Healthchecks.io alerts the same Telegram chat. Setup, once, by the owner:
 

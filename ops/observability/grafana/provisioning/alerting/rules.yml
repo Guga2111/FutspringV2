@@ -443,7 +443,7 @@ groups:
         labels:
           project: oriens
         annotations:
-          summary: "A API do Oriens não responde ao Prometheus há 2 minutos (container oriens-api parado, travado ou fora da rede observability). Runbook: docs/runbook.md do Oriens."
+          summary: "A API do Oriens não responde ao Prometheus há 2 minutos (container oriens-api parado, travado ou fora da rede observability). Runbook: Guga2111/Oriens docs/runbook.md (Oriens #157)."
       - uid: oriens-http-5xx
         title: Oriens erros 5xx
         condition: C
@@ -500,8 +500,9 @@ groups:
                 conditions:
                   - evaluator: { type: gt, params: [0] }
         for: 0s
-        noDataState: Alerting
-        execErrState: Alerting
+        # A failing query (Prometheus down) must stop the pings, so Healthchecks.io alerts.
+        noDataState: OK
+        execErrState: OK
         labels:
           heartbeat: "true"
         annotations:
