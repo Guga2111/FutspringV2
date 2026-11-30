@@ -1,0 +1,75 @@
+name: Grafana alerting proof (temporary)
+
+# Disposable proof for the Oriens #158 alerting change: do not merge.
+on:
+  pull_request:
+    branches: [ci/158-oriens-alerts]
+
+permissions:
+  contents: read
+
+jobs:
+  grafana-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start Prometheus, Grafana and a fake Healthchecks receiver
+        run: |
+          set -euo pipefail
+          docker network create observability
+          cat > "$RUNNER_TEMP/recv.py" <<'PY'
+          import http.server, json
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                  try:
+                      d = json.loads(body); print("PING", self.path, d.get("status"), [a["labels"].get("alertname") for a in d.get("alerts", [])], flush=True)
+                  except Exception:
+                      print("PING", self.path, "non-json", flush=True)
+                  self.send_response(200); self.end_headers()
+          http.server.HTTPServer(("", 8000), H).serve_forever()
+          PY
+          docker run -d --name hc --network observability -v "$RUNNER_TEMP/recv.py:/recv.py:ro" python:3.12-alpine python -u /recv.py
+          docker run -d --name prometheus --network observability \
+            -v "$PWD/ops/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.15.1
+          sed -i "s/__TELEGRAM_CHAT_ID__/-1001234567890/" ops/observability/grafana/provisioning/alerting/contact-points.yml
+          docker run -d --name grafana --network observability -p 127.0.0.1:3000:3000 \
+            -e GF_SECURITY_ADMIN_PASSWORD=proof -e TELEGRAM_BOT_TOKEN=1:proof \
+            -e HEALTHCHECKS_PING_URL=http://hc:8000/ping -e GF_PLUGINS_PREINSTALL_DISABLED=true \
+            -v "$PWD/ops/observability/grafana/provisioning:/etc/grafana/provisioning:ro" grafana/grafana-oss:13.0.2
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:3000/api/health >/dev/null && break; sleep 2; done
+          curl -fs http://127.0.0.1:3000/api/health
+      - name: Provisioning loaded (rules and contact points)
+        run: |
+          set -euo pipefail
+          expected=$(grep -c '^      - uid: ' ops/observability/grafana/provisioning/alerting/rules.yml)
+          got=$(curl -fs -u admin:proof http://127.0.0.1:3000/api/v1/provisioning/alert-rules | python3 -c "import sys,json; print(len(json.load(sys.stdin)))")
+          echo "rules expected=$expected got=$got"; [ "$expected" = "$got" ]
+          curl -fs -u admin:proof http://127.0.0.1:3000/api/v1/provisioning/contact-points \
+            | python3 -c "import sys,json; c=json.load(sys.stdin); t=sorted((x['uid'],x['type']) for x in c); print(t); assert ('healthchecks','webhook') in t and ('telegram','telegram') in t"
+      - name: Watchdog reaches only the heartbeat receiver; Oriens API down fires
+        run: |
+          set -uo pipefail
+          for i in $(seq 1 40); do
+            docker logs hc 2>&1 | grep -q "PING /ping firing \['Watchdog'\]" && \
+            curl -fs -u admin:proof "http://127.0.0.1:3000/api/prometheus/grafana/api/v1/rules" | python3 -c "
+          import sys,json
+          r=[x for g in json.load(sys.stdin)['data']['groups'] for x in g['rules']]
+          s={x['name']:x['state'] for x in r}
+          print(s.get('Oriens API fora'), s.get('Watchdog'))
+          sys.exit(0 if s.get('Oriens API fora')=='firing' else 1)" && break
+            sleep 10
+          done
+          docker logs hc 2>&1 | tail -5
+          docker logs hc 2>&1 | grep "PING" | grep -v "Watchdog" && { echo "::error::non-heartbeat alert reached the heartbeat receiver"; exit 1; }
+          curl -fs -u admin:proof "http://127.0.0.1:3000/api/alertmanager/grafana/api/v2/alerts" | python3 -c "
+          import sys,json
+          a=json.load(sys.stdin)
+          m={x['labels']['alertname']:sorted(r['name'] for r in x['receivers']) for x in a}
+          print(m)
+          assert m.get('Watchdog')==['healthchecks'], m
+          assert m.get('Oriens API fora')==['telegram'], m"
+          echo "::notice title=grafana-proof::Provisioning OK; Watchdog → healthchecks only; Oriens API fora firing → telegram"
