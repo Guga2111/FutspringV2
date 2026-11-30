@@ -168,8 +168,10 @@ the UI: change the YAML and redeploy (the workflow restarts Grafana, which reads
 counts as down, 2 min) and *Oriens erros 5xx* (`application="oriens-api"`, > 2% over 5 min with ≥ 0.05 req/s,
 5 min). The Oriens disk (`/opt/oriens-uploads`, images) is on the host filesystems covered by *Disco*.
 Its daily backup (group `oriens-backup`, textfile metrics `oriens_backup_*` from the Oriens repository's
-`ops/backup`) alerts on a failed run, no success for 26 h, missing metrics or textfile errors, projected storage
-over 1.6 GB and no isolated restore drill for 31 days (or none yet). Publish it only after the job is installed
+`ops/backup`) is kept only on the VPS in `/var/backups/oriens`; the weekly Hostinger snapshot is the only
+off-VPS copy. It alerts on a failed run, no success for 26 h, missing metrics or textfile errors, a write refused
+for space, the backup disk under twice `min_free_bytes`, backups over 80% of `max_total_bytes` and no isolated
+restore drill for 31 days (or none yet). Publish it only after the job is installed
 and the first drill has run on the VPS; before that, the missing-metrics and drill rules fire. PromQL cases: `ops/backup/tests/oriens-alerts.cases.json`.
 
 ### Heartbeat (Healthchecks.io)

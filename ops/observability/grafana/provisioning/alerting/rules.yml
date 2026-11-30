@@ -472,7 +472,8 @@ groups:
         annotations:
           summary: "Mais de 2% das requisições da API do Oriens terminaram em 5xx nos últimos 5 minutos (com ao menos 0,05 req/s). Loki: {container=\"oriens-api\"}."
 
-  # Oriens daily backup (Guga2111/Oriens ops/backup, Oriens #157): textfile metrics written by
+  # Oriens daily backup (Guga2111/Oriens ops/backup, Oriens #157), kept only on the VPS in
+  # /var/backups/oriens (the weekly Hostinger snapshot is the only off-VPS copy). Textfile metrics written by
   # oriens-backup.service and oriens-backup-drill.service. Publish only after the first isolated drill:
   # before it, "Oriens monitoramento do backup ausente" and "Oriens ensaio de restauração atrasado" fire.
   - orgId: 1
@@ -561,8 +562,8 @@ groups:
           project: oriens
         annotations:
           summary: "As métricas do backup do Oriens sumiram ou o node-exporter não lê o textfile. Sem elas, falha e atraso não alertam. Guia: Guga2111/Oriens ops/backup/README.md."
-      - uid: oriens-backup-storage
-        title: Oriens backup perto do limite gratuito
+      - uid: oriens-backup-space
+        title: Oriens backup sem espaço
         condition: C
         data:
           - refId: A
@@ -570,7 +571,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(oriens_backup_projected_storage_bytes) > bool 1600000000"
+                expr: "max(oriens_backup_space_blocked)"
                 instant: true
                 range: false
           - refId: C
@@ -587,7 +588,61 @@ groups:
         labels:
           project: oriens
         annotations:
-          summary: "A retenção projetada do backup do Oriens passou de 1,6 GB (80% do limite local de 2 GB, dentro da franquia do R2). Revise retenção e tamanhos antes do bloqueio. Guia: Guga2111/Oriens ops/backup/README.md."
+          summary: "O backup do Oriens recusou gravar para proteger o disco do app (livre abaixo de min_free_bytes ou backups acima de max_total_bytes). Não há backup novo. Libere espaço ou revise os limites. Guia: Guga2111/Oriens ops/backup/README.md."
+      - uid: oriens-backup-disk-low
+        title: Oriens disco do backup quase cheio
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max(oriens_backup_filesystem_avail_bytes < bool (2 * oriens_backup_min_free_bytes))"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "O disco de /var/backups/oriens (o mesmo do app) tem menos que o dobro de min_free_bytes livre. O próximo backup pode ser recusado. Guia: Guga2111/Oriens ops/backup/README.md."
+      - uid: oriens-backup-storage
+        title: Oriens backups perto do limite
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max(oriens_backup_stored_bytes / oriens_backup_max_total_bytes > bool 0.8)"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "Os backups do Oriens ocupam mais de 80% de max_total_bytes. Revise retenção e tamanhos antes da recusa. Guia: Guga2111/Oriens ops/backup/README.md."
       - uid: oriens-backup-restore-stale
         title: Oriens ensaio de restauração atrasado
         condition: C
