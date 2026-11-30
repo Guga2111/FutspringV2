@@ -473,8 +473,8 @@ groups:
           summary: "Mais de 2% das requisições da API do Oriens terminaram em 5xx nos últimos 5 minutos (com ao menos 0,05 req/s). Loki: {container=\"oriens-api\"}."
 
   # Oriens daily backup (Guga2111/Oriens ops/backup, Oriens #157): textfile metrics written by
-  # oriens-backup.service and oriens-backup-drill.service. Publish only after the job is installed,
-  # otherwise "Oriens monitoramento do backup ausente" fires.
+  # oriens-backup.service and oriens-backup-drill.service. Publish only after the first isolated drill:
+  # before it, "Oriens monitoramento do backup ausente" and "Oriens ensaio de restauração atrasado" fire.
   - orgId: 1
     name: oriens-backup
     folder: Oriens
