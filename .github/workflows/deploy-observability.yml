@@ -109,6 +109,8 @@ jobs:
       - name: Smoke test
         run: |
           set -uo pipefail
+          # comm compares the shell's sort with Python's sorted(): byte order on both sides
+          export LC_ALL=C
           STACK_JOBS="prometheus node-exporter cadvisor"
           RULES_FILE=ops/observability/grafana/provisioning/alerting/rules.yml
           expected_uids=$(grep '^      - uid: ' "$RULES_FILE" | awk '{print $3}' | sort)
