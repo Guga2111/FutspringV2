@@ -110,7 +110,9 @@ jobs:
         run: |
           set -uo pipefail
           STACK_JOBS="prometheus node-exporter cadvisor"
-          EXPECTED_RULES=$(grep -c '^      - uid: ' ops/observability/grafana/provisioning/alerting/rules.yml)
+          RULES_FILE=ops/observability/grafana/provisioning/alerting/rules.yml
+          expected_uids=$(grep '^      - uid: ' "$RULES_FILE" | awk '{print $3}' | sort)
+          expected_count=$(printf '%s\n' "$expected_uids" | grep -c .)
           for attempt in $(seq 1 12); do
             grafana=$(ssh "${VPS_USER}@${VPS_IP}" "curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8088/api/health" || true)
             targets=$(ssh "${VPS_USER}@${VPS_IP}" "docker exec prometheus wget -T 5 -qO- localhost:9090/api/v1/targets" || true)
@@ -121,20 +123,29 @@ jobs:
             done
             # Loki isn't scraped: read /ready from Prometheus. Absolute DNS avoids external search.
             loki=$(ssh "${VPS_USER}@${VPS_IP}" "docker exec prometheus wget -T 5 -qO- http://loki.:3100/ready" 2>/dev/null || true)
-            # the provisioned alert rules (grafana/provisioning/alerting/rules.yml) must all be loaded
-            rules=$(ssh "${VPS_USER}@${VPS_IP}" 'pw=$(grep "^GRAFANA_ADMIN_PASSWORD=" ~/observability/.env | cut -d= -f2-); curl -s --max-time 5 -u "admin:${pw}" http://127.0.0.1:8088/api/v1/provisioning/alert-rules' \
-              | python3 -c "import sys,json; print(len(json.load(sys.stdin)))" 2>/dev/null || echo "unreadable")
+            # every rule of rules.yml must be loaded. Grafana does not remove file-provisioned rules that leave
+            # the file (grafana/grafana#67036), so leftovers are warned about instead of blocking the deploy
+            # forever: the deploy can't delete them (provenance mismatch on the provisioning API).
+            loaded=$(ssh "${VPS_USER}@${VPS_IP}" 'pw=$(grep "^GRAFANA_ADMIN_PASSWORD=" ~/observability/.env | cut -d= -f2-); curl -s --max-time 5 -u "admin:${pw}" http://127.0.0.1:8088/api/v1/provisioning/alert-rules' \
+              | python3 -c "import sys,json; print('\n'.join(sorted(x['uid'] for x in json.load(sys.stdin))))" 2>/dev/null || echo "unreadable")
+            missing=$(comm -23 <(printf '%s\n' "$expected_uids") <(printf '%s\n' "$loaded") | paste -sd, -)
+            stale=$(comm -13 <(printf '%s\n' "$expected_uids") <(printf '%s\n' "$loaded") | paste -sd, -)
+            rules_ok=false
+            [[ -n "$loaded" && "$loaded" != "unreadable" && -z "$missing" ]] && rules_ok=true
             # Print only a boolean: the API response contains receiver settings.
             telegram=$(ssh "${VPS_USER}@${VPS_IP}" 'pw=$(grep "^GRAFANA_ADMIN_PASSWORD=" ~/observability/.env | cut -d= -f2-); curl -fsS --max-time 5 -u "admin:${pw}" http://127.0.0.1:8088/api/v1/provisioning/contact-points' \
               | python3 -c "import sys,json; print(any(x.get('uid')=='telegram' and x.get('type')=='telegram' for x in json.load(sys.stdin)))" 2>/dev/null || echo "unreadable")
-            if [[ "$grafana" == "200" && -z "$stack_down" && "$loki" == ready* && "$rules" == "$EXPECTED_RULES" && "$telegram" == "True" ]]; then
-              echo "Grafana 200, ${rules} alert rules, Telegram contact point, Loki ready and the stack's targets up (attempt ${attempt})."
+            if [[ "$grafana" == "200" && -z "$stack_down" && "$loki" == ready* && "$rules_ok" == true && "$telegram" == "True" ]]; then
+              echo "Grafana 200, ${expected_count} alert rules loaded, Telegram contact point, Loki ready and the stack's targets up (attempt ${attempt})."
+              if [[ -n "$stale" ]]; then
+                echo "::warning::Stale provisioned alert rules on Grafana (absent from rules.yml): ${stale}"
+              fi
               if [[ -n "${down// /}" ]]; then
                 echo "::warning::Prometheus targets still down: ${down} (a project deploy may still be running)."
               fi
               exit 0
             fi
-            echo "Not ready yet: grafana=${grafana} rules=${rules} telegram=${telegram} loki=${loki:-no} down=${down:-none} (attempt ${attempt}/12), retrying in 10s..."
+            echo "Not ready yet: grafana=${grafana} rules_ok=${rules_ok} missing=${missing:-none} stale=${stale:-none} telegram=${telegram} loki=${loki:-no} down=${down:-none} (attempt ${attempt}/12), retrying in 10s..."
             sleep 10
           done
           echo "Smoke test failed after 12 attempts."
