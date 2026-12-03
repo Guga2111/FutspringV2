@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 import * as f from "./fixtures"
 
+const HOME_PHOTO = new URL("../public/landing/champion-1.webp", import.meta.url).pathname
 const QR_IMAGE = new URL("./assets/qr.png", import.meta.url).pathname
 
 type Handler = (match: RegExpMatchArray, url: URL) => unknown
@@ -38,6 +39,7 @@ const routes: [RegExp, Handler][] = [
   // both finance tours already seen, so the screenshots show the page, not the tour
   [/^\/tours$/, () => ({ seen: ["FINANCE_MANAGER", "FINANCE_MEMBER"] })],
   [/^\/dailies\/(\d+)$/, (m) => ({ [f.SCHEDULED_ID]: f.scheduledDaily, [f.CONFIRMED_ID]: f.confirmedDaily, [f.LIVE_ID]: f.liveDaily, [f.FINISHED_ID]: f.finishedDaily })[Number(m[1])]],
+  [/^\/users\/me\/home-sessions$/, () => f.homeSessions],
   [/^\/users\/\d+$/, () => f.profile],
   [/^\/users\/\d+\/peladas$/, () => f.myPeladas],
   [/^\/users\/\d+\/stats$/, () => f.stats],
@@ -91,6 +93,8 @@ export async function mockApi(page: Page): Promise<string[]> {
   })
   // protected images: the generated QR placeholder
   await page.route(/\/finance\/qr\/\d+$/, (route) => route.fulfill({ status: 200, contentType: "image/png", path: QR_IMAGE }))
+  await page.route("**/api/v1/files/visual-home-champions.webp",
+    (route) => route.fulfill({ status: 200, contentType: "image/webp", path: HOME_PHOTO }))
   // no realtime server: the client stays in its reconnecting state, which shows nothing on these screens
   await page.route(/\/ws\//, (route) => route.abort())
   await mockPushDevice(page)

@@ -1,5 +1,9 @@
 package com.futspring.backend.domain.pelada;
 
+import com.futspring.backend.domain.daily.Daily;
+import com.futspring.backend.domain.daily.DailyRepository;
+import com.futspring.backend.domain.daily.attendance.DailyAttendance;
+import com.futspring.backend.domain.daily.attendance.DailyAttendanceRepository;
 import com.futspring.backend.domain.finance.account.FinanceManager;
 import com.futspring.backend.domain.finance.account.FinanceManagerRepository;
 import com.futspring.backend.domain.user.User;
@@ -12,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -27,6 +32,8 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
     @Autowired private PeladaRepository peladaRepository;
     @Autowired private FinanceManagerRepository financeManagerRepository;
     @Autowired private PeladaService peladaService;
+    @Autowired private DailyRepository dailyRepository;
+    @Autowired private DailyAttendanceRepository attendanceRepository;
     @Autowired private QueryCounter queryCounter;
     @Autowired private EntityManager entityManager;
 
@@ -63,12 +70,48 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
 
     @Test
     void myPeladas_runsAConstantNumberOfStatements() {
-        for (int i = 0; i < 2; i++) designate(pelada("Pequena " + i), manager);
+        for (int i = 0; i < 2; i++) createUpcomingPelada("Pequena " + i);
         long few = statementsOfMyPeladas();
-        for (int i = 0; i < 18; i++) designate(pelada("Grande " + i), manager);
+        for (int i = 0; i < 18; i++) createUpcomingPelada("Grande " + i);
         long many = statementsOfMyPeladas();
 
         assertThat(many).isEqualTo(few);
+    }
+
+    @Test
+    void confirmationPreviewIsBoundedAndOrderedAndOtherPeladasAreOmitted() throws Exception {
+        Pelada shared = pelada("Compartilhada");
+        User fourth = user("fm-fourth");
+        shared.getMembers().add(fourth);
+        Daily daily = daily(shared);
+        for (User player : Set.of(creator, manager, member)) {
+            attendanceRepository.save(new DailyAttendance(daily, player, Instant.EPOCH));
+        }
+        attendanceRepository.save(new DailyAttendance(daily, fourth, Instant.EPOCH.plusSeconds(1)));
+
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", bearerToken(manager.getId(), manager.getEmail())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nextDaily.confirmedCount").value(4))
+                .andExpect(jsonPath("$[0].nextDaily.confirmedPreview.length()").value(3))
+                .andExpect(jsonPath("$[0].nextDaily.confirmedPreview[0].id").value(creator.getId()))
+                .andExpect(jsonPath("$[0].nextDaily.confirmedPreview[2].id").value(member.getId()))
+                .andExpect(jsonPath("$[0].nextDaily.confirmedPreview[0].email").doesNotExist());
+
+        User outsider = user("fm-outsider");
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", bearerToken(outsider.getId(), outsider.getEmail())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    private void createUpcomingPelada(String name) {
+        Pelada pelada = pelada(name);
+        designate(pelada, manager);
+        attendanceRepository.save(new DailyAttendance(daily(pelada), creator, Instant.EPOCH));
+    }
+
+    private Daily daily(Pelada pelada) {
+        return dailyRepository.save(Daily.builder().pelada(pelada).dailyDate(LocalDate.now().plusDays(7))
+                .dailyTime("18:00").build());
     }
 
     private long statementsOfMyPeladas() {

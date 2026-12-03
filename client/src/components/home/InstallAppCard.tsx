@@ -31,8 +31,8 @@ export function InstallAppCard() {
   }
 
   return (
-    <section aria-label="Instalar o app" className="flex items-start gap-3 rounded-tile border border-border bg-card p-4">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-brand-muted">
+    <section aria-label="Instalar o app" className="flex items-start gap-3 rounded-card bg-card shadow-card p-4">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-inset bg-brand-muted">
         <HugeiconsIcon icon={SmartPhone01Icon} aria-hidden className="size-5 text-brand-text" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-3">

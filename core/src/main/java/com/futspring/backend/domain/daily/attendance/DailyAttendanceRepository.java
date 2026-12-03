@@ -50,6 +50,19 @@ public interface DailyAttendanceRepository extends JpaRepository<DailyAttendance
     @Query("SELECT a.daily.id, COUNT(a) FROM DailyAttendance a WHERE a.daily.id IN :ids GROUP BY a.daily.id")
     List<Object[]> countConfirmedByIds(@Param("ids") Collection<Long> ids);
 
+    // [dailyId, userId, username, image] for the first three confirmations of each requested session.
+    @Query(nativeQuery = true, value = """
+        SELECT preview.daily_id, u.id, u.username, u.image
+        FROM (
+            SELECT daily_id, user_id, ROW_NUMBER() OVER (PARTITION BY daily_id ORDER BY confirmed_at, user_id) AS position
+            FROM daily_confirmed_players WHERE daily_id IN :ids
+        ) preview
+        JOIN users u ON u.id = preview.user_id
+        WHERE preview.position <= 3
+        ORDER BY preview.daily_id, preview.position
+        """)
+    List<Object[]> findConfirmedPreviews(@Param("ids") Collection<Long> ids);
+
     // Ids (among `ids`) of the dailies the user confirmed attendance in
     @Query("SELECT a.daily.id FROM DailyAttendance a WHERE a.daily.id IN :ids AND a.user.id = :userId")
     List<Long> findConfirmedDailyIds(@Param("ids") Collection<Long> ids, @Param("userId") Long userId);

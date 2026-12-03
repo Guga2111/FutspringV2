@@ -61,6 +61,7 @@ import com.futspring.backend.domain.stats.dto.PlayerPeladaStatsDTO;
 import com.futspring.backend.domain.stats.dto.RankingDTO;
 import com.futspring.backend.domain.stats.dto.StatsDTO;
 import com.futspring.backend.domain.stats.dto.UserMatchHistoryDTO;
+import com.futspring.backend.domain.stats.dto.HomeSessionsDTO;
 import com.futspring.backend.domain.stats.dto.UserStatsTimelineDTO;
 import com.futspring.backend.domain.user.dto.AccountExportDTO;
 import com.futspring.backend.domain.user.dto.ProfileDTO;
@@ -108,7 +109,7 @@ class ContractSnapshotTest {
                 DailyListItemDTO.class, DailyDetailDTO.class, DailyDetailDTO.TeamDTO.class, DailyDetailDTO.MatchDTO.class,
                 RankingDTO.class, StatsDTO.class, PeladaAwardsDTO.class, PeladaAttendanceDTO.class,
                 PlayerPeladaStatsDTO.class, PlayerPeladaHistoryDTO.class, UserMatchHistoryDTO.class,
-                UserStatsTimelineDTO.class,
+                UserStatsTimelineDTO.class, HomeSessionsDTO.class,
                 MessageDTO.class,
                 TourStateDTO.class,
                 NotificationDTO.class, NotificationPushDTO.class, NotificationPreferenceDTO.class, UnreadCountDTO.class,

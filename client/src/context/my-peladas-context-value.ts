@@ -8,8 +8,8 @@ export interface MyPeladasContextValue {
   error: boolean
   // resolves when the list answered (errors go to `error`)
   reload: () => Promise<void>
-  // merge a mutation's result (confirm / unconfirm) into a pelada's next session
-  updateNextDaily: (peladaId: number, patch: Partial<NextDaily>) => void
+  // merge a mutation's result into the next session, optionally requiring it to still be the same daily
+  updateNextDaily: (peladaId: number, patch: Partial<NextDaily>, expectedDailyId?: number) => void
   openCreatePelada: () => void
 }
 

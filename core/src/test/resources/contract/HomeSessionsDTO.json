@@ -1,0 +1,41 @@
+{
+  "recent" : [ {
+    "id" : 356,
+    "date" : "2026-10-31",
+    "goals" : 145,
+    "assists" : 403
+  } ],
+  "last" : {
+    "id" : 356,
+    "date" : "2026-10-31",
+    "peladaName" : "peladaName",
+    "championImage" : "championImage",
+    "wonSession" : true,
+    "wins" : 560,
+    "matchesPlayed" : 583,
+    "goals" : 145,
+    "assists" : 403,
+    "awards" : {
+      "artilheiro" : [ {
+        "id" : 356,
+        "username" : "username",
+        "image" : "image"
+      } ],
+      "garcom" : [ {
+        "id" : 356,
+        "username" : "username",
+        "image" : "image"
+      } ],
+      "puskas" : [ {
+        "id" : 356,
+        "username" : "username",
+        "image" : "image"
+      } ],
+      "bolaMurcha" : [ {
+        "id" : 356,
+        "username" : "username",
+        "image" : "image"
+      } ]
+    }
+  }
+}

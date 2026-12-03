@@ -1,0 +1,35 @@
+/* Fill the concave notch with the same surface as the cover's footer. */
+.home-cover-notch {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 6px 2px 2px 6px;
+  border-top-left-radius: 24px;
+  background: hsl(var(--card));
+  pointer-events: none;
+}
+
+.home-cover-notch::before,
+.home-cover-notch::after {
+  position: absolute;
+  background: radial-gradient(circle 14px at 0 0, transparent 13.5px, hsl(var(--card)) 14px);
+  content: "";
+}
+
+.home-cover-notch::before {
+  bottom: calc(100% - 1px);
+  right: 0;
+  width: 16px;
+  height: 15px;
+}
+
+.home-cover-notch::after {
+  right: calc(100% - 1px);
+  bottom: 0;
+  width: 15px;
+  height: 16px;
+}

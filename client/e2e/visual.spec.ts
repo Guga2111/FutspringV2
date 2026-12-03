@@ -161,6 +161,54 @@ for (const [context, userAgent] of Object.entries(USER_AGENTS)) {
 }
 
 // On a phone's browser, Home offers the install (the default user agent is a desktop, so the card is hidden there)
+test("home ticket stays in place when attendance changes and the trophy expands on focus", async ({ page }) => {
+  let confirmed = false
+  const unmatched = await open(page, "/home", true, "h1", async (p) => {
+    await p.route(/\/api\/v1\/dailies\/\d+\/confirm$/, async (route) => {
+      confirmed = route.request().method() === "POST"
+      await route.fulfill({ json: { confirmedPlayerCount: confirmed ? 8 : 7, isConfirmed: confirmed } })
+    })
+    await p.route("**/api/v1/peladas/my", (route) => route.fulfill({
+      json: myPeladas.map((pelada) => ({
+        ...pelada,
+        nextDaily: pelada.nextDaily && { ...pelada.nextDaily, confirmedCount: confirmed ? 8 : 7, isConfirmed: confirmed },
+      })),
+    }))
+  })
+  const ticket = page.getByRole("region", { name: "Próxima sessão" })
+  const confirm = ticket.getByRole("button", { name: "Confirmar presença", exact: true })
+  const withdraw = ticket.getByRole("button", { name: "Desistir", exact: true })
+  await confirm.scrollIntoViewIfNeeded()
+  const actionSize = () => ticket.getByRole("button").evaluate((el) => ({
+    height: el.clientHeight,
+    offset: el.getBoundingClientRect().top - el.closest("[aria-labelledby]")!.getBoundingClientRect().top,
+  }))
+  const before = await actionSize()
+  await confirm.click()
+  await expect(ticket.getByText("Você vai")).toBeVisible()
+  await expect(withdraw).toBeEnabled()
+  expect(await actionSize()).toEqual(before)
+  expect(before.height).toBe(40)
+  await withdraw.click()
+  await expect(confirm).toBeEnabled()
+  expect(await actionSize()).toEqual(before)
+
+  const trophy = page.getByRole("img", { name: "Seu time foi campeão" })
+  const size = () => trophy.evaluate((el) => el.getBoundingClientRect().width)
+  expect(await size()).toBe(32)
+  await trophy.hover()
+  await expect.poll(size).toBeGreaterThan(32)
+  await page.mouse.move(0, 0)
+  await expect.poll(size).toBe(32)
+  await trophy.focus()
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Shift+Tab")
+  await expect(trophy).toBeFocused()
+  await expect.poll(size).toBeGreaterThan(32)
+  await expectNoHorizontalScroll(page)
+  expect(unmatched).toEqual([])
+})
+
 test.describe("home on an iPhone", () => {
   test.use({ userAgent: USER_AGENTS.ios })
 
@@ -352,7 +400,12 @@ test("sheet create pelada", async ({ page }) => {
     await p.route(/\/api\/v1\/peladas\/\d+\/image$/, (route) =>
       route.fulfill({ status: 500, json: { status: 500, message: "Ocorreu um erro inesperado", timestamp: NOW } }))
   })
-  await page.getByRole("button", { name: "Nova pelada", exact: true }).last().click()
+  if (page.viewportSize()!.width < 768) {
+    await page.getByRole("button", { name: "Criar", exact: true }).click()
+    await page.getByRole("dialog", { name: "Criar", exact: true }).getByText("Criar pelada", { exact: true }).click()
+  } else {
+    await page.getByRole("main").getByRole("button", { name: "Nova pelada", exact: true }).click()
+  }
   const sheet = page.getByRole("dialog", { name: "Criar Pelada" })
   await expect(sheet).toBeVisible()
   await settle(page)

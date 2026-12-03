@@ -31,9 +31,11 @@ export function useMyPeladas() {
     }
   }, [version, settle])
 
-  const updateNextDaily = useCallback((peladaId: number, patch: Partial<NextDaily>) => {
+  const updateNextDaily = useCallback((peladaId: number, patch: Partial<NextDaily>, expectedDailyId?: number) => {
     setPeladas((prev) =>
-      prev.map((p) => (p.id === peladaId && p.nextDaily ? { ...p, nextDaily: { ...p.nextDaily, ...patch } } : p)),
+      prev.map((p) => p.id === peladaId && p.nextDaily && (expectedDailyId == null || p.nextDaily.id === expectedDailyId)
+        ? { ...p, nextDaily: { ...p.nextDaily, ...patch } }
+        : p),
     )
   }, [])
 

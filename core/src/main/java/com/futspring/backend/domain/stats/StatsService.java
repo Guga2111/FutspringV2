@@ -1,5 +1,9 @@
 package com.futspring.backend.domain.stats;
 
+import com.futspring.backend.domain.daily.DailyStatus;
+import com.futspring.backend.domain.stats.dto.HomeSessionsDTO;
+import com.futspring.backend.domain.user.dto.PlayerIdentityDTO;
+import org.springframework.data.domain.PageRequest;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.UserAuthenticationHelper;
@@ -105,6 +109,33 @@ public class StatsService {
                 .toList();
 
         return UserMatchHistoryDTO.builder().rows(rows).build();
+    }
+
+    @Transactional(readOnly = true)
+    public HomeSessionsDTO getHomeSessions(String callerEmail) {
+        User caller = userAuthHelper.getAuthenticatedUser(callerEmail);
+        var recent = userDailyStatsRepository.findRecentByUser(caller, DailyStatus.FINISHED, PageRequest.of(0, 8))
+                .reversed().stream().map(HomeSessionsDTO.SessionPoint::from).toList();
+        var last = userDailyStatsRepository.findRecentByMember(caller, DailyStatus.FINISHED, PageRequest.of(0, 1))
+                .stream().findFirst().map(this::toHomeSession).orElse(null);
+        return new HomeSessionsDTO(recent, last);
+    }
+
+    private HomeSessionsDTO.LastSession toHomeSession(UserDailyStats stats) {
+        var daily = stats.getDaily();
+        var awards = dailyAwardRepository.findByDaily(daily)
+                .map(a -> new HomeSessionsDTO.Awards(
+                        playerIdentities(a.getArtilheiroWinners()), playerIdentities(a.getGarcomWinners()),
+                        playerIdentities(a.getPuskasWinners()), playerIdentities(a.getWiltballWinners())))
+                .orElseGet(() -> new HomeSessionsDTO.Awards(List.of(), List.of(), List.of(), List.of()));
+        return new HomeSessionsDTO.LastSession(daily.getId(), daily.getDailyDate(), daily.getPelada().getName(),
+                daily.getChampionImage(), stats.isWonSession(), stats.getWins(), stats.getMatchesPlayed(),
+                stats.getGoals(), stats.getAssists(), awards);
+    }
+
+    private static List<PlayerIdentityDTO> playerIdentities(List<User> winners) {
+        return winners.stream().sorted(java.util.Comparator.comparing(User::getId))
+                .map(PlayerIdentityDTO::from).toList();
     }
 
     private void requireCanView(User user, User caller) {

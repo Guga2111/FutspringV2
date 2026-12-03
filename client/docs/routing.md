@@ -24,7 +24,7 @@
 | `/instalar` | `InstallPage` | public | how to install the app, per device (`usePwaInstall` context) |
 | `/invitations/:id` | `InvitationPage` | private | one individual invitation: accept / decline |
 | `/join/:token` | `JoinPeladaPage` | public | the share link's preview and "Entrar na pelada" |
-| `/home` | `HomePage` | private | greeting, bump alerts, upcoming sessions with quick confirm, "Seus números", the caller's peladas, install and push prompts |
+| `/home` | `HomePage` | private | calendar date, career KPIs and goals/assists across the last eight sessions, next session ticket with quick confirmation, last finished session recap, bump alerts, pelada covers, install and push prompts |
 | `/peladas` | `PeladasPage` | private | the caller's peladas as a list (the mobile "Peladas" tab) |
 | `/notificacoes` | `NotificationsPage` | private | the notification panel as a page (the mobile "Avisos" tab) |
 | `/pelada/:id` | `PeladaDetailPage` (layout) → `PeladaOverviewPage` | private | the pelada layout ([navigation.md](navigation.md)); its index is the overview |
@@ -78,7 +78,7 @@ What the code of each page must keep doing; most of it is coupled to the backend
 
 **App pages**
 
-- `/home`: unanswered sessions come first, then chronological; dismissing the install card stores `localStorage.install_card_dismissed` for 30 days; pull to refresh reloads peladas, invitations and stats.
+- `/home`: the earliest upcoming session is selected by start instant across pelada time zones. Confirming or withdrawing keeps the ticket visible. Other upcoming sessions are available from their pelada covers. The mobile create action is in the bottom tabs. Dismissing the install card stores `localStorage.install_card_dismissed` for 30 days. Pull to refresh reloads peladas, invitations, totals and the Home session summary.
 - `/peladas` reads `MyPeladasContext` only (no request of its own); `/notificacoes` refreshes the list when it opens.
 - `/pelada/:id/membros`: the selection survives search and filters; each bulk action counts only the members it changes and is disabled with a hint when nobody would change or the mensalista limit would be passed; Remover / Remover admin skip the creator and the caller. "Convidar jogador" matches a name or a **full** e-mail (the API never matches an e-mail fragment) and creates a pending invitation, never a member.
 - `/pelada/:id/sessoes`: the Lista / Galeria choice is in `localStorage.sessions_view`; gallery counts are computed inside the chosen range.

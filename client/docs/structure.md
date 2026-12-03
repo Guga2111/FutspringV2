@@ -38,6 +38,7 @@ Use these instead of rebuilding them:
 
 | Component | For |
 |---|---|
+| `StatValue` | a compact secondary KPI with a small icon, neutral tabular value and muted label |
 | `PlayerAvatar` | a player's photo or initials on their own color from `userId`; `deleted` for an "Ex-jogador" |
 | `PeladaAvatar` | a pelada's photo or initials on `getPeladaColor` |
 | `PositionBadge`, `StarRow`, `MembershipBadge` | position tag, ★ rating, Mensalista / Diarista tag |

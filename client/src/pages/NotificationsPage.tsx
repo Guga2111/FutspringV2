@@ -44,7 +44,8 @@ export default function NotificationsPage() {
           onSelect={handleSelect}
           // below md the gear is in the header
           onOpenPreferences={isMobile ? undefined : () => navigate("/settings#notificacoes")}
-          className="-mx-4 flex flex-col overflow-hidden border-y bg-card md:mx-0 md:rounded-tile md:border-x"
+          asPage
+          className="flex flex-col"
         />
       </PageContainer>
     </div>

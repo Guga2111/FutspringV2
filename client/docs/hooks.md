@@ -64,7 +64,7 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 | `useDailyDetail`, `useDailyActions`, `useDailyModals` | `daily/hooks` | session detail, its commands and its dialogs |
 | `useTeamsEditor`, `useResultsForm`, `useFinalizeForm`, `useImportFromMessage` | `daily/hooks` | the session's forms |
 | `useProfile` | `profile/hooks` | profile page (`loading \| ready \| forbidden \| notFound \| error`) |
-| `useUserStats`, `useUpcomingAttendance` | `home/hooks` | "Seus números" and the Home cards' confirm / withdraw |
+| `useHomeData`, `useUpcomingAttendance` | `home/hooks` | Account-keyed totals and Home session summary in parallel. Confirm / withdraw merges the server count and caller state into the shared list, then reloads the three-player preview. |
 | `usePeladaSettings`, `useSettingsSubmit` | `pelada-settings/hooks` | the settings page's pelada and each card's submit |
 | `useProfileSettings`, `useChangePassword`, `useDeletionBlockers`, `useAccountExport`, `useDeleteAccount` | `account-settings/hooks` | the `/settings` cards |
 | `useNotificationPreferences`, `useEmailUnsubscribe` | `notification-settings/hooks` | notification preferences and the unsubscribe page |
