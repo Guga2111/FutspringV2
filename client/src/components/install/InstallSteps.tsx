@@ -15,6 +15,7 @@ import {
 import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 
 interface Step {
   id: string
@@ -24,25 +25,27 @@ interface Step {
 
 // A card with a numbered list of steps, each with the icon of the button the person will tap.
 // Icons instead of screenshots: screenshots get old with every iOS version.
-function StepsCard({ title, steps, children }: { title: string; steps: Step[]; children?: ReactNode }) {
+// children: what comes before the steps; after: a fallback below them
+function StepsCard({ title, steps, children, after }: { title: string; steps: Step[]; children?: ReactNode; after?: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-4 rounded-hero bg-card p-5">
+    <Card role="region" aria-label={title} className="flex flex-col gap-5 p-5 md:p-6">
       <h2 className="text-title font-semibold">{title}</h2>
       {children}
       <ol className="flex flex-col gap-4">
         {steps.map((step, index) => (
           <li key={step.id} className="flex items-start gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-muted text-body-sm font-semibold text-brand-text">
+            <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-card-elevated text-body-sm font-medium tabular-nums text-foreground">
               {index + 1}
             </span>
-            <p className="flex-1 pt-0.5 text-body text-foreground">{step.text}</p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-tile border border-border bg-background">
-              <HugeiconsIcon icon={step.icon} aria-hidden className="size-5 text-muted-foreground" />
+            <p className="min-w-0 flex-1 pt-2 text-body text-foreground [&_strong]:font-semibold">{step.text}</p>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card-elevated text-foreground">
+              <HugeiconsIcon icon={step.icon} aria-hidden className="size-5" />
             </span>
           </li>
         ))}
       </ol>
-    </section>
+      {after}
+    </Card>
   )
 }
 
@@ -131,13 +134,13 @@ export function AndroidSteps({ onInstall }: { onInstall?: () => void }) {
   return (
     <StepsCard title="No Android" steps={steps}>
       {onInstall && (
-        <>
-          <Button variant="brand" onClick={onInstall} className="self-start">
-            <HugeiconsIcon icon={Download04Icon} className="size-4" />
+        <div className="flex flex-col gap-3">
+          <Button variant="brand" size="lg" onClick={onInstall} className="w-full md:w-auto md:self-start">
+            <HugeiconsIcon icon={Download04Icon} aria-hidden className="size-4" />
             Instalar app
           </Button>
           <p className="text-body-sm text-muted-foreground">Se o botão não abrir nada, siga os passos:</p>
-        </>
+        </div>
       )}
     </StepsCard>
   )
@@ -178,39 +181,48 @@ export function InAppNotice({ url }: { url: string }) {
     },
   ]
   return (
-    <StepsCard title="Abra no navegador primeiro" steps={steps}>
+    <StepsCard
+      title="Abra no navegador primeiro"
+      steps={steps}
+      after={
+        <Button variant="outline" size="lg" onClick={copy} className="w-full md:w-auto md:self-start">
+          <HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} aria-hidden className="size-4" />
+          {copied ? "Copiado" : "Copiar link"}
+        </Button>
+      }
+    >
       <p className="text-body text-muted-foreground">
         Este link abriu dentro de outro app, que não instala o Futspring. Se não achar a opção, copie o link e cole no navegador.
       </p>
-      <Button variant="outline" onClick={copy} className="self-start">
-        <HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} className="size-4" />
-        {copied ? "Copiado" : "Copiar link"}
-      </Button>
     </StepsCard>
   )
 }
 
 export function DesktopInstall({ url }: { url: string }) {
   return (
-    <section aria-label="Instalar pelo celular" className="flex flex-col items-center gap-4 rounded-hero bg-card p-6 text-center">
-      {/* QR Codes need a light quiet zone to scan, so the frame is white in both themes */}
-      <div className="rounded-hero bg-paper p-4 text-night">
+    <Card role="region" aria-label="Instalar pelo celular" className="flex flex-col items-center gap-5 p-6 text-center">
+      {/* QR Codes need a light quiet zone to scan */}
+      <div className="rounded-inset bg-paper p-4 text-night">
         <QRCodeSVG value={url} size={168} fgColor="currentColor" bgColor="transparent" title="QR Code da página de instalação" />
       </div>
-      <h2 className="text-title font-semibold">Abra este link no celular</h2>
-      <p className="text-body text-muted-foreground">Aponte a câmera do celular para o QR Code e siga os passos do seu aparelho.</p>
-    </section>
+      <div className="flex flex-col gap-1.5">
+        <h2 className="text-title font-semibold">Abra este link no celular</h2>
+        <p className="text-body text-muted-foreground">Aponte a câmera do celular para o QR Code e siga os passos do seu aparelho.</p>
+      </div>
+    </Card>
   )
 }
 
 export function AlreadyInstalled() {
   return (
-    <section aria-label="App instalado" className="flex flex-col items-center gap-4 rounded-hero bg-card p-6 text-center">
-      <h2 className="text-title font-semibold">Você já está no app</h2>
-      <p className="text-body text-muted-foreground">O Futspring está instalado neste aparelho.</p>
-      <Button asChild variant="brand">
+    <Card role="region" aria-label="App instalado" className="flex flex-col gap-5 p-5 md:p-6">
+      <div className="flex flex-col gap-1.5">
+        <h2 className="text-title font-semibold">Você já está no app</h2>
+        <p className="text-body text-muted-foreground">O Futspring está instalado neste aparelho.</p>
+      </div>
+      <Button asChild variant="brand" size="lg" className="w-full md:w-auto md:self-start">
         <Link to="/home">Ir para o início</Link>
       </Button>
-    </section>
+    </Card>
   )
 }

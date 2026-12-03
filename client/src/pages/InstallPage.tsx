@@ -23,9 +23,9 @@ export default function InstallPage() {
   }
 
   return (
-    <AuthLayout legacy>
-      <div className="flex w-full max-w-md flex-col gap-6">
-        <AuthHeader legacy icon={SmartPhone01Icon} title="Instale o Futspring">
+    <AuthLayout>
+      <div className="flex flex-col gap-6">
+        <AuthHeader icon={SmartPhone01Icon} title="Instale o Futspring">
           Na tela de início ele abre como um app, sem passar por loja.
         </AuthHeader>
 
@@ -38,7 +38,7 @@ export default function InstallPage() {
             {platform === "android" && <AndroidSteps onInstall={context === "android-prompt" && !chosen ? install : undefined} />}
             {platform === null && <DesktopInstall url={url} />}
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-body-sm text-muted-foreground">Mostrar passos do</span>
               <ToggleGroup
                 type="single"
