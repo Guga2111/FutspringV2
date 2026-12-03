@@ -15,14 +15,14 @@
 | Path | Page | Access | What it is |
 |------|------|--------|------------|
 | `/` | `LandingPage` | public | the landing page (colour chapters, team draw demo, prices, FAQ); redirects to `/home` when logged in |
-| `/auth` (`?tab=login\|register`) | `AuthPage` | public | login and registration in `AuthLayout`, with the app download panel from `lg` |
+| `/auth` (`?tab=login\|register`) | `AuthPage` | public | login and registration with underlined Entrar / Criar conta tabs in Clean Glass `AuthLayout` and the framed app download panel from `lg` |
 | `/forgot-password` | `ForgotPasswordPage` | public | asks for a reset link |
 | `/reset-password?token=` | `ResetPasswordPage` | public | the reset link from the e-mail |
 | `/verification-email` | `VerificationEmailPage` | public | asks for (or resends) the e-mail verification link |
 | `/verify-email?token=` | `VerifyEmailPage` | public | verifies the e-mail with the account password |
 | `/notifications/unsubscribe?token=` | `NotificationUnsubscribePage` | public | the "Desativar" link of a notification e-mail |
 | `/instalar` | `InstallPage` | public | how to install the app, per device (`usePwaInstall` context) |
-| `/invitations/:id` | `InvitationPage` | private | one individual invitation: accept / decline |
+| `/invitations/:id` | `InvitationPage` | private | one individual invitation in `PageContainer width="narrow"` with `PageHeader` breadcrumb: accept / decline |
 | `/join/:token` | `JoinPeladaPage` | public | the share link's preview and "Entrar na pelada" |
 | `/home` | `HomePage` | private | calendar date, career KPIs and goals/assists across the last eight sessions, next session ticket with quick confirmation, last finished session recap, bump alerts, pelada covers, install and push prompts |
 | `/peladas` | `PeladasPage` | private | the caller's peladas as a list (the mobile "Peladas" tab) |
@@ -67,7 +67,7 @@ What the code of each page must keep doing; most of it is coupled to the backend
 
 **Auth and public links**
 
-- `/auth`: switching `?tab` replaces the history entry and keeps `returnTo`; `?expired=1` shows "Sua sessão expirou". Login returns to the full local `returnTo` or `location.state.from` (path, query and hash), never an external destination (`utils/authReturn.ts`). Registration never logs in: it opens `/verification-email`. The terms checkbox is required and the request sends `termsVersion: LEGAL_VERSION`; an outdated version (409), a wrong password or an e-mail in use land on the form's root `Alert`.
+- `/auth`: switching `?tab` via the underlined tabs or bottom prompt replaces the history entry, keeps `returnTo`, and drops `expired=1` when switching to registration; `?expired=1` shows "Sua sessão expirou". Login returns to the full local `returnTo` or `location.state.from` (path, query and hash), never an external destination (`utils/authReturn.ts`). Registration never logs in: it opens `/verification-email`. The terms checkbox is required and the request sends `termsVersion: LEGAL_VERSION`; an outdated version (409), a wrong password or an e-mail in use land on the form's root `Alert`.
 - `/forgot-password` shows the same text whether or not the account exists; the sent state is `formState.isSubmitSuccessful`.
 - `/reset-password`: success logs out the local session (the backend revoked every token) and goes to `/auth?tab=login`; without `token`, "Link incompleto".
 - `/verify-email` verifies only on an explicit submit with the account password; tokens are never stored in the browser or reported.
