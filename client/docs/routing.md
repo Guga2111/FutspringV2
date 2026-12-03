@@ -21,7 +21,7 @@
 | `/verification-email` | `VerificationEmailPage` | public | asks for (or resends) the e-mail verification link |
 | `/verify-email?token=` | `VerifyEmailPage` | public | verifies the e-mail with the account password |
 | `/notifications/unsubscribe?token=` | `NotificationUnsubscribePage` | public | the "Desativar" link of a notification e-mail |
-| `/instalar` | `InstallPage` | public | how to install the app, per device (`usePwaInstall` context) |
+| `/instalar` | `InstallPage` | public | how to install the app, per device (`usePwaInstall` context), in the Clean Glass `AuthLayout` with the framed photo from `lg` |
 | `/invitations/:id` | `InvitationPage` | private | one individual invitation in `PageContainer width="narrow"` with `PageHeader` breadcrumb: accept / decline |
 | `/join/:token` | `JoinPeladaPage` | public | the share link's preview and "Entrar na pelada" |
 | `/home` | `HomePage` | private | calendar date, career KPIs and goals/assists across the last eight sessions, next session ticket with quick confirmation, last finished session recap, bump alerts, pelada covers, install and push prompts |
@@ -47,7 +47,7 @@
 | `/admin/peladas/:id` | `AdminPeladaPage` | private (platform admin) | one pelada's subscription, actions, payments and history; record payment in a bottom sheet on mobile and a side sheet on desktop |
 | `/admin/pagamentos` | `AdminPaymentsPage` | private (platform admin) | payments in a period |
 | `/admin/usuarios` | `AdminUsersPage` | private (platform admin) | accounts, searchable |
-| `/termos`, `/privacidade` | `TermsPage` / `PrivacyPage` | public | legal documents (`components/legal/`) |
+| `/termos`, `/privacidade` | `TermsPage` / `PrivacyPage` | public | legal documents (`components/legal/`) in a reading column, with the section index in a card below `lg` and a sticky column from `lg` |
 | `*` | `NotFoundPage` | public | "Bola fora" |
 
 ## App shell and adding a page

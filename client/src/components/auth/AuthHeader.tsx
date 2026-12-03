@@ -16,27 +16,11 @@ interface AuthHeaderProps {
   tone?: HeaderTone
   title: string
   children: ReactNode
-  // Temporary flag for slice 11 (/instalar) so its visual snapshots stay unchanged in slice 10
-  legacy?: boolean
 }
 
-// Header of single-purpose public screens (recovery, verification, unsubscribe): optional semantic icon badge,
-// Geist page title and muted explanation
-export function AuthHeader({ icon, tone = "brand", title, children, legacy = false }: AuthHeaderProps) {
-  if (legacy) {
-    return (
-      <header className="flex flex-col items-center gap-3 text-center">
-        {icon && (
-          <span className="mb-1 flex size-12 items-center justify-center rounded-tile bg-card">
-            <HugeiconsIcon icon={icon} aria-hidden className="size-6 text-brand-text" />
-          </span>
-        )}
-        <h1 className="font-display text-heading font-bold leading-none md:text-heading-lg">{title}</h1>
-        <p className="text-body-lg text-muted-foreground">{children}</p>
-      </header>
-    )
-  }
-
+// Header of single-purpose public screens (recovery, verification, unsubscribe, /instalar): optional semantic icon
+// badge, Geist page title and muted explanation
+export function AuthHeader({ icon, tone = "brand", title, children }: AuthHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
       {icon && (
