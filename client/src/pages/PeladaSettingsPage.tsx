@@ -47,7 +47,7 @@ export default function PeladaSettingsPage() {
   } else if (accessDenied || (pelada && !isAdmin)) {
     content = (
       <div className="flex flex-col items-center justify-center gap-2 py-24 text-center">
-        <h2 className="text-xl font-semibold">Acesso negado</h2>
+        <h2 className="text-heading font-medium">Acesso negado</h2>
         <p className="text-muted-foreground">
           {accessDenied ? "Você não faz parte desta pelada." : "Apenas os admins podem alterar as configurações da pelada."}
         </p>
@@ -121,7 +121,7 @@ function SettingsSkeleton() {
       <div className="flex flex-col gap-4">
         <Skeleton className="h-3 w-16" />
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-56 w-full rounded-tile" />
+          <Skeleton key={i} className="h-56 w-full rounded-card" />
         ))}
       </div>
       <div className="hidden flex-col gap-2 lg:flex">

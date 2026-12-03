@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, RefObject } from "react"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -20,6 +20,7 @@ interface ConfirmActionDialogProps {
   loading: boolean
   onConfirm: () => void
   onClose: () => void
+  restoreFocus?: RefObject<HTMLButtonElement | null>
 }
 
 // Mounted only while open. The confirm button is a plain Button (not AlertDialogAction) so the dialog
@@ -34,10 +35,19 @@ export function ConfirmActionDialog({
   loading,
   onConfirm,
   onClose,
+  restoreFocus,
 }: ConfirmActionDialogProps) {
   return (
     <AlertDialog open onOpenChange={(open) => !open && !loading && onClose()}>
-      <AlertDialogContent className="max-w-sm">
+      <AlertDialogContent
+        className={restoreFocus ? "w-[calc(100%-2rem)] max-w-sm" : "max-w-sm"}
+        onCloseAutoFocus={restoreFocus && ((event) => {
+          const target = restoreFocus.current
+          if (!target || target.disabled) return
+          event.preventDefault()
+          target.focus({ preventScroll: true })
+        })}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription asChild>

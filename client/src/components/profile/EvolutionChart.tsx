@@ -2,6 +2,8 @@ import { useMemo, useState } from "react"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
+import { PlayerAvatar } from "@/components/PlayerAvatar"
+import type { ProfileDTO } from "@/types/user"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,6 +19,7 @@ import {
 } from "@/utils/profile"
 
 interface EvolutionChartProps {
+  profile: ProfileDTO
   timelinePoints: TimelinePoint[]
   loading: boolean
 }
@@ -29,13 +32,10 @@ const chartConfig = {
 
 const SERIES = ["goals", "assists"] as const satisfies readonly TimelineMetric[]
 
-// Recharts animates in JavaScript, which the global reduced-motion CSS doesn't reach
-const prefersReducedMotion =
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 const RANGES: TimelineRange[] = ["7d", "30d", "90d"]
 
 // Goals and assists per session date as two lines; the header's totals are the legend
-export function EvolutionChart({ timelinePoints, loading }: EvolutionChartProps) {
+export function EvolutionChart({ profile, timelinePoints, loading }: EvolutionChartProps) {
   const [range, setRange] = useState<TimelineRange>("90d")
 
   const data = useMemo(() => filterTimeline(timelinePoints, range, new Date()), [timelinePoints, range])
@@ -61,19 +61,19 @@ export function EvolutionChart({ timelinePoints, loading }: EvolutionChartProps)
         </ToggleGroup>
       </CardHeader>
 
-      <dl className="grid grid-cols-2 border-y">
+      <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 md:px-5">
         {SERIES.map((item) => (
-          <div key={item} className="flex flex-col gap-0.5 px-4 py-2.5 md:px-5 md:py-3 [&:not(:first-child)]:border-l">
+          <div key={item} className="flex items-center gap-2">
             <dt className="flex items-center gap-1.5 text-caption text-muted-foreground">
-              <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: chartConfig[item].color }} />
+              <span aria-hidden className="h-0.5 w-3.5 rounded-full" style={{ backgroundColor: chartConfig[item].color }} />
               {chartConfig[item].label}
             </dt>
-            <dd className="font-display text-title font-bold tabular-nums md:text-heading">{loading ? "–" : totals[item]}</dd>
+            <dd className="text-stat tabular-nums">{loading ? "–" : totals[item]}</dd>
           </div>
         ))}
       </dl>
 
-      <CardContent className="flex-1 px-2 pb-4 pt-4 md:px-5 md:pb-5">
+      <CardContent className="flex-1 px-4 pb-4 pt-3 md:px-5 md:pb-5">
         {loading ? (
           <Skeleton className="h-[220px] w-full" />
         ) : data.length === 0 ? (
@@ -81,40 +81,45 @@ export function EvolutionChart({ timelinePoints, loading }: EvolutionChartProps)
             Sem partidas nos últimos {timelineRangeLabel[range]}.
           </p>
         ) : (
-          <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full">
-            <LineChart data={data} margin={{ left: 0, right: 12, top: 8 }}>
-              <CartesianGrid vertical={false} />
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} tickMargin={4} />
-              <XAxis
-                dataKey="date"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                minTickGap={24}
-                tickFormatter={(value: string) => format(parseLocalDate(value), "dd/MM")}
-              />
-              <ChartTooltip
-                cursor={{ stroke: "hsl(var(--border))" }}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={(value) => format(parseLocalDate(String(value)), "EEE, dd/MM/yyyy", { locale: ptBR })}
-                  />
-                }
-              />
-              {SERIES.map((item) => (
-                <Line
-                  key={item}
-                  dataKey={item}
-                  type="linear"
-                  stroke={`var(--color-${item})`}
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: `var(--color-${item})`, strokeWidth: 0 }}
-                  activeDot={{ r: 5 }}
-                  isAnimationActive={!prefersReducedMotion}
+          <Card variant="inset" tone="neutral" className="p-2">
+            <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full text-caption text-muted-foreground">
+              <LineChart data={data} title="Gols e assistências por sessão" accessibilityLayer margin={{ left: 0, right: 12, top: 8 }}>
+                <CartesianGrid horizontal={false} stroke="hsl(var(--border) / .6)" />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} tickMargin={4} tick={{ fill: "currentColor" }} />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  minTickGap={24}
+                  tick={{ fill: "currentColor" }}
+                  tickFormatter={(value: string) => format(parseLocalDate(value), "dd/MM")}
                 />
-              ))}
-            </LineChart>
-          </ChartContainer>
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
+                      variant="pill"
+                      avatar={<PlayerAvatar userId={profile.id} username={profile.username} image={profile.image} className="size-5 text-[9px]" />}
+                      labelFormatter={(value) => format(parseLocalDate(String(value)), "EEE, dd/MM/yyyy", { locale: ptBR })}
+                    />
+                  }
+                />
+                {SERIES.map((item) => (
+                  <Line
+                    key={item}
+                    dataKey={item}
+                    type="monotone"
+                    stroke={`var(--color-${item})`}
+                    strokeWidth={1.5}
+                    dot={false}
+                    activeDot={{ r: 4, fill: `var(--color-${item})`, stroke: "hsl(var(--card))", strokeWidth: 2 }}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </LineChart>
+            </ChartContainer>
+          </Card>
         )}
       </CardContent>
     </Card>

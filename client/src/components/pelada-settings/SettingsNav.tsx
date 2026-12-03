@@ -54,7 +54,7 @@ export function SettingsNav({ sections }: { sections: SettingsSection[] }) {
               aria-current={active === section.id ? "true" : undefined}
               className={cn(
                 "w-full justify-start font-normal text-muted-foreground",
-                active === section.id && "bg-accent font-medium text-foreground",
+                active === section.id && "font-medium text-foreground underline underline-offset-4",
               )}
               onClick={() => {
                 clickedAt.current = Date.now()

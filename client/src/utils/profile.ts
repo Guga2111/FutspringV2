@@ -10,12 +10,6 @@ export const sessionResultLabel: Record<SessionResult, string> = {
   "—": "Não jogou",
 }
 
-export const sessionResultStyle: Record<SessionResult, string> = {
-  W: "bg-highlight-muted text-highlight-text",
-  L: "bg-muted text-muted-foreground",
-  "—": "bg-transparent text-muted-foreground border-border",
-}
-
 export function toSessionResult(value: string): SessionResult {
   const upper = value.toUpperCase()
   return upper === "W" || upper === "L" ? upper : "—"

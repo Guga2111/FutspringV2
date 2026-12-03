@@ -26,3 +26,5 @@ The app installs on the home screen. Server-side Web Push delivery is documented
   sips --resampleWidth 490 /tmp/src.png --out /tmp/t.png && sips --padToHeightWidth 512 512 --padColor 9E9C96 /tmp/t.png --out public/pwa-512.png
   ```
 - **Server cache:** `sw.js`, `manifest.webmanifest` and `index.html` must be served with `Cache-Control: no-cache` (hashed assets keep the long cache), or a phone can stay on an old version for days: nginx config in [CI/CD](../../core/docs/deploy.md#cicd).
+
+The device block in account settings uses an inset row. It offers activation when inactive, deactivation when active, instructions when permission is denied and an installation link on iOS when needed. The preference rows continue to show the saved Push settings even when the current device cannot change them.

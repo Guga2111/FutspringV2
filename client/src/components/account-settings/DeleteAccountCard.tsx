@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Delete02Icon, Download04Icon } from "@hugeicons/core-free-icons"
@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { DeleteAccountDialog } from "@/components/account-settings/DeleteAccountDialog"
 import { useAccountExport } from "@/components/account-settings/hooks/useAccountExport"
 import { useDeletionBlockers } from "@/components/account-settings/hooks/useDeletionBlockers"
-import { Separator } from "@/components/ui/separator"
+import { Item, ItemContent, ItemGroup } from "@/components/ui/item"
 import { areaPath } from "@/utils/peladaAreas"
 import type { DeletionBlocker, DeletionBlockerType } from "@/types/user"
 
@@ -33,6 +33,7 @@ const BLOCKER_VIEW: Record<DeletionBlockerType, { before: string; after: string;
 export function DeleteAccountCard() {
   const { blockers, loading, error, reload } = useDeletionBlockers()
   const exporter = useAccountExport()
+  const deleteButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const blocked = blockers === null || blockers.length > 0
 
@@ -55,7 +56,6 @@ export function DeleteAccountCard() {
           Baixar meus dados
         </Button>
       </div>
-      <Separator />
       {loading ? (
         <Skeleton className="h-10 w-full rounded-md" />
       ) : error ? (
@@ -74,37 +74,37 @@ export function DeleteAccountCard() {
         <p className="text-sm text-muted-foreground">
           {blockers && blockers.length > 0 ? "Resolva as pendências acima para excluir a conta." : "A sua senha é pedida para confirmar."}
         </p>
-        <Button variant="destructive" disabled={loading || blocked} onClick={() => setOpen(true)}>
+        <Button ref={deleteButton} variant="destructive" disabled={loading || blocked} onClick={() => setOpen(true)}>
           <HugeiconsIcon icon={Delete02Icon} data-icon="inline-start" className="size-4" />
           Excluir conta
         </Button>
       </div>
-      {open && <DeleteAccountDialog onClose={() => setOpen(false)} onBlocked={reload} />}
+      {open && <DeleteAccountDialog triggerRef={deleteButton} onClose={() => setOpen(false)} onBlocked={reload} />}
     </SettingsCard>
   )
 }
 
 function BlockerList({ blockers }: { blockers: DeletionBlocker[] }) {
   return (
-    <ul className="flex flex-col divide-y rounded-tile border" aria-label="Pendências">
+    <ItemGroup className="gap-1 rounded-inset bg-card-elevated p-1" aria-label="Pendências">
       {blockers.map((blocker) => {
         const view = BLOCKER_VIEW[blocker.type]
         return (
-          <li
+          <Item
             key={`${blocker.type}-${blocker.peladaId}`}
-            className="flex flex-col gap-2 p-3 md:flex-row md:items-center md:justify-between"
+            className="flex-col items-start md:flex-row md:items-center"
           >
-            <p className="text-sm">
+            <ItemContent><p>
               {view.before}
               <strong className="font-semibold">{blocker.peladaName}</strong>
               {view.after}
-            </p>
+            </p></ItemContent>
             <Button variant="outline" size="sm" asChild className="self-start md:self-auto">
               <Link to={view.to(blocker.peladaId)}>{view.action}</Link>
             </Button>
-          </li>
+          </Item>
         )
       })}
-    </ul>
+    </ItemGroup>
   )
 }
