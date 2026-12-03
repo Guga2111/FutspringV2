@@ -101,6 +101,8 @@ Before building a component, look for a reference, then decide how it enters the
 3. **Paid ("Pro") component, or one that doesn't fit:** use it as a reference only and write the component from scratch, authored for the need at hand: its own anatomy, built from our primitives (Radix through `components/ui`) and tokens. Never paste paid source code.
 4. **Where it goes:** a primitive in `components/ui/` (owned code, backward compatible); a feature composition in `components/<feature>/`. Name the reference in the PR.
 
+Pelada overview and upcoming sessions reuse `StatValue` for summary counts. Session history, membership groups, and individual invitations use `Item` rows without separators. The gallery uses inset photo radii and the shared authenticated image loader. The chat uses neutral inset bubbles for received messages and `brand-muted` for the caller's messages, with the Volt fill reserved for sending.
+
 ## Home compositions
 
 - `StatValue` in `src/components/` composes secondary KPIs with a 28 px icon tile, a neutral 18 px Geist tabular value and a muted label. Group the values directly on the surface in a responsive grid.

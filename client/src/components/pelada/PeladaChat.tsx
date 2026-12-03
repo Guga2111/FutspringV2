@@ -22,10 +22,10 @@ export function PeladaChat({ peladaId, peladaName, memberCount, currentUserId }:
   const closeButton = (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       aria-label="Fechar chat"
       onClick={() => setOpen(false)}
-      className="size-[34px] shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[18px]"
+      className="shrink-0 text-muted-foreground hover:text-foreground"
     >
       <HugeiconsIcon icon={Cancel01Icon} />
     </Button>
@@ -44,13 +44,13 @@ export function PeladaChat({ peladaId, peladaName, memberCount, currentUserId }:
         sideOffset={16}
         alignOffset={8}
         aria-label="Chat da pelada"
-        className="flex h-[calc(100vh-158px)] w-[360px] max-w-[calc(100vw-48px)] flex-col overflow-hidden p-0"
+        className="flex h-[min(34rem,var(--radix-popover-content-available-height))] w-[400px] max-w-[calc(100vw-48px)] flex-col overflow-hidden p-0"
       >
-        <div className="flex items-center justify-between border-b py-2.5 pl-4 pr-2">
-          <div className="flex flex-col">
-            <span className="text-[15px] font-semibold">Chat</span>
-            <span className="text-xs text-subtle-foreground">
-              {peladaName} · {memberCount} membros
+        <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-heading font-medium">Chat</span>
+            <span className="truncate text-caption text-muted-foreground">
+              {peladaName} · {memberCount} {memberCount === 1 ? "membro" : "membros"}
             </span>
           </div>
           {closeButton}

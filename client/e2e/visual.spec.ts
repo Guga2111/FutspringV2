@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
+import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
-import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, readOnlySubscription, scheduledDaily } from "./fixtures"
+import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
 
 const PELADA = `/pelada/${PELADA_ID}`
 
@@ -221,13 +222,35 @@ test.describe("home on an iPhone", () => {
   })
 })
 
-// The chat as a page (the mobile header's icon opens it). The tests abort the realtime connection: the shot waits for
-// the chat's last state after the retries, so it is the same on every run
+const chatMessages: MessageDTO[] = [
+  { id: 1, sender: { id: 2, username: "Bruno", image: null, isDeleted: false }, content: "Quem leva a bola amanhã?", sentAt: "2026-11-04T17:42:00Z" },
+  { id: 2, sender: { id: 1, username: "Leal", image: null, isDeleted: false }, content: "Eu levo. Até amanhã!", sentAt: "2026-11-04T17:50:00Z" },
+]
+const mockChatHistory = (page: Page) =>
+  page.route(/\/peladas\/\d+\/messages(?:\?|$)/, (route) => route.fulfill({ json: chatMessages }))
+
+// The mocked realtime connection is offline; wait for the error after retries before taking the shot.
 test("page pelada-chat", async ({ page }) => {
-  const unmatched = await open(page, `${PELADA}/chat`, true, "form")
+  const unmatched = await open(page, `${PELADA}/chat`, true, "form", mockChatHistory)
   await expect(page.getByText("Sem conexão com o chat")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(chatMessages[1].content)).toBeVisible()
   await expectNoHorizontalScroll(page)
   await shot(page, "pelada-chat.png")
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+test("pelada-chat popover", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("desktop"), "the popover lives from md")
+  const unmatched = await open(page, PELADA, true, "h1", mockChatHistory)
+  const trigger = page.getByRole("button", { name: "Abrir chat" })
+  await trigger.click()
+  const popover = page.getByRole("dialog", { name: "Chat da pelada" })
+  await expect(popover.getByText("Sem conexão com o chat")).toBeVisible({ timeout: 30_000 })
+  await expect(popover.getByText(chatMessages[1].content)).toBeVisible()
+  await expect(popover).toHaveScreenshot("pelada-chat-popover.png")
+  await page.keyboard.press("Escape")
+  await expect(popover).not.toBeVisible()
+  await expect(trigger).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -480,8 +503,12 @@ test("teams editor", async ({ page }, testInfo) => {
 })
 
 test("sessions gallery", async ({ page }) => {
-  const unmatched = await open(page, `${PELADA}/sessoes`)
+  const unmatched = await open(page, `${PELADA}/sessoes`, true, "h1, h2", (p) =>
+    p.route(/\/peladas\/\d+\/dailies$/, (route) => route.fulfill({
+      json: dailies.map((daily) => daily.id === FINISHED_ID ? { ...daily, championImage: "visual-home-champions.webp" } : daily),
+    })))
   await page.getByRole("radio", { name: "Ver em galeria" }).click()
+  await expect(page.getByRole("img", { name: /^Campeões de/ })).toBeVisible()
   await settle(page)
   await expectNoHorizontalScroll(page)
   await shot(page, "pelada-sessions-gallery.png")
@@ -602,6 +629,54 @@ test("invitations: history, no active link", async ({ page }) => {
   await shot(page, "pelada-invitations-history.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
+
+test("pelada dialog create session", async ({ page }) => {
+  await open(page, `${PELADA}/sessoes`)
+  const trigger = page.getByRole("button", { name: "Nova sessão" })
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Criar sessão" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveScreenshot("pelada-create-session.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+})
+
+test("pelada dialog invite player", async ({ page }) => {
+  const unmatched = await open(page, `${PELADA}/membros`, true, "h1, h2", (p) =>
+    p.route(/\/users\/search\?/, (route) => route.fulfill({ json: [peladaInvitationsPending[0].recipient] })))
+  const trigger = page.getByRole("button", { name: "Convidar jogador" })
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Convidar jogador" })
+  await dialog.getByRole("searchbox", { name: "Buscar jogador" }).fill(peladaInvitationsPending[0].recipient.username)
+  await expect(dialog.getByRole("button", { name: "Convidar", exact: true })).toBeVisible()
+  await expect(dialog).toHaveScreenshot("pelada-invite-player.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+for (const action of [
+  { area: "membros", menu: "Ações de Bruno", item: "Definir estrelas", title: "Definir estrelas", image: "pelada-member-stars" },
+  { area: "membros", menu: "Ações de Bruno", item: "Remover", title: "Remover jogador", image: "pelada-member-remove" },
+  { area: "convites", menu: `Ações do convite de ${peladaInvitationsPending[0].recipient.username}`, item: "Cancelar convite", title: "Cancelar convite?", image: "pelada-invitation-cancel" },
+  { area: "convites", menu: "Mais ações do link", item: "Revogar link", title: "Revogar o link?", image: "pelada-invite-link-revoke" },
+]) {
+  test(`pelada dialog ${action.image}`, async ({ page }) => {
+    const unmatched = await open(page, `${PELADA}/${action.area}`)
+    await page.getByRole("button", { name: action.menu, exact: true }).click()
+    await page.getByRole("menuitem", { name: action.item, exact: true }).click()
+    const dialog = page.getByRole(action.area === "convites" || action.item === "Remover" ? "alertdialog" : "dialog", { name: action.title })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveScreenshot(`${action.image}.png`, DIALOG_SHOT)
+    await page.keyboard.press("Escape")
+    await expect(dialog).not.toBeVisible()
+    expect(unmatched, "requests without a fixture").toEqual([])
+  })
+}
 
 const FINANCE = `${PELADA}/financeiro`
 

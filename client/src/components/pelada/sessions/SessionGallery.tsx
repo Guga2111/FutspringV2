@@ -62,7 +62,7 @@ export function SessionGallery({ dailies, isLoading }: SessionGalleryProps) {
         {GALLERY_RESULTS.map((key) => (
           <ToggleGroupItem key={key} value={key}>
             {galleryResultLabel[key]}
-            <span className="text-caption tabular-nums text-subtle-foreground">{counts[key]}</span>
+            <span className="text-caption tabular-nums text-muted-foreground">{counts[key]}</span>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -80,7 +80,7 @@ export function SessionGallery({ dailies, isLoading }: SessionGalleryProps) {
           {GALLERY_RESULTS.map((key) => (
             <ToggleGroupItem key={key} value={key} className="group">
               {galleryResultLabel[key]}
-              <span className="text-xs tabular-nums text-subtle-foreground group-data-[state=on]:text-primary-foreground/60">
+              <span className="text-xs tabular-nums text-muted-foreground group-data-[state=on]:text-primary-foreground/60">
                 {counts[key]}
               </span>
             </ToggleGroupItem>
@@ -95,7 +95,7 @@ export function SessionGallery({ dailies, isLoading }: SessionGalleryProps) {
               onChange={setRange}
               defaultMonth={finished[0] ? parseLocalDate(finished[0].dailyDate) : undefined}
             />
-            <span className="whitespace-nowrap text-body-sm tabular-nums text-subtle-foreground">
+            <span className="whitespace-nowrap text-body-sm tabular-nums text-muted-foreground">
               {isLoading ? "…" : formatSessionCount(visible.length)}
             </span>
           </div>
@@ -105,17 +105,17 @@ export function SessionGallery({ dailies, isLoading }: SessionGalleryProps) {
           <GalleryGrid>
             {Array.from({ length: 6 }, (_, i) => (
               <li key={i} className="flex flex-col gap-2.5">
-                <Skeleton className="aspect-[4/3] w-full rounded-tile" />
+                <Skeleton className="aspect-[4/3] w-full rounded-inset" />
                 <Skeleton className="h-4 w-2/3" />
                 <Skeleton className="h-3 w-1/2" />
               </li>
             ))}
           </GalleryGrid>
         ) : visible.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-input p-10 text-center text-sm text-subtle-foreground">
+          <div className="flex flex-col items-center gap-3 rounded-card bg-card p-8 text-center text-body text-muted-foreground shadow-card">
             {finished.length === 0 ? "Nenhuma sessão finalizada ainda." : "Nenhuma sessão com esses filtros."}
             {filtered && finished.length > 0 && (
-              <Button variant="outline" size="sm" onClick={clearFilters}>
+              <Button variant="ghost" onClick={clearFilters}>
                 Limpar filtros
               </Button>
             )}
@@ -143,9 +143,9 @@ function SessionGalleryCard({ daily }: { daily: DailyListItem }) {
     <li>
       <Link
         to={`/daily/${daily.id}`}
-        className="group flex flex-col gap-2.5 rounded-tile outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="group flex flex-col gap-2.5 rounded-inset outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <div ref={ref} className="relative aspect-[4/3] overflow-hidden rounded-tile bg-card-elevated">
+        <div ref={ref} className="relative aspect-[4/3] overflow-hidden rounded-inset bg-card-elevated">
           {photo ? (
             <img
               src={photo}
@@ -153,7 +153,7 @@ function SessionGalleryCard({ daily }: { daily: DailyListItem }) {
               loading="lazy"
               width={480}
               height={360}
-              className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              className="size-full object-cover transition-transform duration-pop ease-glass motion-safe:group-hover:scale-[1.03]"
               style={{ objectPosition: "center 55%" }}
             />
           ) : (
@@ -162,11 +162,11 @@ function SessionGalleryCard({ daily }: { daily: DailyListItem }) {
                 {format(date, "dd")}
               </span>
               <span className="text-body-sm">{format(date, "MMM yyyy", { locale: ptBR })}</span>
-              <span className="mt-2 hidden text-caption text-subtle-foreground sm:block">Sem foto do campeão</span>
+              <span className="mt-2 hidden text-caption text-muted-foreground sm:block">Sem foto do campeão</span>
             </div>
           )}
           {daily.wonSession && (
-            <Badge variant="status" className="absolute left-2.5 top-2.5 gap-1 bg-highlight text-highlight-foreground">
+            <Badge variant="status" tone="highlight" className="absolute left-2.5 top-2.5">
               <HugeiconsIcon icon={ChampionIcon} className="size-3.5" />
               Vitória
             </Badge>
@@ -177,7 +177,7 @@ function SessionGalleryCard({ daily }: { daily: DailyListItem }) {
             <span className="sm:hidden">{formatWeekdayDayMonth(daily.dailyDate)}</span>
             <span className="hidden sm:inline">{formatLongDate(daily.dailyDate)}</span>
           </span>
-          <span className="truncate text-caption text-subtle-foreground">{formatSessionMeta(daily)}</span>
+          <span className="truncate text-caption text-muted-foreground">{formatSessionMeta(daily)}</span>
         </div>
       </Link>
     </li>

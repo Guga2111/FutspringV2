@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Cancel01Icon, CheckListIcon } from "@hugeicons/core-free-icons"
+import { ItemGroup } from "@/components/ui/item"
 import { Button } from "@/components/ui/button"
 import { SearchInput } from "@/components/ui/search-input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { MemberCard, type MemberStats } from "@/components/pelada/members/MemberCard"
+import { MemberRow, type MemberStats } from "@/components/pelada/members/MemberRow"
 import { MemberSelectionBar } from "@/components/pelada/members/MemberSelectionBar"
 import { useSelection } from "@/hooks/useSelection"
 import type { BulkMemberAction } from "@/utils/bulkMemberActions"
@@ -20,7 +21,7 @@ import {
 import type { PeladaMember } from "@/types/pelada"
 import type { RankingDTO } from "@/types/daily"
 
-interface MembersGridProps {
+interface MembersListProps {
   members: PeladaMember[]
   // the ranking the page already loads: games, goals and assists per member
   ranking: RankingDTO[]
@@ -44,7 +45,7 @@ interface MembersGridProps {
 
 const NO_STATS: MemberStats = { matchesPlayed: 0, goals: 0, assists: 0 }
 
-export function MembersGrid({
+export function MembersList({
   members,
   ranking,
   creatorId,
@@ -61,7 +62,7 @@ export function MembersGrid({
   onSetStars,
   onSetMensalista,
   onBulkAction,
-}: MembersGridProps) {
+}: MembersListProps) {
   const [query, setQuery] = useState("")
   const [position, setPosition] = useState<PositionFilter>("ALL")
   const [membership, setMembership] = useState<MembershipFilter>("ALL")
@@ -86,7 +87,7 @@ export function MembersGrid({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] max-w-[320px] flex-1">
           <SearchInput
@@ -148,7 +149,7 @@ export function MembersGrid({
         {selecting && selection.selected.length === 0 ? (
           <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-subtle-foreground">
             Toque nos membros para selecionar
-            <Button variant="link" onClick={selection.toggleVisible} className="h-auto p-0 text-[13px]">
+            <Button variant="ghost" onClick={selection.toggleVisible} className="px-2 text-body-sm">
               Selecionar visíveis
             </Button>
           </span>
@@ -160,32 +161,44 @@ export function MembersGrid({
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-input p-10 text-center text-sm text-subtle-foreground">
+        <div className="rounded-card bg-card p-8 text-center text-body text-muted-foreground shadow-card">
           Nenhum membro encontrado.
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
-          {visible.map((member) => (
-            <MemberCard
-              key={member.id}
-              member={member}
-              stats={statsById.get(member.id) ?? NO_STATS}
-              canManage={isCurrentUserAdmin && member.id !== creatorId}
-              canSetStars={isCurrentUserAdmin}
-              isToggling={
-                togglingAdmin === member.id || togglingMensalista === member.id || settingStars === member.id
-              }
-              isRemoving={removingMember === member.id || (bulkPending?.has(member.id) ?? false)}
-              mensalistaLimitHint={limitHint}
-              onToggleAdmin={() => onToggleAdmin(member)}
-              onRemove={() => onRemoveMember(member)}
-              onSetStars={() => onSetStars(member)}
-              onToggleMensalista={() => onSetMensalista(member, !member.isMensalista)}
-              selectable={selecting}
-              selected={selection.selectedIds.has(member.id)}
-              onToggleSelected={() => selection.toggle(member.id)}
-            />
-          ))}
+        <div className="flex flex-col gap-6">
+          {MEMBERSHIP_FILTERS.map(({ value, label }) => {
+            const group = visible.filter((member) => member.isMensalista === (value === "MENSALISTA"))
+            if (group.length === 0) return null
+            const heading = `members-${value.toLowerCase()}`
+            return (
+              <section key={value} aria-labelledby={heading}>
+                <h2 id={heading} className="px-3 text-label text-muted-foreground">{label}</h2>
+                <ItemGroup aria-labelledby={heading}>
+                  {group.map((member) => (
+                  <MemberRow
+                    key={member.id}
+                    member={member}
+                    stats={statsById.get(member.id) ?? NO_STATS}
+                    canManage={isCurrentUserAdmin && member.id !== creatorId}
+                    canSetStars={isCurrentUserAdmin}
+                    isToggling={
+                      togglingAdmin === member.id || togglingMensalista === member.id || settingStars === member.id
+                    }
+                    isRemoving={removingMember === member.id || (bulkPending?.has(member.id) ?? false)}
+                    mensalistaLimitHint={limitHint}
+                    onToggleAdmin={() => onToggleAdmin(member)}
+                    onRemove={() => onRemoveMember(member)}
+                    onSetStars={() => onSetStars(member)}
+                    onToggleMensalista={() => onSetMensalista(member, !member.isMensalista)}
+                    selectable={selecting}
+                    selected={selection.selectedIds.has(member.id)}
+                    onToggleSelected={() => selection.toggle(member.id)}
+                  />
+                  ))}
+                </ItemGroup>
+              </section>
+            )
+          })}
         </div>
       )}
 
