@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react"
-import { Navigate } from "react-router-dom"
 import { format } from "date-fns"
 import { getPlatformPayments, PLATFORM_PAGE_SIZE } from "@/api/platform"
 import { DateRangeFilter } from "@/components/DateRangeFilter"
 import { ListPagination } from "@/components/ListPagination"
 import { PageContainer } from "@/components/layout/PageContainer"
+import { PlatformNotFound } from "@/components/platform/PlatformNotFound"
 import { PlatformLoadError } from "@/components/platform/PlatformLoadError"
 import { PlatformPageHeader } from "@/components/platform/PlatformPageHeader"
 import { PlatformPaymentsList } from "@/components/platform/PlatformPaymentsList"
@@ -25,12 +25,12 @@ export default function AdminPaymentsPage() {
   const fetcher = useCallback(() => getPlatformPayments(page, { from, to }), [page, from, to])
   const { data, loading, error, notFound, retry } = usePlatformRequest(fetcher, "Não foi possível carregar os pagamentos")
 
-  if (notFound) return <Navigate to="/404" replace />
+  if (notFound) return <PlatformNotFound />
   return (
     <PageContainer className="page-enter">
       <PlatformPageHeader area="payments" title="Pagamentos" description="O total do período deixa os estornados de fora." />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-display text-heading font-bold tabular-nums" aria-live="polite">
+        <p className="text-stat font-medium tabular-nums" aria-live="polite">
           {data ? paymentsSummary(data.total, data.sum) : " "}
         </p>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -40,7 +40,7 @@ export default function AdminPaymentsPage() {
       {data && (
         <>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="pt-5 md:pt-6">
               <PlatformPaymentsList payments={data.items} showPelada />
             </CardContent>
           </Card>

@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react"
-import { Navigate, useSearchParams } from "react-router-dom"
+import { useSearchParams } from "react-router-dom"
 import { getPlatformPeladas, PLATFORM_PAGE_SIZE } from "@/api/platform"
 import { ListPagination } from "@/components/ListPagination"
 import { PageContainer } from "@/components/layout/PageContainer"
 import { PeladasTable } from "@/components/platform/PeladasTable"
+import { PlatformNotFound } from "@/components/platform/PlatformNotFound"
 import { PlatformLoadError } from "@/components/platform/PlatformLoadError"
 import { PlatformPageHeader } from "@/components/platform/PlatformPageHeader"
 import { PlatformSearch } from "@/components/platform/PlatformSearch"
@@ -26,22 +27,22 @@ export default function AdminPeladasPage() {
   const fetcher = useCallback(() => getPlatformPeladas(page, { state, q }), [page, state, q])
   const { data, loading, error, notFound, retry } = usePlatformRequest(fetcher, "Não foi possível carregar as peladas")
 
-  if (notFound) return <Navigate to="/404" replace />
+  if (notFound) return <PlatformNotFound />
   return (
     <PageContainer className="page-enter">
       <PlatformPageHeader area="peladas" title="Peladas" />
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <PlatformSearch value={query} onChange={setQuery} label="Buscar pelada ou criador" />
         <ToggleGroup
           type="single"
           variant="chip"
           size="chip"
-          value={state ?? ""}
-          onValueChange={(value) => setParams(value ? { estado: value } : {}, { replace: true })}
+          value={state ?? "all"}
+          onValueChange={(value) => setParams(isState(value) ? { estado: value } : {}, { replace: true })}
           aria-label="Filtrar por estado"
           className="flex-wrap justify-start gap-1.5"
         >
-          <ToggleGroupItem value="">Todas</ToggleGroupItem>
+          <ToggleGroupItem value="all">Todas</ToggleGroupItem>
           {STATES.map((value) => (
             <ToggleGroupItem key={value} value={value}>
               {subscriptionStatusLabel[value]}

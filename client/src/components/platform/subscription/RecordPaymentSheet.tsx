@@ -1,10 +1,11 @@
-import { useEffect } from "react"
+import { useEffect, type RefObject } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FinanceFormError, FinanceInput, FinanceSelect } from "@/components/finance/FinanceFields"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { useIsMobile } from "@/hooks/useIsMobile"
 import { applyServerErrors } from "@/lib/form-errors"
 import { makeRecordPaymentSchema, type RecordPaymentInput, type RecordPaymentValues } from "@/schemas/platform"
 import type { PlatformSubscription } from "@/types/platform"
@@ -15,6 +16,7 @@ import { BILLING_ZONE } from "@/utils/platform"
 const PLAN_OPTIONS = (Object.keys(subscriptionPlanLabel) as SubscriptionPlan[]).map((plan) => ({ value: plan, label: subscriptionPlanLabel[plan] }))
 
 interface RecordPaymentSheetProps {
+  triggerRef: RefObject<HTMLButtonElement | null>
   subscription: PlatformSubscription
   onSubmit: (values: RecordPaymentValues) => Promise<void>
   onClose: () => void
@@ -22,7 +24,8 @@ interface RecordPaymentSheetProps {
 
 // "Registrar pagamento": the plan (the one the creator claimed, else the current one), the amount filled with the list
 // price of that plan until it's edited, the payment date (today in São Paulo) and a note
-export function RecordPaymentSheet({ subscription, onSubmit, onClose }: RecordPaymentSheetProps) {
+export function RecordPaymentSheet({ triggerRef, subscription, onSubmit, onClose }: RecordPaymentSheetProps) {
+  const isMobile = useIsMobile()
   const today = todayInZone(BILLING_ZONE)
   const price = (plan: SubscriptionPlan) => subscription.prices.find((p) => p.plan === plan)?.amount ?? ""
   const plan = subscription.claimedPlan ?? subscription.plan ?? "MONTHLY"
@@ -50,9 +53,23 @@ export function RecordPaymentSheet({ subscription, onSubmit, onClose }: RecordPa
   const busy = form.formState.isSubmitting
   return (
     <Sheet open onOpenChange={(open) => !open && !busy && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-5 overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>Registrar pagamento</SheetTitle>
+      <SheetContent
+        side={isMobile ? "bottom" : "right"}
+        className="flex max-h-dvh w-full flex-col gap-5 overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] focus:outline-none md:max-w-lg"
+        onOpenAutoFocus={(event) => {
+          if (isMobile && event.target instanceof HTMLElement) {
+            event.preventDefault()
+            event.target.focus({ preventScroll: true })
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          if (!triggerRef.current?.isConnected) return
+          event.preventDefault()
+          triggerRef.current.focus({ preventScroll: true })
+        }}
+      >
+        <SheetHeader className="pr-7 text-left">
+          <SheetTitle className="text-title">Registrar pagamento</SheetTitle>
           <SheetDescription>
             A validade passa a contar do fim da atual (ou de hoje, se já venceu) mais um mês ou um ano.
           </SheetDescription>
@@ -65,9 +82,10 @@ export function RecordPaymentSheet({ subscription, onSubmit, onClose }: RecordPa
             <FinanceInput control={form.control} name="note" label="Nota (opcional)" multiline />
           </FieldGroup>
           <FinanceFormError message={form.formState.errors.root?.message} />
-          <Button variant="brand" type="submit" disabled={busy}>
-            Registrar pagamento
-          </Button>
+          <SheetFooter className="gap-2 sm:space-x-0">
+            <Button variant="ghost" type="button" disabled={busy} onClick={onClose}>Voltar</Button>
+            <Button variant="brand" type="submit" disabled={busy}>Registrar pagamento</Button>
+          </SheetFooter>
         </form>
       </SheetContent>
     </Sheet>

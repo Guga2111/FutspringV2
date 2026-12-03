@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react"
-import { Navigate } from "react-router-dom"
 import { getPlatformUsers, PLATFORM_PAGE_SIZE } from "@/api/platform"
 import { ListPagination } from "@/components/ListPagination"
 import { PageContainer } from "@/components/layout/PageContainer"
+import { PlatformNotFound } from "@/components/platform/PlatformNotFound"
 import { PlatformLoadError } from "@/components/platform/PlatformLoadError"
 import { PlatformPageHeader } from "@/components/platform/PlatformPageHeader"
 import { PlatformSearch } from "@/components/platform/PlatformSearch"
@@ -17,7 +17,7 @@ export default function AdminUsersPage() {
   const fetcher = useCallback(() => getPlatformUsers(page, q), [page, q])
   const { data, loading, error, notFound, retry } = usePlatformRequest(fetcher, "Não foi possível carregar os usuários")
 
-  if (notFound) return <Navigate to="/404" replace />
+  if (notFound) return <PlatformNotFound />
   return (
     <PageContainer className="page-enter">
       <PlatformPageHeader area="users" title="Usuários" />

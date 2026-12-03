@@ -2,7 +2,14 @@ import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { FinanceFormError, FinanceInput } from "@/components/finance/FinanceFields"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { applyServerErrors } from "@/lib/form-errors"
@@ -61,12 +68,12 @@ export function SubscriptionActionDialog({ action, onSubmit, onClose }: Subscrip
 
   const busy = form.formState.isSubmitting
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
-        </DialogHeader>
+    <ResponsiveDialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <ResponsiveDialogContent restoreFocus>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{copy.title}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{copy.description}</ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
         <form noValidate className="flex flex-col gap-5" onSubmit={form.handleSubmit(submit)}>
           <FieldGroup>
             {action === "SET_VALID_UNTIL" && <FinanceInput control={form.control} name="validUntil" label="Válida até" type="date" />}
@@ -78,6 +85,7 @@ export function SubscriptionActionDialog({ action, onSubmit, onClose }: Subscrip
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="platform-days">Dias</FieldLabel>
                     <Input
+                      ref={field.ref}
                       id="platform-days"
                       type="number"
                       inputMode="numeric"
@@ -96,16 +104,16 @@ export function SubscriptionActionDialog({ action, onSubmit, onClose }: Subscrip
             <FinanceInput control={form.control} name="note" label="Nota" multiline placeholder="Por que a mudança" />
           </FieldGroup>
           <FinanceFormError message={form.formState.errors.root?.message} />
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+          <ResponsiveDialogFooter>
+            <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
               Voltar
             </Button>
             <Button type="submit" variant={copy.destructive ? "destructive" : "brand"} disabled={busy}>
               {copy.submit}
             </Button>
-          </DialogFooter>
+          </ResponsiveDialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
