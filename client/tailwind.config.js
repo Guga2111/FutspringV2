@@ -16,7 +16,6 @@ export default {
       },
       // named steps of the sizes already in use; *-lg are the md: steps of the display sizes
       fontSize: {
-        overline: ['11px', { lineHeight: '16px', letterSpacing: '0.06em', fontWeight: '600' }],
         label: ['12px', { lineHeight: '16px', fontWeight: '500' }],
         caption: ['12px', { lineHeight: '16px' }],
         'body-sm': ['13px', { lineHeight: '18px' }],
@@ -32,11 +31,7 @@ export default {
         'display-lg': ['48px', { lineHeight: '1.05', fontWeight: '700' }],
         score: ['28px', { lineHeight: '1', fontWeight: '700' }],
         'score-lg': ['36px', { lineHeight: '1', fontWeight: '700' }],
-        hero: ['56px', { lineHeight: '1', fontWeight: '800' }],
-        // landing page only: fluid poster sizes (chapter headings, the hero, the closing wordmark)
-        chapter: ['clamp(44px, 6vw, 96px)', { lineHeight: '0.92', letterSpacing: '-0.01em' }],
-        poster: ['clamp(56px, 8vw, 128px)', { lineHeight: '0.88', letterSpacing: '-0.015em' }],
-        wordmark: ['clamp(72px, 21vw, 340px)', { lineHeight: '0.8', letterSpacing: '-0.02em' }]
+        hero: ['56px', { lineHeight: '1', fontWeight: '800' }]
       },
   		colors: {
   			border: 'hsl(var(--border))',
@@ -110,11 +105,7 @@ export default {
   				muted: 'hsl(var(--highlight-muted))'
   			},
   			overlay: 'hsl(var(--overlay))',
-  			night: {
-  				DEFAULT: 'hsl(var(--night))',
-  				foreground: 'hsl(var(--night-foreground))',
-  				muted: 'hsl(var(--night-muted))'
-  			},
+			night: 'hsl(var(--night))',
   			paper: 'hsl(var(--paper))',
   			success: {
   				DEFAULT: 'hsl(var(--success))',
@@ -167,15 +158,13 @@ export default {
         frame: 'var(--r-frame)',
         card: 'var(--r-card)',
         inset: 'var(--r-inset)',
-        control: 'var(--r-control)',
-        tile: 'var(--r-inset)',
-        hero: '24px'
+        control: 'var(--r-control)'
       },
       boxShadow: {
         card: 'var(--shadow-card)',
         frame: 'var(--shadow-frame)',
         menu: 'var(--shadow-menu)',
-        panel: '0 20px 50px rgb(0 0 0 / 0.55)',
+        selection: 'var(--shadow-selection)',
         dialog: 'var(--shadow-dialog)',
         fab: 'var(--shadow-fab)'
       },

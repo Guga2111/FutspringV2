@@ -9,7 +9,6 @@ export const badgeVariants = cva(
       variant: {
         default: "",
         secondary: "",
-        destructive: dot + " [--badge-tone:hsl(var(--destructive-soft))]",
         outline: "bg-transparent",
         status: "",
         mensalista: dot + " [--badge-tone:hsl(var(--info))]",

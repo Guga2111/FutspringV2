@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
-    // e.g. bg-night-muted/40 on a dark field
+    // e.g. bg-muted/40 on a dark field
     trackClassName?: string
     // e.g. bg-brand
     rangeClassName?: string

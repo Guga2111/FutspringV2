@@ -1,5 +1,7 @@
 # Design System do Futspring — "Sport-Tech Minimalism" (Phase 1: Discovery + SPEC)
 
+> Os nomes tipográficos abaixo registram o design original. A [migração Clean Glass](2026-12-02-clean-glass-redesign-design.md) retirou os tamanhos antigos na fatia 13. Veja a [escala tipográfica atual](../../client/docs/design-system.md#styling--design-system).
+
 - **Status:** **aprovada** em 2026-11-01, com as decisões registradas na [§17](#17-decisões-aprovadas). **Implementada** na branch `refac/pelada-design` (passos 1–8, ver [§18](#18-registro-de-implementação)).
 - **Data:** 2026-11-01
 - **Escopo:** apenas `client/`. Nenhuma mudança de contrato de API, backend ou regra de negócio.

@@ -78,8 +78,6 @@
     --live-foreground: var(--highlight-text);
     --live-border: 10 45% 26%;
     --night: 100 8.108% 7.255%;
-    --night-foreground: var(--foreground);
-    --night-muted: var(--muted-foreground);
     --paper: var(--p-white);
     --avatar-1: 158 100% 26%;
     --avatar-2: 20 64% 40%;
@@ -110,6 +108,7 @@
     --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
     --shadow-frame: inset 0 1px 0 rgb(255 255 255 / 0.06);
     --shadow-menu: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 22px 48px -16px rgb(0 0 0 / 0.48);
+    --shadow-selection: 0 20px 50px rgb(0 0 0 / 0.55);
     --shadow-dialog: var(--shadow-menu);
     --shadow-fab: 0 8px 24px -8px rgb(0 0 0 / 0.6);
     --ease-glass: cubic-bezier(0.16, 1, 0.3, 1);
