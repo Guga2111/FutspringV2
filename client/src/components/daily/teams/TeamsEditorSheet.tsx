@@ -18,6 +18,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Add01Icon, Delete02Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -62,8 +63,8 @@ export function TeamsEditorSheet({ daily, onSave, refetch, onClose }: TeamsEdito
           isMobile ? "max-w-none sm:max-w-none" : "sm:max-w-[min(1120px,96vw)]",
         )}
       >
-        <SheetHeader className="border-b px-5 py-4 text-left">
-          <SheetTitle>Montar times</SheetTitle>
+        <SheetHeader className="border-b border-border/60 px-5 py-4 text-left md:px-6">
+          <SheetTitle className="text-heading font-medium">Montar times</SheetTitle>
           <SheetDescription>
             {isMobile
               ? "Toque num jogador para escolher o time. Só confirmados entram nos times."
@@ -71,11 +72,11 @@ export function TeamsEditorSheet({ daily, onSave, refetch, onClose }: TeamsEdito
           </SheetDescription>
         </SheetHeader>
 
-        <form id="teams-editor" noValidate onSubmit={editor.onSubmit} className="min-h-0 flex-1 overflow-auto px-5 py-4">
+        <form id="teams-editor" noValidate onSubmit={editor.onSubmit} className="min-h-0 flex-1 overflow-auto px-5 py-4 md:px-6">
           {isMobile ? <MobileBoard editor={editor} daily={daily} /> : <DesktopBoard editor={editor} daily={daily} />}
         </form>
 
-        <SheetFooter className="flex-col gap-3 border-t px-5 py-4 sm:flex-col sm:space-x-0">
+        <SheetFooter className="flex-col gap-3 border-t border-border/60 px-5 py-4 sm:flex-col sm:space-x-0 md:px-6">
           {lines.length > 0 && (
             <ul aria-live="polite" className="flex flex-col gap-0.5 text-body-sm text-muted-foreground">
               {lines.map((line) => (
@@ -89,7 +90,7 @@ export function TeamsEditorSheet({ daily, onSave, refetch, onClose }: TeamsEdito
             </Alert>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
+            <Button type="button" variant="ghost" disabled={submitting} onClick={onClose}>
               Cancelar
             </Button>
             <Button type="submit" form="teams-editor" variant="brand" disabled={submitting || pendencies.blocking}>
@@ -112,7 +113,7 @@ function TeamHeader({ editor, index, playersPerTeam }: { editor: Editor; index: 
   const color = editor.fields[index]?.color ?? null
   const count = team?.playerIds.length ?? 0
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <TeamColorDot color={color} className="size-3" />
         <Controller
@@ -128,7 +129,7 @@ function TeamHeader({ editor, index, playersPerTeam }: { editor: Editor; index: 
                 id={`team-name-${index}`}
                 maxLength={30}
                 aria-invalid={fieldState.invalid}
-                className="h-8 font-semibold"
+                className="h-9 font-semibold"
               />
               <FieldError errors={[fieldState.error]} />
             </Field>
@@ -138,20 +139,20 @@ function TeamHeader({ editor, index, playersPerTeam }: { editor: Editor; index: 
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             aria-label={`Remover ${team?.name || `time ${index + 1}`}`}
             onClick={() => editor.removeTeamAt(index)}
-            className="size-8 shrink-0 text-muted-foreground"
+            className="size-8 shrink-0 text-muted-foreground hover:bg-destructive-muted hover:text-destructive-soft hover:no-underline"
           >
-            <HugeiconsIcon icon={Delete02Icon} className="size-4" />
+            <HugeiconsIcon icon={Delete02Icon} className="size-4" aria-hidden />
           </Button>
         )}
       </div>
-      <div className="flex items-center justify-between text-caption text-muted-foreground">
+      <div className="flex items-center justify-between text-caption tabular-nums text-muted-foreground">
         <span className={cn(count < playersPerTeam && "font-semibold text-warning")}>
           {count}/{playersPerTeam}
         </span>
-        <span className="text-gold">{columnStars(team?.playerIds ?? [], editor.playersById)} ★</span>
+        <span className="font-medium text-gold">{columnStars(team?.playerIds ?? [], editor.playersById)} ★</span>
       </div>
     </div>
   )
@@ -160,8 +161,8 @@ function TeamHeader({ editor, index, playersPerTeam }: { editor: Editor; index: 
 function PlayerLine({ player }: { player: PlayerDTO }) {
   return (
     <>
-      <PlayerAvatar userId={player.id} username={player.username} image={player.image} deleted={player.isDeleted} />
-      <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{player.username}</span>
+      <PlayerAvatar userId={player.id} username={player.username} image={player.image} deleted={player.isDeleted} className="size-8 text-caption" />
+      <span className="min-w-0 flex-1 truncate text-left text-body font-medium">{player.username}</span>
       <StarRow stars={player.stars} />
     </>
   )
@@ -219,7 +220,7 @@ function DesktopBoard({ editor, daily }: { editor: Editor; daily: DailyDetail })
         },
       }}
     >
-      <div className="flex min-h-full gap-3 overflow-x-auto pb-2">
+      <div className="flex min-h-full gap-4 overflow-x-auto pb-2">
         <DropColumn id={UNASSIGNED} index={null} header={<UnassignedHeader editor={editor} />}>
           {editor.unassigned.map((player) => (
             <DraggablePlayer key={player.id} player={player} index={null} />
@@ -242,15 +243,15 @@ function DesktopBoard({ editor, daily }: { editor: Editor; daily: DailyDetail })
           </DropColumn>
         ))}
         {editor.canAddTeam && (
-          <Button type="button" variant="outline" onClick={editor.appendTeam} className="h-10 shrink-0 gap-1.5 self-start">
-            <HugeiconsIcon icon={Add01Icon} className="size-4" />
+          <Button type="button" variant="outline" onClick={editor.appendTeam} className="shrink-0 self-start">
+            <HugeiconsIcon icon={Add01Icon} className="size-4" aria-hidden />
             Adicionar time
           </Button>
         )}
       </div>
       <DragOverlay>
         {dragging && (
-          <div className="flex w-[240px] items-center gap-2.5 rounded-lg border bg-card px-2.5 py-2 shadow-menu">
+          <div className="flex w-[248px] items-center gap-2.5 rounded-xl border bg-pop px-3 py-2 shadow-menu">
             <PlayerLine player={dragging} />
           </div>
         )}
@@ -261,11 +262,11 @@ function DesktopBoard({ editor, daily }: { editor: Editor; daily: DailyDetail })
 
 function UnassignedHeader({ editor }: { editor: Editor }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <h3 className="flex h-8 items-center text-sm font-semibold">Sem time</h3>
-      <div className="flex items-center justify-between text-caption text-muted-foreground">
+    <div className="flex flex-col gap-2">
+      <h3 className="flex h-9 items-center text-title font-semibold">Sem time</h3>
+      <div className="flex items-center justify-between text-caption tabular-nums text-muted-foreground">
         <span>{playerCount(editor.unassigned.length)}</span>
-        <span className="text-gold">{editor.unassigned.reduce((sum, p) => sum + p.stars, 0)} ★</span>
+        <span className="font-medium text-gold">{editor.unassigned.reduce((sum, p) => sum + p.stars, 0)} ★</span>
       </div>
     </div>
   )
@@ -286,19 +287,19 @@ function DropColumn({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id, data: { index } })
   return (
-    <section
+    <Card
       ref={setNodeRef}
+      variant={index === null ? "inset" : "default"}
       className={cn(
-        "flex w-[260px] shrink-0 flex-col gap-2 rounded-xl border bg-card p-3 transition-colors",
-        index === null && "bg-card-elevated",
-        isOver && "border-brand",
-        error && "border-destructive",
+        "flex w-[268px] shrink-0 flex-col gap-3 rounded-card p-4 transition-shadow",
+        isOver && "ring-2 ring-brand",
+        error && "ring-1 ring-destructive",
       )}
     >
       {header}
-      <ul className="flex min-h-24 flex-col gap-1">{children}</ul>
+      <ul className="-mx-1.5 flex min-h-24 flex-1 flex-col gap-0.5">{children}</ul>
       {error && <p className="text-caption text-destructive">{error}</p>}
-    </section>
+    </Card>
   )
 }
 
@@ -314,11 +315,11 @@ function DraggablePlayer({ player, index }: { player: PlayerDTO; index: number |
       {...listeners}
       aria-label={`Mover ${player.username}`}
       className={cn(
-        "flex cursor-grab touch-none items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5 hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex min-h-11 cursor-grab touch-none items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isDragging && "opacity-40",
       )}
     >
-      <HugeiconsIcon icon={DragDropVerticalIcon} className="size-3.5 shrink-0 text-faint-foreground" />
+      <HugeiconsIcon icon={DragDropVerticalIcon} className="size-3.5 shrink-0 text-faint-foreground" aria-hidden />
       <PlayerLine player={player} />
     </li>
   )
@@ -326,7 +327,7 @@ function DraggablePlayer({ player, index }: { player: PlayerDTO; index: number |
 
 function EmptyHint({ children }: { children: ReactNode }) {
   return (
-    <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-input px-3 py-5 text-center text-caption text-muted-foreground">
+    <li className="mx-1.5 flex flex-1 items-center justify-center rounded-inset border border-dashed border-border px-3 py-5 text-center text-caption text-muted-foreground">
       {children}
     </li>
   )
@@ -349,7 +350,7 @@ function MobileBoard({ editor, daily }: { editor: Editor; daily: DailyDetail }) 
         variant="ghost"
         onClick={() => setMoving({ player, index })}
         aria-label={`Mover ${player.username}`}
-        className="h-auto w-full justify-start gap-2.5 rounded-lg px-2 py-1.5 font-normal"
+        className="h-auto min-h-11 w-full justify-start gap-2.5 rounded-xl px-2 py-1.5 font-normal hover:bg-row-hover hover:no-underline"
       >
         <PlayerLine player={player} />
       </Button>
@@ -357,21 +358,21 @@ function MobileBoard({ editor, daily }: { editor: Editor; daily: DailyDetail }) 
   )
 
   return (
-    <div className="flex flex-col gap-3">
-      <section className="flex flex-col gap-2 rounded-xl border bg-card-elevated p-3">
+    <div className="flex flex-col gap-4">
+      <Card variant="inset" className="flex flex-col gap-3 rounded-card p-4">
         <UnassignedHeader editor={editor} />
-        <ul className="flex flex-col gap-1">
+        <ul className="-mx-1.5 flex flex-col gap-0.5">
           {editor.unassigned.map((player) => playerButton(player, null))}
           {editor.unassigned.length === 0 && <EmptyHint>Todos os confirmados estão em times</EmptyHint>}
         </ul>
-      </section>
+      </Card>
       {editor.fields.map((field, index) => {
         const error = emptyTeamError(editor, index)
         const ids = editor.teams[index]?.playerIds ?? []
         return (
-          <section key={field.id} className={cn("flex flex-col gap-2 rounded-xl border bg-card p-3", error && "border-destructive")}>
+          <Card key={field.id} className={cn("flex flex-col gap-3 p-4", error && "ring-1 ring-destructive")}>
             <TeamHeader editor={editor} index={index} playersPerTeam={daily.playersPerTeam} />
-            <ul className="flex flex-col gap-1">
+            <ul className="-mx-1.5 flex flex-col gap-0.5">
               {ids.map((id) => {
                 const player = editor.playersById.get(id)
                 return player ? playerButton(player, index) : null
@@ -379,12 +380,12 @@ function MobileBoard({ editor, daily }: { editor: Editor; daily: DailyDetail }) 
               {ids.length === 0 && <EmptyHint>Toque num jogador para trazê-lo para cá</EmptyHint>}
             </ul>
             {error && <p className="text-caption text-destructive">{error}</p>}
-          </section>
+          </Card>
         )
       })}
       {editor.canAddTeam && (
         <Button type="button" variant="outline" onClick={editor.appendTeam} className="gap-1.5">
-          <HugeiconsIcon icon={Add01Icon} className="size-4" />
+          <HugeiconsIcon icon={Add01Icon} className="size-4" aria-hidden />
           Adicionar time
         </Button>
       )}
@@ -392,23 +393,26 @@ function MobileBoard({ editor, daily }: { editor: Editor; daily: DailyDetail }) 
       <Drawer open={moving !== null} onOpenChange={(open) => !open && setMoving(null)}>
         <DrawerContent>
           <DrawerHeader className="text-left">
-            <DrawerTitle>Mover {moving?.player.username} para…</DrawerTitle>
+            <DrawerTitle className="text-heading font-medium">Mover {moving?.player.username} para…</DrawerTitle>
             <DrawerDescription>Escolha o time ou deixe sem time.</DrawerDescription>
           </DrawerHeader>
-          <div className="flex flex-col gap-1 px-4 pb-6">
+          <div className="flex flex-col gap-1 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             {editor.fields.map((field, index) => (
               <Button
                 key={field.id}
                 type="button"
                 variant={moving?.index === index ? "secondary" : "ghost"}
                 onClick={() => pick(index)}
-                className="h-11 justify-between rounded-lg"
+                className={cn(
+                  "h-11 justify-between rounded-xl px-3 font-medium",
+                  moving?.index !== index && "hover:bg-row-hover hover:no-underline",
+                )}
               >
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2.5">
                   <TeamColorDot color={field.color} className="size-3" />
                   <span className="truncate">{editor.teams[index]?.name || `Time ${index + 1}`}</span>
                 </span>
-                <span className="text-muted-foreground">
+                <span className="text-body-sm tabular-nums text-muted-foreground">
                   {editor.teams[index]?.playerIds.length ?? 0}/{daily.playersPerTeam}
                 </span>
               </Button>
@@ -417,10 +421,13 @@ function MobileBoard({ editor, daily }: { editor: Editor; daily: DailyDetail }) 
               type="button"
               variant={moving?.index === null ? "secondary" : "ghost"}
               onClick={() => pick(null)}
-              className="h-11 justify-between rounded-lg"
+              className={cn(
+                "h-11 justify-between rounded-xl px-3 font-medium",
+                moving?.index !== null && "hover:bg-row-hover hover:no-underline",
+              )}
             >
               <span>Sem time</span>
-              <span className="text-muted-foreground">{editor.unassigned.length}</span>
+              <span className="text-body-sm tabular-nums text-muted-foreground">{editor.unassigned.length}</span>
             </Button>
           </div>
         </DrawerContent>

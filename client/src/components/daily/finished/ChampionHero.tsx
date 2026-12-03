@@ -1,10 +1,12 @@
 import { useImageUrl } from "@/hooks/useImageUrl"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ChampionIcon, Upload01Icon } from "@hugeicons/core-free-icons"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { TeamColorDot } from "@/components/daily/teams/TeamColorDot"
-
 import { championSummary } from "@/utils/finishedSession"
 import type { DailyDetail } from "@/types/daily"
 import { isWritable } from "@/utils/subscription"
@@ -23,9 +25,17 @@ export function ChampionHero({ daily, uploadLoading, onChangePhoto }: ChampionHe
   const statsById = new Map(daily.playerStats.map((s) => [s.userId, s]))
 
   const writable = isWritable(daily.subscription)
+  const notice = writable ? undefined : SUBSCRIPTION_NOTICE_ID
   const uploadButton = daily.isAdmin && (
-    <Button variant="outline" size="sm" disabled={uploadLoading || !writable} aria-describedby={writable ? undefined : SUBSCRIPTION_NOTICE_ID} onClick={onChangePhoto} className="gap-1.5 self-start">
-      <HugeiconsIcon icon={Upload01Icon} className="size-3.5" />
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={uploadLoading || !writable}
+      aria-describedby={notice}
+      onClick={onChangePhoto}
+      className="self-start"
+    >
+      <HugeiconsIcon icon={Upload01Icon} className="size-4" aria-hidden />
       {uploadLoading ? "Enviando…" : "Enviar foto do campeão"}
     </Button>
   )
@@ -34,45 +44,57 @@ export function ChampionHero({ daily, uploadLoading, onChangePhoto }: ChampionHe
   if (!photo) {
     if (!champion) return daily.championImage ? <div ref={ref}>{uploadButton}</div> : uploadButton || null
     return (
-      <section ref={ref} className="grid grid-cols-1 gap-5 rounded-tile border border-highlight/40 bg-card p-5 md:grid-cols-2 md:gap-8">
-        <div className="flex flex-col gap-[18px]">
+      <Card
+        ref={ref}
+        role="region"
+        aria-label="Time campeão"
+        className="grid grid-cols-1 gap-6 p-[var(--card-padding)] md:grid-cols-2 md:gap-8"
+      >
+        <div className="flex flex-col gap-5">
           <ChampionTitle champion={champion} />
           <ChampionStats champion={champion} />
           {uploadButton}
         </div>
         <ChampionPlayers champion={champion} statsById={statsById} />
-      </section>
+      </Card>
     )
   }
 
   return (
-    <section ref={ref} className="grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
-      <div className="relative min-h-[220px] overflow-hidden rounded-tile bg-card-elevated md:min-h-[340px]">
-        <img src={photo} alt="Foto do time campeão" className="absolute inset-0 size-full object-cover" style={{ objectPosition: "center 45%" }} />
+    <section ref={ref} className="grid grid-cols-1 gap-4 md:gap-5 min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+      <div className="relative min-h-[220px] overflow-hidden rounded-card bg-card-elevated md:min-h-[340px]">
+        <img
+          src={photo}
+          alt="Foto do time campeão"
+          className="absolute inset-0 size-full object-cover"
+          style={{ objectPosition: "center 45%" }}
+        />
         <div className="bg-photo-overlay absolute inset-0" />
-        <span className="absolute bottom-3.5 left-4 flex items-center gap-1.5 text-xs font-semibold text-white">
-          <HugeiconsIcon icon={ChampionIcon} className="size-3.5 text-gold" />
+        <span className="absolute bottom-3.5 left-4 flex items-center gap-1.5 text-caption font-semibold text-foreground">
+          <HugeiconsIcon icon={ChampionIcon} className="size-3.5 text-gold" aria-hidden />
           Foto do campeão
         </span>
         {daily.isAdmin && (
           <Button
-            variant="ghost"
-            disabled={uploadLoading}
+            variant="secondary"
+            size="sm"
+            disabled={uploadLoading || !writable}
+            aria-describedby={notice}
             onClick={onChangePhoto}
-            className="absolute right-3 top-3 h-8 gap-1.5 bg-black/50 px-3 text-[13px] font-medium text-white hover:bg-black/70 hover:text-white"
+            className="bg-pop absolute right-3 top-3 h-8 border px-3 text-body-sm font-medium text-foreground shadow-menu hover:bg-card-elevated"
           >
-            <HugeiconsIcon icon={Upload01Icon} className="size-3.5" />
+            <HugeiconsIcon icon={Upload01Icon} className="size-3.5" aria-hidden />
             {uploadLoading ? "Enviando…" : "Trocar foto"}
           </Button>
         )}
       </div>
 
       {champion && (
-        <div className="flex flex-col gap-[18px] rounded-tile border border-highlight/40 bg-card p-5">
+        <Card role="region" aria-label="Time campeão" className="flex flex-col gap-5 p-[var(--card-padding)]">
           <ChampionTitle champion={champion} />
           <ChampionStats champion={champion} />
           <ChampionPlayers champion={champion} statsById={statsById} />
-        </div>
+        </Card>
       )}
     </section>
   )
@@ -83,11 +105,14 @@ type PlayerStat = DailyDetail["playerStats"][number]
 
 function ChampionTitle({ champion }: { champion: Champion }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-caption font-semibold text-highlight-text">Time campeão</span>
+    <div className="flex flex-col items-start gap-2.5">
+      <Badge variant="status" tone="highlight">
+        <HugeiconsIcon icon={ChampionIcon} aria-hidden />
+        Time campeão
+      </Badge>
       <div className="flex items-center gap-2.5">
         <TeamColorDot color={champion.team.color} className="size-3.5" />
-        <span className="font-display text-heading-lg font-bold">{champion.team.name}</span>
+        <h2 className="text-heading font-medium md:text-heading-lg">{champion.team.name}</h2>
       </div>
     </div>
   )
@@ -95,17 +120,17 @@ function ChampionTitle({ champion }: { champion: Champion }) {
 
 function ChampionStats({ champion }: { champion: Champion }) {
   return (
-    <dl className="grid grid-cols-3 gap-2">
+    <dl className="grid grid-cols-3 gap-4">
       {(
         [
-          ["pontos", String(champion.entry.points)],
+          ["Pontos", String(champion.entry.points)],
           ["V–E–D", `${champion.entry.wins}–${champion.entry.draws}–${champion.entry.losses}`],
-          ["aproveit.", `${champion.winRate}%`],
+          ["Aproveit.", `${champion.winRate}%`],
         ] as const
       ).map(([label, value]) => (
-        <div key={label} className="flex flex-col-reverse gap-0.5 rounded-[10px] bg-accent px-3 py-2.5">
-          <dt className="text-[11px] text-muted-foreground">{label}</dt>
-          <dd className="font-display text-heading font-bold tabular-nums">{value}</dd>
+        <div key={label} className="flex min-w-0 flex-col-reverse gap-0.5">
+          <dt className="truncate text-label text-muted-foreground">{label}</dt>
+          <dd className="text-stat font-medium tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
@@ -114,19 +139,29 @@ function ChampionStats({ champion }: { champion: Champion }) {
 
 function ChampionPlayers({ champion, statsById }: { champion: Champion; statsById: Map<number, PlayerStat> }) {
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ItemGroup aria-label="Jogadores do time campeão" className="-mx-2.5">
       {champion.team.players.map((player) => {
         const s = statsById.get(player.id)
         return (
-          <li key={player.id} className="flex items-center gap-2.5 py-1.5">
-            <PlayerAvatar userId={player.id} username={player.username} image={player.image} deleted={player.isDeleted} />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{player.username}</span>
-            <span className="text-xs text-muted-foreground">
+          <Item key={player.id} variant="hover" className="min-h-11 gap-2.5 px-2.5 py-1.5">
+            <ItemMedia>
+              <PlayerAvatar
+                userId={player.id}
+                username={player.username}
+                image={player.image}
+                deleted={player.isDeleted}
+                className="size-8 text-caption"
+              />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle className="truncate">{player.username}</ItemTitle>
+            </ItemContent>
+            <ItemActions className="text-caption tabular-nums text-muted-foreground">
               {s?.goals ?? 0} G · {s?.assists ?? 0} A
-            </span>
-          </li>
+            </ItemActions>
+          </Item>
         )
       })}
-    </ul>
+    </ItemGroup>
   )
 }

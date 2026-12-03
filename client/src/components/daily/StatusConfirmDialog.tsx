@@ -29,7 +29,7 @@ export default function StatusConfirmDialog({
         <>
           <p>{description}</p>
           {details.length > 0 && (
-            <ul className="list-disc pl-5 text-foreground">
+            <ul className="flex list-disc flex-col gap-1 rounded-inset bg-card-elevated py-2.5 pl-7 pr-3.5 text-body-sm text-foreground">
               {details.map((line) => (
                 <li key={line}>{line}</li>
               ))}
