@@ -1,3 +1,4 @@
+import { revealAt, useReveal } from "@/components/landing/hooks/useReveal"
 import { MembershipBadge } from "@/components/MembershipBadge"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { ATTENDANCE } from "@/components/landing/content"
@@ -6,17 +7,18 @@ import { buttonVariants } from "@/components/ui/button-variants"
 import { cn } from "@/lib/utils"
 
 export function ShowcaseSection() {
+  const ref = useReveal<HTMLElement>()
   return (
-    <section aria-labelledby="gestao-title" className="bg-frame rounded-frame p-4 md:p-8">
-      <h2 id="gestao-title" className="mb-6 text-page font-medium md:text-page-lg">
+    <section ref={ref} aria-labelledby="gestao-title" className="rounded-frame bg-night p-4 text-night-foreground md:p-8">
+      <h2 id="gestao-title" data-reveal className="mb-6 font-display text-chapter font-extrabold uppercase">
         Quem vai, quem pagou
       </h2>
       <div className="grid gap-8 md:grid-cols-2">
-        <article className="flex flex-col gap-4">
+        <article data-reveal style={revealAt(1)} className="flex flex-col gap-4">
           <PanelHeading name="Lista de presença" fact="Mensalistas garantem a vaga. Diaristas confirmam a partir de 24 horas antes." />
           <AttendanceFragment />
         </article>
-        <article className="flex flex-col gap-4">
+        <article data-reveal style={revealAt(2)} className="flex flex-col gap-4">
           <PanelHeading name="Financeiro" fact="Cobranças com a chave Pix da pelada, quem já pagou e o caixa do grupo." />
           <PixFragment />
         </article>
@@ -29,7 +31,7 @@ function PanelHeading({ name, fact }: { name: string; fact: string }) {
   return (
     <div>
       <h3 className="text-heading font-medium">{name}</h3>
-      <p className="mt-1 max-w-[44ch] text-body-lg text-muted-foreground">{fact}</p>
+      <p className="mt-1 max-w-[44ch] text-body-lg text-night-muted">{fact}</p>
     </div>
   )
 }

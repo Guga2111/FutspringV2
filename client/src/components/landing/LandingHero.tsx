@@ -25,18 +25,18 @@ export function LandingHero() {
         </div>
       </nav>
 
-      <div className="grid items-center gap-8 pb-12 pt-10 md:grid-cols-2 md:gap-12 md:py-20 lg:py-24">
+      <div className="grid items-center gap-8 pb-12 pt-10 lg:grid-cols-2 md:gap-12 md:py-20 lg:py-24">
         <div>
-          <h1 className="text-page-lg font-medium md:text-5xl md:tracking-tight">
+          <h1 className="landing-rise font-display text-poster font-extrabold uppercase">
             Sua pelada,
             <br />
             organizada.
           </h1>
-          <p className="mt-5 max-w-[44ch] text-body-lg text-muted-foreground md:text-lg">
+          <p className="landing-rise mt-5 max-w-[44ch] [animation-delay:120ms] text-body-lg text-muted-foreground md:text-lg">
             Lista de presença, sorteio de times, placar e ranking num lugar só, sem copiar e colar lista no
             grupo.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
+          <div className="landing-rise mt-6 flex flex-wrap items-center gap-2 [animation-delay:200ms]">
             <Button asChild variant="brand" size="lg">
               <Link to="/auth?tab=register">Criar minha pelada</Link>
             </Button>
@@ -46,8 +46,11 @@ export function LandingHero() {
           </div>
         </div>
 
-        <div className="bg-frame grid place-items-center rounded-frame p-4 shadow-frame md:min-h-96 md:p-8">
-          <SessionFragment stage="list" className="w-full max-w-sm" />
+        <div className="relative isolate grid place-items-center overflow-hidden p-4 md:min-h-96 md:p-8">
+          <div aria-hidden className="landing-shutter absolute left-1/2 top-0 -z-10 size-[120%] -translate-x-1/2 md:top-auto">
+            <div className="size-full rounded-full bg-brand" />
+          </div>
+          <SessionFragment stage="list" className="landing-rise w-full max-w-sm [animation-delay:500ms]" />
         </div>
       </div>
     </header>

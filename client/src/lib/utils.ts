@@ -6,6 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge"
 const FONT_SIZES = [
   "label", "caption", "body-sm", "body", "body-lg", "title",
   "heading", "heading-lg", "stat", "page", "page-lg", "display", "display-lg", "score", "score-lg", "hero",
+  "chapter", "poster", "wordmark",
 ]
 
 const twMerge = extendTailwindMerge({

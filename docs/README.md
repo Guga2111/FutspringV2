@@ -38,7 +38,7 @@ migration V19 reference them.
 
 | Record | Reason retained |
 | --- | --- |
-| [Clean Glass redesign](plans/2026-12-02-clean-glass-redesign-design.md) | Approved visual direction and migration across 13 slices. Slice 13 removed the reference prototype. Git commit `717db4b770e4e59886d5220f0a1fbb21c3cfb530` preserves it. |
+| [Clean Glass redesign](plans/2026-12-02-clean-glass-redesign-design.md) | Approved visual direction and migration across 14 slices. Slice 14 restores the public landing's chapter colors, display typography and motion. Slice 13 removed the reference prototype. Git commit `717db4b770e4e59886d5220f0a1fbb21c3cfb530` preserves it. |
 | [Sport-Tech design](plans/2026-11-01-design-system-sport-tech-spec.md) | Token rationale still referenced by the client styles and contrast utilities |
 | [Subscriptions](plans/2026-11-07-subscriptions-platform-admin-spec.md) | Business-rule rationale referenced by migration V19 and the backend guide |
 | [Mobile redesign (Jakob's law)](plans/2026-11-16-mobile-jakob-redesign-spec.md) | Implemented; rationale for the mobile shell, referenced by the frontend [navigation guide](../client/docs/navigation.md) |

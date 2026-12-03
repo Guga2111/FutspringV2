@@ -78,6 +78,8 @@
     --live-foreground: var(--highlight-text);
     --live-border: 10 45% 26%;
     --night: 100 8.108% 7.255%;
+    --night-foreground: var(--foreground);
+    --night-muted: var(--muted-foreground);
     --paper: var(--p-white);
     --avatar-1: 158 100% 26%;
     --avatar-2: 20 64% 40%;
@@ -232,6 +234,58 @@
 
 .page-enter {
   animation: fadeIn 150ms ease-in;
+}
+
+/* Landing-only motion. Reveal targets stay visible until useReveal arms their section. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-armed [data-reveal] {
+    opacity: 0;
+    translate: 0 24px;
+    transition:
+      opacity 600ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      translate 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: calc(var(--reveal-index, 0) * 80ms);
+  }
+  .reveal-armed.reveal-in [data-reveal] {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* The hero's one loud moment: the pitch's centre circle opens from the right edge */
+  @keyframes shutter-open {
+    from { clip-path: inset(0 0 0 100%); }
+    to   { clip-path: inset(0 0 0 0); }
+  }
+  @keyframes shutter-settle {
+    from { transform: scale(1.12); }
+    to   { transform: scale(1); }
+  }
+  .landing-shutter {
+    animation: shutter-open 1100ms cubic-bezier(0.7, 0, 0.2, 1) both;
+  }
+  .landing-shutter > * {
+    animation: shutter-settle 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* The hero's lines rise in once on load (delays set per element) */
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .landing-rise {
+    animation: rise-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* Keyboard navigation can reach a chapter before its scroll observer fires. */
+  .reveal-armed [data-reveal]:focus-within {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+  .landing-rise:focus-within {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 @layer utilities {

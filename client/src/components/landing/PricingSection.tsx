@@ -1,3 +1,4 @@
+import { revealAt, useReveal } from "@/components/landing/hooks/useReveal"
 import { useId, useState } from "react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
@@ -16,6 +17,7 @@ const ROSTER = Array.from({ length: MAX_MEMBERS }, (_, i) => i + 1)
 // "How many play?": the price depends on the pelada's size, so the visitor sets it. One dot per
 // member, the slider, what that size means for the trial and the two plans' prices
 export function PricingSection() {
+  const ref = useReveal<HTMLElement>()
   const labelId = useId()
   const [members, setMembers] = useState(START_MEMBERS)
   const pricing = landingPricing(members)
@@ -25,26 +27,29 @@ export function PricingSection() {
   return (
     <section
       id="precos"
+      ref={ref}
       aria-labelledby="precos-title"
-      className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8"
+      className="grid items-start gap-6 rounded-frame bg-night p-4 text-night-foreground md:p-8 lg:grid-cols-12 lg:gap-8"
     >
       <div className="lg:col-span-5">
-        <h2 id="precos-title" className="text-page font-medium md:text-page-lg">
+        <h2 id="precos-title" data-reveal className="font-display text-chapter font-extrabold uppercase">
           Um preço
           <br />
           por pelada
         </h2>
-        <p className="mt-6 max-w-[34ch] text-body-lg text-muted-foreground">
+        <p data-reveal style={revealAt(1)} className="mt-6 max-w-[34ch] text-body-lg text-night-muted">
           Quem cria a pelada assina. A galera joga sem pagar nada ao Futspring.
         </p>
-        <ul className="mt-5 flex max-w-[40ch] flex-col gap-2 text-body-lg text-muted-foreground">
+        <ul data-reveal style={revealAt(2)} className="mt-5 flex max-w-[40ch] flex-col gap-2 text-body-lg text-night-muted">
           <li>
-            A primeira pelada da sua conta tem <strong className="font-semibold text-foreground">{TRIAL_DAYS} dias grátis</strong>, com até{" "}
+            A primeira pelada da sua conta tem <strong className="font-semibold text-night-foreground">{TRIAL_DAYS} dias grátis</strong>, com até{" "}
             {TRIAL_MEMBER_CAP} membros.
           </li>
           <li>Pago por Pix, sem cartão.</li>
         </ul>
         <Button
+          data-reveal
+          style={revealAt(3)}
           asChild
           variant="brand"
           size="lg"
@@ -54,7 +59,7 @@ export function PricingSection() {
         </Button>
       </div>
 
-      <Card className="p-5 md:p-6 lg:col-span-7">
+      <Card data-reveal style={revealAt(1)} className="p-5 md:p-6 lg:col-span-7">
         <div className="flex items-end justify-between gap-4">
           <Label id={labelId} className="text-title font-semibold leading-snug md:text-heading">
             Quantos jogam na sua pelada?
