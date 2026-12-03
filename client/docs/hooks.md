@@ -62,7 +62,7 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 | `useCreatePeladaForm` | `pelada/hooks` | the "Criar Pelada" Sheet |
 | `useSessionsView` | `pelada/hooks` | Lista / Galeria choice in `localStorage.sessions_view` |
 | `useDailyDetail`, `useDailyActions`, `useDailyModals` | `daily/hooks` | session detail, its commands and its dialogs |
-| `useTeamsEditor`, `useResultsForm`, `useFinalizeForm`, `useImportFromMessage` | `daily/hooks` | the session's forms |
+| `useTeamsEditor`, `useResultsForm`, `useFinalizeForm`, `useImportFromMessage`, `useDeleteDailyForm` | `daily/hooks` | the session's forms |
 | `useProfile` | `profile/hooks` | profile page (`loading \| ready \| forbidden \| notFound \| error`) |
 | `useHomeData`, `useUpcomingAttendance` | `home/hooks` | Account-keyed totals and Home session summary in parallel. Confirm / withdraw merges the server count and caller state into the shared list, then reloads the three-player preview. |
 | `usePeladaSettings`, `useSettingsSubmit` | `pelada-settings/hooks` | the settings page's pelada and each card's submit |

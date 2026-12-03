@@ -3,7 +3,9 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon, UserAdd01Icon, UserMinus01Icon } from "@hugeicons/core-free-icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { MembershipBadge } from "@/components/MembershipBadge"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { StarRow } from "@/components/StarRow"
@@ -49,109 +51,123 @@ export function AttendanceList({
   const [bumpsOpen, setBumpsOpen] = useState(false)
 
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange} className="flex flex-col gap-3">
-      <CollapsibleTrigger className="flex w-full items-center gap-2.5 text-left">
-        <HugeiconsIcon icon={ArrowRight01Icon} className={cn("size-4 shrink-0 transition-transform duration-150", open && "rotate-90")} />
-        <span className="text-base font-semibold">Lista de presença</span>
-        <span className="text-[13px] text-subtle-foreground">
+    <Collapsible open={open} onOpenChange={onOpenChange} className="flex flex-col gap-4">
+      <CollapsibleTrigger className="group flex min-h-11 w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <HugeiconsIcon
+          icon={ArrowRight01Icon}
+          className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-150", open && "rotate-90")}
+          aria-hidden
+        />
+        <h2 className="text-heading font-medium md:text-heading-lg">Lista de presença</h2>
+        <span className="text-body-sm tabular-nums text-muted-foreground">
           {confirmed.length} confirmados · {pending.length} pendentes
         </span>
-        <span className="ml-auto text-[13px] text-muted-foreground">{open ? "Recolher" : "Expandir"}</span>
+        <span className="ml-auto text-body-sm text-muted-foreground decoration-[1.5px] underline-offset-4 group-hover:text-foreground group-hover:underline">
+          {open ? "Recolher" : "Expandir"}
+        </span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="grid grid-cols-1 items-start gap-4 min-[1100px]:grid-cols-2">
-        <div className="overflow-hidden rounded-xl border">
-          <div className="flex items-center gap-2 border-b bg-card px-3.5 py-3">
-            <span className="size-2 rounded-full bg-success-strong" />
-            <span className="text-sm font-semibold">Confirmados</span>
-            <span className="text-[13px] text-subtle-foreground">{confirmed.length}</span>
+
+      <CollapsibleContent className="grid grid-cols-1 items-start gap-4 md:gap-5 min-[1100px]:grid-cols-2">
+        <Card className="flex flex-col gap-3 p-[var(--card-padding)]">
+          <div className="flex min-h-9 items-center gap-2">
+            <span className="size-2 rounded-full bg-success-strong" aria-hidden />
+            <h3 className="text-title font-semibold">Confirmados</h3>
+            <span className="text-body-sm tabular-nums text-muted-foreground">{confirmed.length}</span>
           </div>
           {confirmed.length === 0 ? (
-            <p className="px-3.5 py-7 text-center text-[13px] text-subtle-foreground">Ninguém confirmou ainda.</p>
+            <p className="py-6 text-center text-body-sm text-muted-foreground">Ninguém confirmou ainda.</p>
           ) : (
-            <ul>
+            <ItemGroup aria-label="Jogadores confirmados" className="-mx-2.5">
               {confirmed.map((player, index) => (
                 <AttendanceRow key={player.id} player={player} overCapacity={index >= daily.capacity}>
                   {canManage && (
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       aria-label={`Remover presença de ${player.username}`}
                       disabled={togglingId === player.id}
                       onClick={() => onUnconfirm(player.id)}
-                      className="size-7 text-subtle-foreground hover:bg-destructive-muted hover:text-destructive-soft"
+                      className="size-8 text-muted-foreground hover:bg-destructive-muted hover:text-destructive-soft hover:no-underline"
                     >
-                      <HugeiconsIcon icon={UserMinus01Icon} className="size-[15px]" />
+                      <HugeiconsIcon icon={UserMinus01Icon} className="size-4" aria-hidden />
                     </Button>
                   )}
                 </AttendanceRow>
               ))}
-            </ul>
+            </ItemGroup>
           )}
-        </div>
+        </Card>
 
-        <div className="overflow-hidden rounded-xl border">
-          <div className="flex min-h-[47px] items-center gap-2 border-b bg-card py-2 pl-3.5 pr-2">
-            <span className="size-2 rounded-full bg-faint-foreground/70" />
-            <span className="text-sm font-semibold">Não confirmados</span>
-            <span className="text-[13px] text-subtle-foreground">{pending.length}</span>
+        <Card className="flex flex-col gap-3 p-[var(--card-padding)]">
+          <div className="flex min-h-9 items-center gap-2">
+            <span className="size-2 rounded-full bg-faint-foreground/70" aria-hidden />
+            <h3 className="text-title font-semibold">Não confirmados</h3>
+            <span className="text-body-sm tabular-nums text-muted-foreground">{pending.length}</span>
             {canManage && pending.length > 0 && (
               <Button
                 variant="outline"
+                size="sm"
                 disabled={confirmAllPending || !writable}
                 aria-describedby={writable ? undefined : SUBSCRIPTION_NOTICE_ID}
                 onClick={onConfirmAll}
-                className="ml-auto h-[30px] bg-transparent px-3 text-[13px] hover:bg-accent"
+                className="ml-auto"
               >
                 Confirmar todos
               </Button>
             )}
           </div>
           {pending.length === 0 ? (
-            <p className="px-3.5 py-7 text-center text-[13px] text-subtle-foreground">Todos os membros confirmaram.</p>
+            <p className="py-6 text-center text-body-sm text-muted-foreground">Todos os membros confirmaram.</p>
           ) : (
-            <ul>
+            <ItemGroup aria-label="Jogadores não confirmados" className="-mx-2.5">
               {pending.map((player) => (
                 <AttendanceRow key={player.id} player={player} muted>
                   {canManage && (
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       aria-label={`Confirmar ${player.username}`}
                       disabled={togglingId === player.id || !writable}
                       aria-describedby={writable ? undefined : SUBSCRIPTION_NOTICE_ID}
                       onClick={() => onConfirm(player.id)}
-                      className="size-7 text-subtle-foreground hover:bg-success-muted hover:text-success"
+                      className="size-8 text-muted-foreground hover:bg-success-muted hover:text-success hover:no-underline"
                     >
-                      <HugeiconsIcon icon={UserAdd01Icon} className="size-[15px]" />
+                      <HugeiconsIcon icon={UserAdd01Icon} className="size-4" aria-hidden />
                     </Button>
                   )}
                 </AttendanceRow>
               ))}
-            </ul>
+            </ItemGroup>
           )}
-        </div>
+        </Card>
+
         {daily.bumps.length > 0 && (
-          <Collapsible open={bumpsOpen} onOpenChange={setBumpsOpen} className="overflow-hidden rounded-xl border min-[1100px]:col-span-2">
-            <CollapsibleTrigger className="flex w-full items-center gap-2 bg-card px-3.5 py-3 text-left">
-              <HugeiconsIcon icon={ArrowRight01Icon} className={cn("size-4 shrink-0 transition-transform duration-150", bumpsOpen && "rotate-90")} />
-              <span className="text-sm font-semibold">Perderam a vaga</span>
-              <span className="text-[13px] text-subtle-foreground">{daily.bumps.length}</span>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <ul className="border-t">
-                {daily.bumps.map((bump) => (
-                  <li
-                    key={`${bump.user.id}-${bump.bumpedAt}`}
-                    className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-3.5 py-[9px] text-[13px] last:border-b-0"
-                  >
-                    <span className="font-medium">{bump.user.username}</span>
-                    <span className="text-muted-foreground">perdeu a vaga para {bump.bumpedBy.username} (mensalista)</span>
-                    <span className="ml-auto text-xs text-subtle-foreground">{formatInZone(bump.bumpedAt, daily.timeZone)}</span>
-                  </li>
-                ))}
-              </ul>
-            </CollapsibleContent>
-          </Collapsible>
+          <Card className="overflow-hidden p-0 min-[1100px]:col-span-2">
+            <Collapsible open={bumpsOpen} onOpenChange={setBumpsOpen}>
+              <CollapsibleTrigger className="flex min-h-12 w-full items-center gap-2.5 px-5 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:px-6">
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-150", bumpsOpen && "rotate-90")}
+                  aria-hidden
+                />
+                <span className="text-title font-semibold">Perderam a vaga</span>
+                <span className="text-body-sm tabular-nums text-muted-foreground">{daily.bumps.length}</span>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-2 pb-3 md:px-3">
+                <ItemGroup aria-label="Jogadores que perderam a vaga">
+                  {daily.bumps.map((bump) => (
+                    <Item key={`${bump.user.id}-${bump.bumpedAt}`} className="min-h-10 flex-wrap gap-x-2 gap-y-0.5 py-2 text-body-sm">
+                      <span className="font-medium text-foreground">{bump.user.username}</span>
+                      <span className="text-muted-foreground">perdeu a vaga para {bump.bumpedBy.username} (mensalista)</span>
+                      <span className="ml-auto text-caption tabular-nums text-muted-foreground">
+                        {formatInZone(bump.bumpedAt, daily.timeZone)}
+                      </span>
+                    </Item>
+                  ))}
+                </ItemGroup>
+              </CollapsibleContent>
+            </Collapsible>
+          </Card>
         )}
       </CollapsibleContent>
     </Collapsible>
@@ -168,27 +184,32 @@ interface AttendanceRowProps {
 
 function AttendanceRow({ player, muted = false, overCapacity = false, children }: AttendanceRowProps) {
   return (
-    <li className="flex items-center gap-2.5 border-b border-border/60 px-3.5 py-[9px] last:border-b-0">
-      <PlayerAvatar
-        userId={player.id}
-        username={player.username}
-        image={player.image}
-        deleted={player.isDeleted}
-        className="size-[30px]"
-      />
-      <span className={cn("min-w-0 truncate text-sm", muted ? "text-secondary-foreground" : "font-medium")}>{player.username}</span>
-      <MembershipBadge isMensalista={player.isMensalista ?? false} className="shrink-0 px-[7px] text-[10px]" />
-      {overCapacity && (
-        <Badge variant="status" tone="destructive" className="shrink-0 px-[7px] text-[10px]">
-          acima do limite
-        </Badge>
-      )}
-      <PositionBadge
-        position={player.position}
-        className={cn("hidden px-[7px] text-[10px] sm:inline-flex", muted && "bg-accent text-muted-foreground")}
-      />
-      <StarRow stars={player.stars} muted={muted} className="ml-auto text-[11px]" />
-      {children}
-    </li>
+    <Item variant="hover" className="gap-2.5 px-2.5 py-2">
+      <ItemMedia>
+        <PlayerAvatar
+          userId={player.id}
+          username={player.username}
+          image={player.image}
+          deleted={player.isDeleted}
+          className="size-8 text-caption"
+        />
+      </ItemMedia>
+      <ItemContent className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+        <ItemTitle className={cn("min-w-0 truncate", muted && "font-normal text-muted-foreground")}>
+          {player.username}
+        </ItemTitle>
+        <MembershipBadge isMensalista={player.isMensalista ?? false} className="shrink-0" />
+        {overCapacity && (
+          <Badge variant="status" tone="destructive" className="shrink-0">
+            acima do limite
+          </Badge>
+        )}
+        <PositionBadge position={player.position} className="hidden sm:inline-flex" />
+      </ItemContent>
+      <ItemActions className="gap-1.5">
+        <StarRow stars={player.stars} muted={muted} />
+        {children}
+      </ItemActions>
+    </Item>
   )
 }

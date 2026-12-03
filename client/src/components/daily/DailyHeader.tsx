@@ -1,5 +1,18 @@
 import { HugeiconsIcon } from "@hugeicons/react"
-import { CancelCircleIcon, CheckmarkCircle02Icon, Clock01Icon, Delete02Icon, File01Icon, Flag01Icon, FootballIcon, MoreHorizontalIcon, PencilEdit02Icon, PlayIcon, Upload01Icon, UserGroupIcon } from "@hugeicons/core-free-icons"
+import {
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  Delete02Icon,
+  File01Icon,
+  Flag01Icon,
+  FootballIcon,
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
+  PlayIcon,
+  Upload01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { HeaderSlot } from "@/components/layout/header/HeaderSlot"
 import { PeladaBreadcrumb } from "@/components/pelada/PeladaBreadcrumb"
@@ -8,6 +21,7 @@ import { formatWeekdayDayMonth } from "@/utils/dates"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -34,9 +48,7 @@ interface DailyHeaderProps extends DailyHeaderActions {
   daily: DailyDetail
 }
 
-const actionButton = "h-[38px] gap-2 px-4 [&_svg]:size-[15px]"
-const outlineAction = `${actionButton} bg-transparent hover:bg-accent`
-const menuItem = "gap-2.5 p-2 text-sm [&>svg]:size-4 [&>svg]:text-muted-foreground"
+const menuItem = "gap-2.5 rounded-xl px-2.5 py-2 text-body [&>svg]:size-4 [&>svg]:text-muted-foreground"
 
 function playersMeta(daily: DailyDetail): string {
   if (daily.teams.length === 0) return `${daily.numberOfTeams} times de ${daily.playersPerTeam}`
@@ -44,7 +56,7 @@ function playersMeta(daily: DailyDetail): string {
   return `${players} jogadores · ${daily.teams.length} times`
 }
 
-// Back link, date, status, metadata and the admin actions (they used to live in a fixed bottom bar)
+// Date, status, metadata and admin actions; desktop breadcrumb goes to AppHeader through HeaderSlot
 export function DailyHeader({ daily, ...actions }: DailyHeaderProps) {
   const { status } = daily
   // fewer than two teams or an empty one: the server would refuse the start (short teams only warn)
@@ -52,6 +64,7 @@ export function DailyHeader({ daily, ...actions }: DailyHeaderProps) {
   // a read-only pelada (subscription): every action is disabled except cancelling, which only calls the session off
   const writable = isWritable(daily.subscription)
   const notice = writable ? undefined : SUBSCRIPTION_NOTICE_ID
+
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-2">
@@ -65,22 +78,22 @@ export function DailyHeader({ daily, ...actions }: DailyHeaderProps) {
             ]}
           />
         </HeaderSlot>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-display text-heading font-bold md:text-heading-lg">{formatLongDate(daily.dailyDate)}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-page font-medium md:text-page-lg">{formatLongDate(daily.dailyDate)}</h1>
           <DailyStatusBadge status={status} size="lg" />
         </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground [&_svg]:size-3.5">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-body-sm tabular-nums text-muted-foreground [&_svg]:size-3.5">
           <span className="flex items-center gap-1.5">
-            <HugeiconsIcon icon={Clock01Icon} />
+            <HugeiconsIcon icon={Clock01Icon} aria-hidden />
             {daily.dailyTime}
           </span>
           <span className="flex items-center gap-1.5">
-            <HugeiconsIcon icon={UserGroupIcon} />
+            <HugeiconsIcon icon={UserGroupIcon} aria-hidden />
             {playersMeta(daily)}
           </span>
           {status === "FINISHED" && (
             <span className="flex items-center gap-1.5">
-              <HugeiconsIcon icon={FootballIcon} />
+              <HugeiconsIcon icon={FootballIcon} aria-hidden />
               {daily.matches.length} {daily.matches.length === 1 ? "partida" : "partidas"}
             </span>
           )}
@@ -88,21 +101,15 @@ export function DailyHeader({ daily, ...actions }: DailyHeaderProps) {
       </div>
 
       {daily.isAdmin && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {status === "SCHEDULED" && (
             <>
-              <Button variant="outline" className={outlineAction} disabled={!writable} aria-describedby={notice} onClick={actions.onImportFromMessage}>
-                <HugeiconsIcon icon={File01Icon} />
+              <Button variant="outline" disabled={!writable} aria-describedby={notice} onClick={actions.onImportFromMessage}>
+                <HugeiconsIcon icon={File01Icon} className="size-4" aria-hidden />
                 Importar mensagem
               </Button>
-              <Button
-                variant="brand"
-                className={`${actionButton} font-semibold`}
-                disabled={!writable}
-                aria-describedby={notice}
-                onClick={actions.onConfirmDaily}
-              >
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2.2} />
+              <Button variant="brand" disabled={!writable} aria-describedby={notice} onClick={actions.onConfirmDaily}>
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4" strokeWidth={2.2} aria-hidden />
                 Confirmar sessão
               </Button>
             </>
@@ -116,12 +123,11 @@ export function DailyHeader({ daily, ...actions }: DailyHeaderProps) {
               )}
               <Button
                 variant="brand"
-                className={`${actionButton} font-semibold`}
                 disabled={!canStart || !writable}
                 aria-describedby={!writable ? notice : canStart ? undefined : "start-session-hint"}
                 onClick={actions.onStartSession}
               >
-                <HugeiconsIcon icon={PlayIcon} />
+                <HugeiconsIcon icon={PlayIcon} className="size-4" aria-hidden />
                 Iniciar sessão
               </Button>
             </div>
@@ -129,58 +135,66 @@ export function DailyHeader({ daily, ...actions }: DailyHeaderProps) {
           {/* IN_COURSE: "Lançar resultados" and "Finalizar sessão" live on LiveSessionCard, only the ⋯ menu stays here */}
           {status === "FINISHED" && (
             <>
-              <Button variant="outline" className={outlineAction} disabled={!writable} aria-describedby={notice} onClick={actions.onEditResults}>
-                <HugeiconsIcon icon={PencilEdit02Icon} />
+              <Button variant="outline" disabled={!writable} aria-describedby={notice} onClick={actions.onEditResults}>
+                <HugeiconsIcon icon={PencilEdit02Icon} className="size-4" aria-hidden />
                 Editar resultados
               </Button>
-              <Button variant="outline" className={outlineAction} disabled={!writable} aria-describedby={notice} onClick={actions.onFinalizeDaily}>
-                <HugeiconsIcon icon={Flag01Icon} />
+              <Button variant="outline" disabled={!writable} aria-describedby={notice} onClick={actions.onFinalizeDaily}>
+                <HugeiconsIcon icon={Flag01Icon} className="size-4" aria-hidden />
                 Finalizar de novo
               </Button>
             </>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" aria-label="Mais ações" className="size-[38px] bg-transparent hover:bg-accent">
-                <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
+              <Button variant="outline" size="icon" aria-label="Mais ações">
+                <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" aria-hidden />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={6} className="w-[220px] rounded-[10px] p-1 shadow-menu">
+            <DropdownMenuContent align="end" sideOffset={6} className="w-56 p-1.5">
               {(status === "SCHEDULED" || status === "CONFIRMED") && (
                 <>
-                  <DropdownMenuItem className={menuItem} onSelect={actions.onCancelDaily}>
-                    <HugeiconsIcon icon={CancelCircleIcon} />
-                    Cancelar sessão
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="-mx-1 bg-border" />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem className={menuItem} onSelect={actions.onCancelDaily}>
+                      <HugeiconsIcon icon={CancelCircleIcon} aria-hidden />
+                      Cancelar sessão
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator className="bg-border/60" />
                 </>
               )}
               {status === "IN_COURSE" && daily.matches.length > 0 && (
                 <>
-                  <DropdownMenuItem className={menuItem} disabled={!writable} onSelect={actions.onEditResults}>
-                    <HugeiconsIcon icon={PencilEdit02Icon} />
-                    Editar partidas lançadas
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="-mx-1 bg-border" />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem className={menuItem} disabled={!writable} onSelect={actions.onEditResults}>
+                      <HugeiconsIcon icon={PencilEdit02Icon} aria-hidden />
+                      Editar partidas lançadas
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator className="bg-border/60" />
                 </>
               )}
               {status === "FINISHED" && (
                 <>
-                  <DropdownMenuItem className={menuItem} disabled={!writable} onSelect={actions.onChangeChampionPhoto}>
-                    <HugeiconsIcon icon={Upload01Icon} />
-                    {daily.championImage ? "Trocar foto do campeão" : "Enviar foto do campeão"}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="-mx-1 bg-border" />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem className={menuItem} disabled={!writable} onSelect={actions.onChangeChampionPhoto}>
+                      <HugeiconsIcon icon={Upload01Icon} aria-hidden />
+                      {daily.championImage ? "Trocar foto do campeão" : "Enviar foto do campeão"}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator className="bg-border/60" />
                 </>
               )}
-              <DropdownMenuItem
-                className={`${menuItem} text-destructive focus:bg-destructive-muted focus:text-destructive [&>svg]:text-destructive`}
-                disabled={!writable}
-                onSelect={actions.onDeleteDaily}
-              >
-                <HugeiconsIcon icon={Delete02Icon} />
-                Excluir sessão
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  className={`${menuItem} text-destructive focus:bg-destructive-muted focus:text-destructive [&>svg]:text-destructive`}
+                  disabled={!writable}
+                  onSelect={actions.onDeleteDaily}
+                >
+                  <HugeiconsIcon icon={Delete02Icon} aria-hidden />
+                  Excluir sessão
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

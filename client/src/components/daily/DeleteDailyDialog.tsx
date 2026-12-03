@@ -1,115 +1,94 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Controller } from "react-hook-form"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { toast } from 'sonner'
-import { deleteDaily } from '@/api/dailies'
-import { getErrorMessage } from '@/lib/errors'
-import { areaPath } from '@/utils/peladaAreas'
-
-const CONFIRMATION_PHRASES = [
-  'excluir esta sessão',
-  'confirmo a exclusão',
-  'remover permanentemente',
-  'deletar sessão',
-  'tenho certeza disso',
-]
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
+import { useDeleteDailyForm } from "@/components/daily/hooks/useDeleteDailyForm"
+import { parseLocalDate } from "@/utils/dates"
 
 interface DeleteDailyDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   dailyId: number
   peladaId: number
   dailyDate: string
+  onClose: () => void
 }
 
-export default function DeleteDailyDialog({
-  open,
-  onOpenChange,
-  dailyId,
-  peladaId,
-  dailyDate,
-}: DeleteDailyDialogProps) {
-  const navigate = useNavigate()
-  const [phrase, setPhrase] = useState('')
-  const [inputValue, setInputValue] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-
-  useEffect(() => {
-    if (open) {
-      const randomPhrase = CONFIRMATION_PHRASES[Math.floor(Math.random() * CONFIRMATION_PHRASES.length)]
-      setPhrase(randomPhrase)
-      setInputValue('')
-    }
-  }, [open])
-
-  const isConfirmed = inputValue === phrase
-
-  async function handleDelete() {
-    if (!isConfirmed) return
-    setIsLoading(true)
-    try {
-      await deleteDaily(dailyId)
-      onOpenChange(false)
-      toast.success('Sessão excluída')
-      navigate(areaPath(peladaId, "sessions"))
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Não foi possível excluir a sessão'))
-    } finally {
-      setIsLoading(false)
-    }
-  }
+export default function DeleteDailyDialog({ dailyId, peladaId, dailyDate, onClose }: DeleteDailyDialogProps) {
+  const { phrase, form, isConfirmed, submit } = useDeleteDailyForm({
+    dailyId,
+    peladaId,
+    onDeleted: onClose,
+  })
+  const submitting = form.formState.isSubmitting
+  const rootError = form.formState.errors.root
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-destructive">Excluir Sessão</DialogTitle>
-          <DialogDescription>
+    <ResponsiveDialog open onOpenChange={(open) => !open && !submitting && onClose()}>
+      <ResponsiveDialogContent restoreFocus className="max-w-md">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle className="text-heading font-medium text-destructive">Excluir sessão</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             Esta ação é irreversível. Todos os dados desta sessão serão permanentemente removidos,
             incluindo resultados, estatísticas e premiações.
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
 
-        <div className="space-y-4 py-2">
-          <p className="text-sm text-muted-foreground">
-            Sessão do dia:{' '}
-            <span className="font-medium text-foreground">
-              {new Date(dailyDate + 'T00:00:00').toLocaleDateString('pt-BR')}
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <p className="text-body-sm text-muted-foreground">
+            Sessão do dia:{" "}
+            <span className="font-medium tabular-nums text-foreground">
+              {parseLocalDate(dailyDate).toLocaleDateString("pt-BR")}
             </span>
           </p>
 
-          <p className="text-sm">Para confirmar, digite exatamente o texto abaixo:</p>
-
-          <div className="rounded-md bg-destructive/10 border border-destructive/30 px-3 py-2 text-sm font-mono text-destructive select-all">
-            {phrase}
-          </div>
-
-          <Input
-            placeholder="Digite a frase de confirmação"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onPaste={(e) => e.preventDefault()}
+          <Controller
+            name="confirmation"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-2.5">
+                <FieldLabel htmlFor="delete-daily-confirmation" className="font-normal text-foreground">
+                  Para confirmar, digite exatamente o texto abaixo:
+                </FieldLabel>
+                <div className="select-all rounded-inset bg-destructive-muted px-3.5 py-2.5 font-mono text-body-sm text-destructive-soft">
+                  {phrase}
+                </div>
+                <Input
+                  {...field}
+                  id="delete-daily-confirmation"
+                  placeholder="Digite a frase de confirmação"
+                  autoComplete="off"
+                  aria-invalid={fieldState.invalid}
+                  onPaste={(e) => e.preventDefault()}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
           />
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
-            Cancelar
-          </Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={!isConfirmed || isLoading}>
-            Excluir Sessão
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          {rootError && (
+            <Alert variant="destructive">
+              <AlertDescription>{rootError.message}</AlertDescription>
+            </Alert>
+          )}
+
+          <ResponsiveDialogFooter className="gap-2">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="destructive" disabled={!isConfirmed || submitting}>
+              {submitting ? "Excluindo..." : "Excluir sessão"}
+            </Button>
+          </ResponsiveDialogFooter>
+        </form>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
