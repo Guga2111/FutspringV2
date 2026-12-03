@@ -48,8 +48,8 @@ interface ResponsiveDialogContentProps {
   drawerClassName?: string
   // the content lays itself out (its own scroll area and padding): the sheet adds none
   bare?: boolean
-  // Controlled dialogs without a trigger can restore the control that opened them.
-  restoreFocus?: boolean
+  // A ref is useful when a dialog opens from a menu item that unmounts.
+  restoreFocus?: boolean | React.RefObject<HTMLElement | null>
   children: React.ReactNode
 }
 
@@ -64,9 +64,10 @@ function ResponsiveDialogContent({ className, drawerClassName, bare = false, res
       if (drawer && event.target instanceof HTMLElement) event.target.focus({ preventScroll: true })
     },
     onCloseAutoFocus(event: Event) {
-      if (!previousFocus.current?.isConnected) return
+      const target = typeof restoreFocus === "object" ? restoreFocus.current : previousFocus.current
+      if (!target?.isConnected) return
       event.preventDefault()
-      previousFocus.current.focus({ preventScroll: true })
+      target.focus({ preventScroll: true })
     },
   } : {}
   if (drawer) {

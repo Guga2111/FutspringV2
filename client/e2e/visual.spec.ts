@@ -781,12 +781,17 @@ test("finance manager: deep link and WhatsApp message", async ({ page }) => {
   // the link of the message opens the collection directly
   await page.goto(`${FINANCE}/${financeDetail.collection.id}`)
   await expect(page.getByRole("heading", { name: financeDetail.collection.name })).toBeVisible({ timeout: READY_TIMEOUT })
-  await page.getByRole("button", { name: "Opções da cobrança" }).click()
+  const options = page.getByRole("button", { name: "Opções da cobrança" })
+  await options.click()
   await page.getByRole("menuitem", { name: "Compartilhar no WhatsApp" }).click()
   const dialog = page.getByRole("dialog", { name: "Compartilhar no WhatsApp" })
   await expect(dialog.getByLabel("Mensagem")).toHaveValue(new RegExp(`financeiro/${financeDetail.collection.id}/paguei$`))
   await settle(page)
   await expect(page).toHaveScreenshot("finance-whatsapp.png", DIALOG_SHOT)
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(options).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -806,7 +811,7 @@ test("finance manager: settings", async ({ page }) => {
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
-test("finance manager: history with filters", async ({ page }, testInfo) => {
+test("finance manager: history with filters", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("tab", { name: "Histórico" }).click()
   await expect(page.getByText("Chegou só no segundo tempo")).toBeVisible()
@@ -816,12 +821,16 @@ test("finance manager: history with filters", async ({ page }, testInfo) => {
   await page.getByRole("radio", { name: "Pagamentos" }).click()
   await expect(page.getByText("Chegou só no segundo tempo")).toHaveCount(0)
   // the period popover: two months on desktop, one at 375 px
-  if (testInfo.project.name.startsWith("desktop")) {
-    await page.getByRole("button", { name: "Todo o período" }).click()
-    await expect(page.getByRole("dialog")).toBeVisible()
-    await settle(page)
-    await expect(page).toHaveScreenshot("finance-history-period.png", DIALOG_SHOT)
-  }
+  const period = page.getByRole("button", { name: "Todo o período" })
+  await period.click()
+  const calendar = page.getByRole("dialog")
+  await expect(calendar).toBeVisible()
+  await settle(page)
+  await expectNoHorizontalScroll(page)
+  await expect(page).toHaveScreenshot("finance-history-period.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(calendar).toBeHidden()
+  await expect(period).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -853,10 +862,12 @@ test("finance member: my charges, Pix and report", async ({ page }) => {
   await page.route(/\/finance\/lists\/\d+$/, (route) => route.fulfill({ json: financeMemberDetail }))
   await login(page)
   await page.goto(FINANCE)
-  await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: READY_TIMEOUT })
+  await expect(page.getByRole("heading", { name: "Minhas cobranças" })).toBeVisible({ timeout: READY_TIMEOUT })
   await settle(page)
   await shot(page, "finance-member.png")
   await page.getByRole("button", { name: /Mensalidade de novembro/ }).click()
+  await expect(page.getByRole("heading", { name: financeMemberDetail.collection.name })).toBeVisible({ timeout: READY_TIMEOUT })
+  await expect(page.getByRole("img", { name: "QR Code Pix", exact: true })).toBeVisible()
   await settle(page)
   await shot(page, "finance-member-detail.png")
   await page.getByRole("button", { name: "Informar pagamento" }).click()

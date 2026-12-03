@@ -35,6 +35,8 @@ import { getErrorMessage } from "@/lib/errors"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
+import { Item } from "@/components/ui/item"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -91,32 +93,44 @@ export function FinanceTab({ peladaId, userId, members, dailies, timeZone, writa
   const intentCreate = chargeIntent && editor === null && manage && finance.ready && !finance.locked && selected === null
   // the tour points at the collections list, so it brings it on screen first
   const prepareTour = () => { setEditor(null); setReason(null); setTab("collections"); finance.select(null) }
-  const collectionRow = (list: FinanceList) => (
-    <li key={list.id} className="border-b last:border-b-0">
-      <Button variant="ghost" className="h-auto w-full justify-between gap-4 rounded-none px-4 py-4 text-left" onClick={() => finance.select(list.id)}>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="whitespace-normal font-medium">{list.name}</span>
-            <Badge variant="status" tone={financeListStatusTone[list.status]}>{financeListStatusLabel[list.status]}</Badge>
-          </span>
-          <span className="mt-2 block whitespace-normal text-sm text-muted-foreground">
-            {manage
-              ? `${formatFinanceMoney(list.totals.received)} recebidos${list.totals.pendingNotices > 0 ? ` · ${list.totals.pendingNotices} para conferir` : ""}`
-              : `${formatFinanceMoney(list.totals.received)} pago${list.dueDate ? ` · vence ${formatShortDate(list.dueDate)}` : ""}`}
-          </span>
-        </span>
-        <span className="shrink-0 text-right">
-          <span className={cn("block font-semibold tabular-nums", !manage && list.totals.outstanding !== "0.00" && "text-highlight-text")}>
-            {!manage && list.totals.outstanding === "0.00" ? "Pago" : formatFinanceMoney(list.totals.outstanding)}
-          </span>
-          <span className="mt-1 block text-xs text-muted-foreground">
-            {manage ? "a receber" : list.totals.outstanding === "0.00" ? "tudo certo" : "a pagar"}
-          </span>
-        </span>
-        <HugeiconsIcon icon={ArrowRight01Icon} />
-      </Button>
-    </li>
-  )
+  const collectionRow = (list: FinanceList) => {
+    const settled = list.totals.outstanding === "0.00"
+    return (
+      <li key={list.id}>
+        <Item asChild variant="hover">
+          <Button
+            variant="ghost"
+            className="h-auto w-full justify-between gap-4 rounded-xl px-3 py-3 text-left font-normal hover:no-underline"
+            onClick={() => finance.select(list.id)}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="whitespace-normal text-body font-medium text-foreground">{list.name}</span>
+                <Badge variant="status" tone={financeListStatusTone[list.status]}>{financeListStatusLabel[list.status]}</Badge>
+              </span>
+              <span className="mt-1.5 block whitespace-normal text-body-sm text-muted-foreground">
+                {manage
+                  ? `${formatFinanceMoney(list.totals.received)} recebidos${list.totals.pendingNotices > 0 ? ` · ${list.totals.pendingNotices} para conferir` : ""}`
+                  : `${formatFinanceMoney(list.totals.received)} pago${list.dueDate ? ` · vence ${formatShortDate(list.dueDate)}` : ""}`}
+              </span>
+            </span>
+            <span className="shrink-0 text-right">
+              <span className={cn("block text-body font-semibold tabular-nums", settled ? "text-success" : "text-foreground")}>
+                {!manage && settled ? "Pago" : formatFinanceMoney(list.totals.outstanding)}
+              </span>
+              <span className="mt-0.5 block text-caption text-muted-foreground">
+                {manage ? "a receber" : settled ? "tudo certo" : "a pagar"}
+              </span>
+            </span>
+            <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </Button>
+        </Item>
+      </li>
+    )
+  }
+  const balance = overview?.balance ?? "0.00"
+  const balanceNegative = balance.startsWith("-")
+  const balancePositive = !balanceNegative && balance !== "0.00"
   const scopeEmpty: Record<FinanceListScope, { title: string; text: string }> = manage
     ? {
         ACTIVE: { title: "Nenhuma cobrança em aberto", text: "Defina um valor, escolha as pessoas e publique a cobrança." },
@@ -126,31 +140,31 @@ export function FinanceTab({ peladaId, userId, members, dailies, timeZone, writa
         ACTIVE: { title: "Tudo certo por aqui", text: "Quando houver uma cobrança para você, ela aparecerá aqui." },
         ARCHIVED: { title: "Nada encerrado ainda", text: "Suas cobranças encerradas aparecem aqui." },
       }
-  return <div className="flex min-w-0 flex-col gap-5">
-    {!overview ? finance.error ? <><FinanceFormError message={finance.error} /><Button variant="outline" onClick={finance.refresh}>Tentar de novo</Button></> : <><Skeleton className="h-10 w-64" /><Skeleton className="h-48 w-full" /></> : <>
+  return <div className="flex min-w-0 flex-col gap-6">
+    {!overview ? finance.error ? <><FinanceFormError message={finance.error} /><Button className="self-start" variant="outline" onClick={finance.refresh}>Tentar de novo</Button></> : <div className="flex flex-col gap-5"><Skeleton className="h-9 w-72 rounded-full" /><Skeleton className="h-44 w-full rounded-card" /></div> : <>
       <FinanceTour manage={manage} viewCash={overview.permissions.viewCash} canAutoStart={tab === "collections" && finance.selected === null && !editor && !intentCreate && !reason}>
       <Tabs value={tab} onValueChange={setTab} className="min-w-0">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          {/* min-w-0 + horizontal scroll: at 375 px the tabs and the two icon buttons don't fit, the row scrolls instead of the page */}
-          <TabsList variant="underline" className="min-w-0 overflow-x-auto scrollbar-none">
-            <TabsTrigger variant="underline" value="collections" onClick={() => finance.select(null)}>
+        <div className="mb-5 flex items-center justify-between gap-1 md:gap-2">
+          {/* min-w-0 + horizontal scroll: at 375 px all four tabs fit beside the two icon buttons and scroll only on narrower screens */}
+          <TabsList variant="text" className="-ml-1 min-w-0 gap-0.5 overflow-x-auto scrollbar-none md:-ml-3.5 md:gap-1">
+            <TabsTrigger variant="text" className="px-1 text-body-sm md:px-3.5 md:text-body" value="collections" onClick={() => finance.select(null)}>
               {manage ? "Cobranças" : "Minhas cobranças"}
             </TabsTrigger>
-            {overview.permissions.viewCash && <TabsTrigger variant="underline" value="cash" data-tour="cash-tab">Caixa</TabsTrigger>}
-            {manage && <TabsTrigger variant="underline" value="history">Histórico</TabsTrigger>}
-            {(manage || appointOnly) && <TabsTrigger variant="underline" value="settings" data-tour="settings-tab">Configurações</TabsTrigger>}
+            {overview.permissions.viewCash && <TabsTrigger variant="text" className="px-1 text-body-sm md:px-3.5 md:text-body" value="cash" data-tour="cash-tab">Caixa</TabsTrigger>}
+            {manage && <TabsTrigger variant="text" className="px-1 text-body-sm md:px-3.5 md:text-body" value="history">Histórico</TabsTrigger>}
+            {(manage || appointOnly) && <TabsTrigger variant="text" className="px-1 text-body-sm md:px-3.5 md:text-body" value="settings" data-tour="settings-tab">Configurações</TabsTrigger>}
           </TabsList>
           <div className="flex shrink-0 items-center">
             <FinanceTourButton onPrepare={prepareTour} />
-            <Button variant="ghost" size="icon" disabled={finance.pending} onClick={finance.refresh} aria-label="Atualizar financeiro"><HugeiconsIcon icon={RefreshIcon} /></Button>
+            <Button variant="ghost" size="icon-sm" className="size-8 md:size-9" disabled={finance.pending} onClick={finance.refresh} aria-label="Atualizar financeiro"><HugeiconsIcon icon={RefreshIcon} className="size-4" /></Button>
           </div>
         </div>
         {finance.error && <FinanceFormError message={finance.error} />}
         {appointOnly && tab !== "settings" && (
-          <Alert className="mb-5">
-            <HugeiconsIcon icon={InformationCircleIcon} />
+          <Alert className="mb-6 rounded-card border-0 bg-card p-5 shadow-card [&>svg]:left-5 [&>svg]:top-5">
+            <HugeiconsIcon icon={InformationCircleIcon} className="size-4 text-muted-foreground" />
             <AlertTitle>Você não é responsável financeiro</AlertTitle>
-            <AlertDescription className="flex flex-col items-start gap-3">
+            <AlertDescription className="flex flex-col items-start gap-3 text-muted-foreground">
               Por isso você vê o financeiro como os outros membros. Para criar cobranças, receber e ver o histórico, designe-se como responsável.
               <Button variant="outline" size="sm" onClick={() => setTab("settings")}>Escolher responsáveis</Button>
             </AlertDescription>
@@ -160,8 +174,8 @@ export function FinanceTab({ peladaId, userId, members, dailies, timeZone, writa
           {finance.selected === null ? <>
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold">{manage ? "Cobranças da pelada" : "Minhas cobranças"}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{manage ? "Abra uma cobrança para receber ou conferir pagamentos." : "Veja o que falta pagar, pague com Pix e informe o pagamento."}</p>
+                <h2 className="text-heading font-medium md:text-heading-lg">{manage ? "Cobranças da pelada" : "Minhas cobranças"}</h2>
+                <p className="mt-1 text-body-sm text-muted-foreground">{manage ? "Abra uma cobrança para receber ou conferir pagamentos." : "Veja o que falta pagar, pague com Pix e informe o pagamento."}</p>
               </div>
               {manage && <Button variant="brand" data-tour="new-collection" onClick={() => open({ kind: "create" })} disabled={finance.locked}><HugeiconsIcon icon={PlusSignIcon} className="size-[15px]" strokeWidth={2.2} />Nova cobrança</Button>}
             </header>
@@ -169,29 +183,34 @@ export function FinanceTab({ peladaId, userId, members, dailies, timeZone, writa
               {(Object.keys(financeListScopeLabel) as FinanceListScope[]).map(scope => <ToggleGroupItem key={scope} value={scope}>{financeListScopeLabel[scope]}</ToggleGroupItem>)}
             </ToggleGroup>
             {overview.lists.length === 0 ? (
-              <div data-tour="collections" className="flex flex-col items-start gap-3 rounded-lg border p-6">
-                <h3 className="font-medium">{scopeEmpty[finance.scope].title}</h3>
-                <p className="text-sm text-muted-foreground">{scopeEmpty[finance.scope].text}</p>
-                {manage && finance.scope === "ACTIVE" && <Button variant="outline" disabled={!finance.writable} onClick={() => open({ kind: "create" })}>Criar cobrança</Button>}
-              </div>
-            ) : <ul data-tour="collections" className="rounded-lg border">{overview.lists.map(collectionRow)}</ul>}
+              <Card data-tour="collections" className="flex flex-col items-start gap-3 p-5 md:p-6">
+                <h3 className="text-title font-semibold">{scopeEmpty[finance.scope].title}</h3>
+                <p className="text-body-sm text-muted-foreground">{scopeEmpty[finance.scope].text}</p>
+                {manage && finance.scope === "ACTIVE" && <Button variant="outline" size="sm" disabled={!finance.writable} onClick={() => open({ kind: "create" })}>Criar cobrança</Button>}
+              </Card>
+            ) : <Card data-tour="collections" className="p-2 md:p-3"><ul className="flex flex-col">{overview.lists.map(collectionRow)}</ul></Card>}
             <ListPagination page={finance.page} total={overview.total} size={api.FINANCE_LISTS_PAGE_SIZE} noun={["cobrança", "cobranças"]} disabled={finance.pending} onPage={finance.setPage} />
-          </> : finance.detailError ? <><FinanceFormError message={finance.detailError} /><Button variant="outline" onClick={finance.refresh}>Tentar de novo</Button><Button variant="ghost" onClick={() => finance.select(null)}>Voltar às cobranças</Button></> : !detail ? <Skeleton className="h-64 w-full" /> : <FinanceListDetail key={detail.collection.id} peladaId={peladaId} userId={userId} timeZone={timeZone} finance={finance} members={members} onBulkAdjust={(charges, onDone) => open({ kind: "bulkAdjust", charges, onDone })} onEdit={() => open({ kind: "list", list: detail.collection })} onParticipants={() => open({ kind: "participants" })} onDetails={charge => open({ kind: "details", charge })} onPayment={payment} onReason={askReason} onSimple={action => { void simple(action) }} />}
+          </> : finance.detailError ? <><FinanceFormError message={finance.detailError} /><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={finance.refresh}>Tentar de novo</Button><Button variant="ghost" onClick={() => finance.select(null)}>Voltar às cobranças</Button></div></> : !detail ? <Skeleton className="h-64 w-full rounded-card" /> : <FinanceListDetail key={detail.collection.id} peladaId={peladaId} userId={userId} timeZone={timeZone} finance={finance} members={members} onBulkAdjust={(charges, onDone) => open({ kind: "bulkAdjust", charges, onDone })} onEdit={() => open({ kind: "list", list: detail.collection })} onParticipants={() => open({ kind: "participants" })} onDetails={charge => open({ kind: "details", charge })} onPayment={payment} onReason={askReason} onSimple={action => { void simple(action) }} />}
         </TabsContent>
-        {overview.permissions.viewCash && <TabsContent value="cash" className="mt-0 flex flex-col gap-6">
-          <header><h2 className="text-xl font-semibold">Caixa da pelada</h2><p className="mt-1 text-sm text-muted-foreground">Dinheiro que já entrou e saiu.</p></header>
-          <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg bg-muted p-5">
-            <div><p className="text-sm text-muted-foreground">Saldo disponível registrado</p><p className="mt-1 font-display text-score font-bold tabular-nums">{formatFinanceMoney(overview.balance ?? "0.00")}</p></div>
-            {manage && <div className="flex flex-wrap gap-2"><Button variant="brand" disabled={!finance.writable} onClick={() => open({ kind: "cash", cashKind: "EXPENSE" })}><HugeiconsIcon icon={PlusSignIcon} className="size-[15px]" strokeWidth={2.2} />Despesa</Button><Button variant="outline" disabled={!finance.writable} onClick={() => open({ kind: "cash", cashKind: "INCOME" })}>Outra entrada</Button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" disabled={!finance.writable}>Mais</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuGroup><DropdownMenuItem onClick={() => open({ kind: "cash", cashKind: "OPENING" })}>Registrar saldo inicial</DropdownMenuItem></DropdownMenuGroup></DropdownMenuContent></DropdownMenu></div>}
+        {overview.permissions.viewCash && <TabsContent value="cash" className="mt-0 flex flex-col gap-7">
+          <header><h2 className="text-heading font-medium md:text-heading-lg">Caixa da pelada</h2><p className="mt-1 text-body-sm text-muted-foreground">Dinheiro que já entrou e saiu.</p></header>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-label text-muted-foreground">Saldo disponível registrado</p>
+              <p className={cn("mt-1 font-display text-display font-bold tabular-nums md:text-display-lg", balancePositive ? "text-success" : balanceNegative ? "text-destructive-soft" : "text-foreground")}>
+                {formatFinanceMoney(balance)}
+              </p>
+            </div>
+            {manage && <div className="flex flex-wrap items-center gap-2"><Button variant="brand" disabled={!finance.writable} onClick={() => open({ kind: "cash", cashKind: "EXPENSE" })}><HugeiconsIcon icon={PlusSignIcon} className="size-[15px]" strokeWidth={2.2} />Despesa</Button><Button variant="outline" disabled={!finance.writable} onClick={() => open({ kind: "cash", cashKind: "INCOME" })}>Outra entrada</Button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" disabled={!finance.writable}>Mais</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuGroup><DropdownMenuItem onClick={() => open({ kind: "cash", cashKind: "OPENING" })}>Registrar saldo inicial</DropdownMenuItem></DropdownMenuGroup></DropdownMenuContent></DropdownMenu></div>}
           </div>
           {tab === "cash" && <FinanceHistory peladaId={peladaId} kind="cash" finance={finance} timeZone={timeZone} members={members} onReason={askReason} />}
         </TabsContent>}
-        {(manage || appointOnly) && <TabsContent value="settings" className="mt-0 flex flex-col gap-5">
-          <header><h2 className="text-xl font-semibold">Configurações do financeiro</h2><p className="mt-1 text-sm text-muted-foreground">{manage ? "Pix, visibilidade, responsáveis e modelos de cobrança." : "Escolha quem cuida do dinheiro da pelada."}</p></header>
+        {(manage || appointOnly) && <TabsContent value="settings" className="mt-0 flex flex-col gap-6">
+          <header><h2 className="text-heading font-medium md:text-heading-lg">Configurações do financeiro</h2><p className="mt-1 text-body-sm text-muted-foreground">{manage ? "Pix, visibilidade, responsáveis e modelos de cobrança." : "Escolha quem cuida do dinheiro da pelada."}</p></header>
           {tab === "settings" && <FinanceSettings key={overview.revision} peladaId={peladaId} finance={finance} members={members} onTemplate={template => open({ kind: "list", template })} />}
         </TabsContent>}
-        {manage && <TabsContent value="history" className="mt-0 flex flex-col gap-5">
-          <header><h2 className="text-xl font-semibold">Histórico de alterações</h2><p className="mt-1 text-sm text-muted-foreground">Quem criou, recebeu, corrigiu ou cancelou cada coisa no financeiro, com o motivo.</p></header>
+        {manage && <TabsContent value="history" className="mt-0 flex flex-col gap-6">
+          <header><h2 className="text-heading font-medium md:text-heading-lg">Histórico de alterações</h2><p className="mt-1 text-body-sm text-muted-foreground">Quem criou, recebeu, corrigiu ou cancelou cada coisa no financeiro, com o motivo.</p></header>
           {tab === "history" && <FinanceHistory peladaId={peladaId} kind="audit" finance={finance} timeZone={timeZone} members={members} onReason={askReason} />}
         </TabsContent>}
       </Tabs>

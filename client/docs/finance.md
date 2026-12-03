@@ -5,9 +5,9 @@
 ## Rules
 
 1. Money is an exact two-decimal **string**, never a float: `normalizeFinanceAmount` for input, `formatFinanceMoney` for display.
-2. Amounts, totals, statuses and permissions come from the server; the client never computes them.
+2. The API supplies the authoritative amounts, totals, statuses and permissions. The UI derives summaries and form previews from those values with exact decimal helpers.
 3. Every write carries the revision and a UUID request key; the key survives uncertain retries of the same submission; a 409 refreshes and asks for a new explicit click, never overwrites.
-4. Writes are disabled while `locked` (pending, refreshing, after a read failure, read-only pelada).
+4. `useFinance.mutate` rejects writes while `locked` (pending, refreshing, after a read failure, read-only pelada).
 5. The open collection lives in the URL (`/financeiro/:listId`).
 6. Financial images load through authenticated object URLs (`useFinanceImageUrl`), revoked on close; never `useImageUrl`.
 7. Forms use react-hook-form + zod; the WhatsApp message `Textarea` is the one documented exception (never submitted).
@@ -24,7 +24,7 @@
 
 - **The URL is the open collection** (`useParams().listId`): opening a collection navigates to it; "← Cobranças" and the Cobranças tab go back to `…/financeiro`; switching to another tab with a collection open replaces the URL with `…/financeiro`; a command result for another collection (create, duplicate) navigates to it. Back / forward, reload and shared links open the same collection; one the caller can't see (403 / 404) shows the detail's error state.
 - **Keyed reads:** the detail and its error are kept by collection id, so another collection shows the skeleton, never the previous one. Stale results are dropped; the page refreshes when the browser becomes visible again.
-- **`ready`** needs a successful overview and selected-detail read for the current route and read generation. **`locked`** (`pending || !writable`, also while refreshing or after a read failure) disables every write control: Nova cobrança, cash entries, the collection menu except Compartilhar no WhatsApp, Selecionar, Receber / Conferir / Informar pagamento, corrections, reversals, settings, QR uploads and templates. Reading, filters, pages and the WhatsApp message stay available.
+- **`ready`** needs a successful overview and selected-detail read for the current route and read generation. **`locked`** is `pending || !writable || !ready`. The mutation guard checks it before sending any command. Some form and menu controls also use `writable` to allow preparing edits while a refresh runs. Reading, filters, pages and the WhatsApp message stay available.
 - **Command responses** (`{overview, detail}`) are merged: the result's settings, permissions and balance replace the current ones, the collections on screen stay, and the current scope and page are reloaded (never back to page 1; a page that no longer exists falls back to the last one).
 - **Revision and request key:** every write carries the revision and a UUID request key. A logical submission keeps its key and revision across uncertain retries; a changed payload gets a new key. Editors capture the revision when they open and keep it while moving between the details, payment and correction sheets. A 409 discards the command, refreshes both reads and shows the server's conflict: the user clicks again after seeing the new amount.
 - **Pages:** collections, cash and audit use numbered pages (`ListPagination`, 10 collections and 20 history rows per page, from the API's `total`); a charge's older notices load 10 at a time. Summaries carry no components; the detail carries every component and up to 10 recent notices per charge.
@@ -56,10 +56,10 @@
 
 - Queues: **A receber** (default), Conferir, Pagos, Todos, plus an accent-insensitive search; pending reviews and overdue unpaid rows come first.
 - A row offers Receber or Conferir and Detalhes. Receiving prefills the remaining amount, accepts a smaller partial, and defaults visibly to today / Pix. Details hold the price composition, notices, review decisions, adjustment, replacement, refund and cancellation.
-- **One status per charge** from `financeChargeStatus` (`CANCELED | PAID | PARTIAL | UNPAID`), labelled and coloured by the `Record`s in `types/finance.ts`; list statuses by `financeListStatusLabel` / `financeListStatusStyle`. "Pagamento para conferir", "Vencida" and "Convidado" are separate indicators.
+- **One status per charge** from `financeChargeStatus` (`CANCELED | PAID | PARTIAL | UNPAID`), labelled and toned by the `Record`s in `types/finance.ts` (`financeChargeStatusLabel` / `financeChargeStatusTone`); list statuses by `financeListStatusLabel` / `financeListStatusTone`. "Pagamento para conferir", "Vencida" and "Convidado" are separate indicators.
 - Editing a published charge (components, abatements, due date) asks for a reason. "Trocar participante" leaves out everyone with an active charge in the list (the server allows one per person) and keeps the money on the old, canceled allocation.
 - Cancelling is explicit: the whole collection from its menu, one person from their details. A closed list keeps its debt and needs a justified reopen before new payments or notices.
-- A member who owes something on an open list sees `FinancePixCard` (QR Code on a white frame, amount still owed, key with Copiar, recipient) above their charge and at the top of "Informar pagamento"; reporting includes managers reporting their own charge. Managers manage the collection's own QR Code under "Informações da cobrança e Pix" (a reason after publication).
+- A member who owes something on an open list sees `FinancePixCard` (QR Code on a `paper` quiet-zone frame, amount still owed in Barlow, key with Copiar, recipient; `variant="inset"` when nested inside a Card or Sheet) above their charge and at the top of "Informar pagamento"; reporting includes managers reporting their own charge. Managers manage the collection's own QR Code under "Informações da cobrança e Pix" (a reason after publication).
 - Notice and payment dates are shown in the pelada's zone (`formatInZone`, the workspace's `timeZone`).
 
 ## Selection: receive and adjust
@@ -95,6 +95,8 @@ Managers of an open list get "Compartilhar no WhatsApp". `FinanceWhatsAppDialog`
 
 ## Cash and history
 
+The cash balance and collection totals use inline KPIs, with Geist for labels and Barlow for the main figure. Cash movements and history entries use unruled `Item` rows. The period popover shows one month below `md` and two from `md`.
+
 - **Caixa** shows the recorded balance and the statement: receipts, other income, expenses, opening balance, refunds and reversals. Notices and unpaid amounts never touch the balance. A `DateRangeFilter` filters the statement on the server by `effectiveDate`; the balance stays the unfiltered total. A reversal reads "Anula: {original}" ("Anula um lançamento anterior" when the original is on another page).
 - **Histórico** (`FinanceHistory kind="audit"`, managers only, mounted while open): type chips mapped to backend operations (`financeAuditGroupOperations`) and a date range in the pelada's zone, resolved by the server; a new filter goes back to page 1 (`useFinanceHistory` keeps the page per filter). Entries are rendered by `utils/financeAudit.ts`: `auditTitle`, `auditSubject` and up to 4 "antes → depois" lines from `auditChanges` (`[]` for an unknown shape), with the raw JSON under "Ver dados técnicos".
 
@@ -110,4 +112,4 @@ Managers of an open list get "Compartilhar no WhatsApp". `FinanceWhatsAppDialog`
 
 ## Tests
 
-Vitest covers Brazilian input normalization, exact sums, queue filtering and order, atomic-creation payloads, decimal contracts, command payloads, multipart reports, authenticated images and currency formatting. `e2e/finance-quick-report.spec.ts` covers the quick report (state gates, explicit submit, retries, conflicts, receipt, sharing, login return) in the four viewport / theme projects.
+Vitest covers Brazilian input normalization, exact sums, queue filtering and order, atomic-creation payloads, decimal contracts, command payloads, multipart reports, authenticated images and currency formatting. `e2e/finance-quick-report.spec.ts` covers the quick report (state gates, explicit submit, retries, conflicts, receipt, sharing, login return) in the two dark viewport projects.
