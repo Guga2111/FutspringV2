@@ -5,46 +5,46 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { cn } from "@/lib/utils"
 
 const PRINTS = [
-  { photo: CHAMPION_PHOTOS[4], rotation: "-rotate-[6deg]" },
-  { photo: CHAMPION_PHOTOS[0], rotation: "rotate-[5deg]" },
+  { photo: CHAMPION_PHOTOS[4], position: "-rotate-[6deg] md:left-[3%] md:top-[12%]" },
+  { photo: CHAMPION_PHOTOS[0], position: "rotate-[5deg] md:bottom-[12%] md:right-[3%]" },
 ]
 
 export function GallerySection() {
   const ref = useReveal<HTMLElement>()
   return (
-    <section ref={ref} aria-labelledby="campeoes-title" className="rounded-frame bg-highlight px-4 py-8 text-highlight-foreground md:px-8 md:py-12">
-      <div className="grid items-center gap-6 md:grid-cols-2 md:gap-8">
-        <div>
-          <h2 id="campeoes-title" data-reveal className="font-display text-chapter font-extrabold uppercase">
-            Campeões da semana
-          </h2>
-          <p data-reveal style={revealAt(1)} className="mt-3 max-w-[40ch] text-body-lg">
-            Cada sessão finalizada guarda a foto do time campeão, a tabela e os prêmios da noite.
-          </p>
-        </div>
-        <div className="flex justify-center gap-3 px-2 py-3 md:gap-6">
-          {PRINTS.map(({ photo, rotation }, index) => (
+    <section ref={ref} aria-labelledby="campeoes-title" className="overflow-hidden bg-highlight text-highlight-foreground">
+      <div className="relative flex min-h-[78svh] flex-col items-center justify-center gap-10 px-4 py-20 md:min-h-[100svh] md:px-8">
+        <h2 id="campeoes-title" data-reveal className="text-center font-display text-[19vw] font-extrabold uppercase leading-[0.85] md:text-[12vw]">
+          Campeões
+          <br />
+          da semana
+        </h2>
+        <div className="flex gap-4 md:contents">
+          {PRINTS.map(({ photo, position }, index) => (
             <figure
               key={photo.alt}
               data-champion-print
               data-reveal
               style={revealAt(index + 1)}
-              className={cn("aspect-[3/4] w-[44%] max-w-44 overflow-hidden rounded-inset bg-paper p-1.5 shadow-card", rotation)}
+              className={cn("aspect-[3/4] w-[40vw] bg-paper p-2 motion-safe:transition-transform motion-safe:hover:rotate-0 md:absolute md:w-[16vw]", position)}
             >
-              <PhotoSlot photo={photo} className="rounded-control" />
+              <PhotoSlot photo={photo} />
             </figure>
           ))}
         </div>
+        <p data-reveal style={revealAt(3)} className="max-w-[34ch] self-start text-body-lg font-medium md:absolute md:bottom-8 md:left-8 md:text-lg">
+          Cada sessão finalizada guarda a foto do time campeão, a tabela e os prêmios da noite.
+        </p>
       </div>
 
       <Carousel
         opts={{ align: "start", breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }}
-        className="mt-8"
+        className="px-4 pb-24 md:px-8 md:pb-32"
         aria-label="Fotos dos campeões"
         aria-roledescription="carrossel"
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-heading font-medium">Toda semana tem foto nova</h3>
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <h3 className="text-heading font-semibold md:text-heading-lg">Toda semana tem foto nova</h3>
           <div className="flex shrink-0 gap-2">
             <CarouselPrevious className="static size-11 translate-y-0 border-0 bg-night text-night-foreground hover:bg-night/90 hover:text-night-foreground focus-visible:ring-night focus-visible:ring-offset-highlight" />
             <CarouselNext className="static size-11 translate-y-0 border-0 bg-night text-night-foreground hover:bg-night/90 hover:text-night-foreground focus-visible:ring-night focus-visible:ring-offset-highlight" />

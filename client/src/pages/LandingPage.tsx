@@ -18,9 +18,9 @@ export default function LandingPage() {
   }
 
   return (
-    <div id="top" className="mx-auto max-w-7xl px-4 md:px-8">
+    <div id="top">
       <LandingHero />
-      <main className="flex flex-col gap-16 md:gap-24">
+      <main>
         <MatchDaySection />
         <TeamDrawSection />
         <ShowcaseSection />

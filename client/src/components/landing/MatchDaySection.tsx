@@ -13,14 +13,28 @@ export function MatchDaySection() {
   const ref = useReveal<HTMLElement>()
   return (
     <section id="como-funciona" ref={ref} aria-labelledby="como-funciona-title">
-      <h2 id="como-funciona-title" data-reveal className="mb-6 font-display text-chapter font-extrabold uppercase">
-        Um dia de jogo
-      </h2>
-      <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <ol className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
         {STAGES.map(({ stage, clause, field }, index) => (
-          <li key={stage} data-reveal style={revealAt(index + 1)} className={cn("flex min-w-0 flex-col gap-4 rounded-frame p-3", field)}>
-            <p className="px-2 pt-1 text-body-lg font-medium">{clause}</p>
-            <SessionFragment stage={stage} className="flex-1" />
+          <li key={stage} className={cn("group flex min-w-0 flex-col px-4 py-10 md:min-h-[84svh] md:px-8", field)}>
+            {index === 0 ? (
+              <h2 id="como-funciona-title" data-reveal className="max-w-[9ch] font-display text-chapter font-extrabold uppercase">
+                Um dia de jogo
+              </h2>
+            ) : (
+              <span
+                aria-hidden
+                className={index === 1 ? "hidden md:block md:h-[2lh] md:text-chapter" : "hidden xl:block xl:h-[2lh] xl:text-chapter"}
+              />
+            )}
+            <div data-reveal style={revealAt(index)} className="flex flex-1 items-center justify-center py-10">
+              <SessionFragment
+                stage={stage}
+                className="w-full max-w-[280px] motion-safe:transition-transform motion-safe:group-hover:-translate-y-1.5"
+              />
+            </div>
+            <p data-reveal style={revealAt(index + 1)} className="max-w-[16ch] text-heading font-semibold leading-tight md:text-heading-lg">
+              {clause}
+            </p>
           </li>
         ))}
       </ol>

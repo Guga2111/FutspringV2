@@ -29,7 +29,7 @@ export function PricingSection() {
       id="precos"
       ref={ref}
       aria-labelledby="precos-title"
-      className="grid items-start gap-6 rounded-frame bg-night p-4 text-night-foreground md:p-8 lg:grid-cols-12 lg:gap-8"
+      className="grid grid-cols-1 gap-14 bg-night px-4 py-24 text-night-foreground md:px-8 md:py-32 lg:grid-cols-12 lg:gap-8"
     >
       <div className="lg:col-span-5">
         <h2 id="precos-title" data-reveal className="font-display text-chapter font-extrabold uppercase">
@@ -59,7 +59,7 @@ export function PricingSection() {
         </Button>
       </div>
 
-      <Card data-reveal style={revealAt(1)} className="p-5 md:p-6 lg:col-span-7">
+      <Card data-reveal style={revealAt(1)} className="p-5 md:p-6 lg:col-span-6 lg:col-start-7 lg:self-center">
         <div className="flex items-end justify-between gap-4">
           <Label id={labelId} className="text-title font-semibold leading-snug md:text-heading">
             Quantos jogam na sua pelada?

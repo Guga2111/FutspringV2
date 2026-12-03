@@ -24,7 +24,7 @@ export function TeamDrawSection() {
       id="sorteio"
       ref={ref}
       aria-labelledby="sorteio-title"
-      className="grid items-center gap-6 md:grid-cols-12 md:gap-8"
+      className="grid grid-cols-1 gap-12 bg-background px-4 py-24 md:grid-cols-12 md:px-8 md:py-32"
     >
       <div className="md:col-span-5">
         <h2 id="sorteio-title" data-reveal className="font-display text-chapter font-extrabold uppercase">
@@ -46,7 +46,7 @@ export function TeamDrawSection() {
         </ul>
       </div>
 
-      <div data-reveal style={revealAt(1)} className="min-w-0 md:col-span-7">
+      <div data-reveal style={revealAt(1)} className="min-w-0 md:col-span-6 md:col-start-7">
         <Card data-ui className="p-4 md:p-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {TEAM_NAMES.map((name, t) => (
