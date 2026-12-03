@@ -35,6 +35,8 @@ export function InfoCard({ pelada, onSaved }: InfoCardProps) {
     { success: "Nome atualizado", fallback: "Não foi possível salvar o nome" },
   )
 
+  const uploadButton = useRef<HTMLButtonElement>(null)
+  const removeButton = useRef<HTMLButtonElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [imagePending, setImagePending] = useState<"upload" | "remove" | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
@@ -84,10 +86,11 @@ export function InfoCard({ pelada, onSaved }: InfoCardProps) {
       }
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <PeladaAvatar name={pelada.name} image={pelada.image} className="size-20 rounded-tile text-2xl" />
+        <PeladaAvatar name={pelada.name} image={pelada.image} className="size-20 rounded-inset text-2xl" />
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
             <Button
+              ref={uploadButton}
               type="button"
               variant="outline"
               size="sm"
@@ -99,6 +102,7 @@ export function InfoCard({ pelada, onSaved }: InfoCardProps) {
             </Button>
             {pelada.image && (
               <Button
+                ref={removeButton}
                 type="button"
                 variant="ghost"
                 size="sm"
@@ -117,8 +121,8 @@ export function InfoCard({ pelada, onSaved }: InfoCardProps) {
               id="settings-image"
               type="file"
               accept={IMAGE_ACCEPT}
-              className="sr-only"
-              tabIndex={-1}
+              className="hidden"
+              disabled={imagePending !== null}
               aria-label="Imagem da pelada"
               onChange={(e) => {
                 void pickImage(e.target.files?.[0])
@@ -146,6 +150,7 @@ export function InfoCard({ pelada, onSaved }: InfoCardProps) {
 
       {confirmRemove && (
         <ConfirmActionDialog
+          restoreFocus={pelada.image ? removeButton : uploadButton}
           title="Remover imagem"
           description={<p>A pelada volta a usar as iniciais no lugar da foto.</p>}
           confirmLabel="Remover imagem"

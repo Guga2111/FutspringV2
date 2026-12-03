@@ -21,11 +21,11 @@ export function ProfileHeader({ profile, isOwnProfile, peladaCount }: ProfileHea
           userId={profile.id}
           username={profile.username}
           image={profile.image}
-          className="size-20 font-display text-heading md:size-24 md:text-heading-lg"
+          className="size-20 text-heading md:size-24 md:text-heading-lg"
         />
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:pb-1">
-          <h1 className="truncate font-display text-heading-lg font-bold md:text-display">{profile.username}</h1>
+          <h1 className="truncate text-page font-medium md:text-page-lg">{profile.username}</h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-body-sm text-muted-foreground">
             <PositionBadge position={profile.position} className="text-caption" />
             {profile.stars != null ? (

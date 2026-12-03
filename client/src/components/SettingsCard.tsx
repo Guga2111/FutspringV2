@@ -1,4 +1,5 @@
-import type { FormEventHandler, ReactNode } from "react"
+import type { FormEventHandler, ReactNode, RefObject } from "react"
+import { AlertDialogContent } from "@/components/ui/alert-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,17 +20,14 @@ interface SettingsCardProps {
 export function SettingsCard({ id, title, description, children, onSubmit, footer, destructive }: SettingsCardProps) {
   const body = (
     <>
-      {children && <CardContent className="flex flex-col gap-5 p-5 pt-0 md:p-6 md:pt-0">{children}</CardContent>}
+      {children && <CardContent className="flex flex-col gap-5">{children}</CardContent>}
       {footer}
     </>
   )
   return (
-    <Card
-      id={id}
-      className={cn("scroll-mt-20 overflow-hidden rounded-tile shadow-none md:scroll-mt-6", destructive && "border-destructive/40")}
-    >
-      <CardHeader className="p-5 md:p-6">
-        <CardTitle className={cn("text-base font-semibold", destructive && "text-destructive")}>{title}</CardTitle>
+    <Card id={id} className="scroll-mt-20 md:scroll-mt-6">
+      <CardHeader>
+        <CardTitle className={cn(destructive && "text-destructive")}>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       {onSubmit ? (
@@ -54,12 +52,12 @@ interface SettingsCardFooterProps {
 // "Tudo salvo." until a field changes; Cancelar puts the saved values back
 export function SettingsCardFooter({ dirty, submitting, onCancel, locked = false }: SettingsCardFooterProps) {
   return (
-    <CardFooter className="flex flex-col items-stretch gap-3 border-t bg-card-elevated px-5 py-4 md:flex-row md:items-center md:justify-between md:px-6">
+    <CardFooter className="flex flex-col items-stretch gap-3 md:flex-row md:items-center md:justify-between">
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {submitting ? "Salvando..." : dirty ? "Alterações não salvas" : "Tudo salvo."}
       </p>
       <div className="flex gap-2">
-        <Button type="button" variant="outline" className="flex-1 md:flex-none" disabled={!dirty || submitting} onClick={onCancel}>
+        <Button type="button" variant="ghost" className="flex-1 md:flex-none" disabled={!dirty || submitting} onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" variant="brand" className="flex-1 md:flex-none" disabled={!dirty || submitting || locked}>
@@ -83,8 +81,26 @@ export function SettingsRootError({ message }: { message: string | undefined }) 
 export function SettingsGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-caption font-semibold text-muted-foreground">{label}</h2>
+      <h2 className="text-label font-medium text-muted-foreground">{label}</h2>
       <div className="flex flex-col gap-4">{children}</div>
     </section>
+  )
+}
+
+
+// A destructive settings confirmation stays centered and returns focus to its opening action.
+export function SettingsAlertContent({ triggerRef, children }: { triggerRef: RefObject<HTMLButtonElement | null>; children: ReactNode }) {
+  return (
+    <AlertDialogContent
+      className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto"
+      onCloseAutoFocus={(event) => {
+        const trigger = triggerRef.current
+        if (!trigger || trigger.disabled) return
+        event.preventDefault()
+        trigger.focus({ preventScroll: true })
+      }}
+    >
+      {children}
+    </AlertDialogContent>
   )
 }

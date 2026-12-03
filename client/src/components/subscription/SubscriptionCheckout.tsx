@@ -8,7 +8,8 @@ import { toast } from "sonner"
 import { claimPix } from "@/api/subscription"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { FieldLabel } from "@/components/ui/field"
+import { Card } from "@/components/ui/card"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { applyServerErrors } from "@/lib/form-errors"
@@ -63,29 +64,32 @@ export function SubscriptionCheckout({ peladaId, subscription, onClaimed }: Subs
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
       <section aria-labelledby="subscription-plans" className="flex flex-col gap-3">
-        <h2 id="subscription-plans" className="text-title font-semibold">Escolha o plano</h2>
+        <h2 id="subscription-plans" className="text-heading font-medium">Escolha o plano</h2>
         <Controller
           name="plan"
           control={form.control}
-          render={({ field }) => (
-            <RadioGroup value={field.value} onValueChange={field.onChange} className="grid gap-3 md:grid-cols-2" aria-label="Plano">
-              {subscription.plans.map((option) => (
-                <FieldLabel
-                  key={option.plan}
-                  htmlFor={`subscription-plan-${option.plan}`}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 font-normal has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand-muted"
-                >
-                  <RadioGroupItem value={option.plan} id={`subscription-plan-${option.plan}`} />
-                  <span className="flex flex-col">
-                    <span className="font-medium">{subscriptionPlanLabel[option.plan]}</span>
-                    <span className="text-sm text-muted-foreground">
-                      <span className="font-display text-heading font-bold tabular-nums text-foreground">{formatFinanceMoney(option.amount)}</span>{" "}
-                      {PERIOD[option.plan]}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <RadioGroup value={field.value} onValueChange={field.onChange} className="grid gap-3 md:grid-cols-2" aria-label="Plano" aria-invalid={fieldState.invalid}>
+                {subscription.plans.map((option) => (
+                  <FieldLabel
+                    key={option.plan}
+                    htmlFor={`subscription-plan-${option.plan}`}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-card bg-card p-4 font-normal shadow-card transition-colors hover:bg-row-hover has-[[data-state=checked]]:bg-card-elevated"
+                  >
+                    <RadioGroupItem value={option.plan} id={`subscription-plan-${option.plan}`} />
+                    <span className="flex flex-col">
+                      <span className="font-medium">{subscriptionPlanLabel[option.plan]}</span>
+                      <span className="text-sm text-muted-foreground">
+                        <span className="text-stat tabular-nums text-foreground">{formatFinanceMoney(option.amount)}</span>{" "}
+                        {PERIOD[option.plan]}
+                      </span>
                     </span>
-                  </span>
-                </FieldLabel>
-              ))}
-            </RadioGroup>
+                  </FieldLabel>
+                ))}
+              </RadioGroup>
+              <FieldError errors={[fieldState.error]} />
+            </Field>
           )}
         />
       </section>
@@ -96,9 +100,9 @@ export function SubscriptionCheckout({ peladaId, subscription, onClaimed }: Subs
         </Alert>
       ) : (
         offer?.pixCode && (
-          <section aria-label="Pagamento por Pix" className="flex flex-col gap-5 rounded-tile border bg-card p-4 sm:flex-row sm:items-center md:p-5">
-            {/* QR Codes need a light quiet zone to scan, so the frame is white in both themes */}
-            <div className="mx-auto shrink-0 rounded-hero bg-paper p-3 text-night sm:mx-0">
+          <Card role="region" aria-label="Pagamento por Pix" className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center md:p-6">
+            {/* The QR code needs an opaque light quiet zone to scan. */}
+            <div className="mx-auto shrink-0 rounded-inset bg-paper p-3 text-night sm:mx-0">
               <QRCodeSVG value={offer.pixCode} size={168} fgColor="currentColor" bgColor="transparent" title="QR Code Pix" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -106,7 +110,7 @@ export function SubscriptionCheckout({ peladaId, subscription, onClaimed }: Subs
                 <p className="font-display text-score font-bold tabular-nums">{formatFinanceMoney(offer.amount)}</p>
                 <p className="text-caption text-muted-foreground">Abra o app do banco e escaneie o QR Code, ou copie o código.</p>
               </div>
-              <div className="flex flex-col gap-1.5">
+              <Field className="gap-1.5">
                 <FieldLabel htmlFor="subscription-pix-code" className="text-caption font-normal text-muted-foreground">
                   Pix Copia e Cola
                 </FieldLabel>
@@ -117,12 +121,12 @@ export function SubscriptionCheckout({ peladaId, subscription, onClaimed }: Subs
                     {copied ? "Copiado" : "Copiar"}
                   </Button>
                 </div>
-              </div>
+              </Field>
               <p className="text-sm text-muted-foreground">
                 Recebedor: <span className="font-medium text-foreground">{subscription.pixRecipient}</span>
               </p>
             </div>
-          </section>
+          </Card>
         )
       )}
 

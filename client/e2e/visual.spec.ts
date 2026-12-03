@@ -627,9 +627,14 @@ test("account settings: pending items block the deletion", async ({ page }) => {
 
 test("account settings: delete account dialog", async ({ page }) => {
   await open(page, "/settings")
-  await page.locator("#excluir-conta").getByRole("button", { name: "Excluir conta" }).click()
+  const trigger = page.locator("#excluir-conta").getByRole("button", { name: "Excluir conta" })
+  await trigger.click()
   await page.mouse.move(0, 0)
-  await expect(page.getByRole("alertdialog")).toHaveScreenshot("dialog-delete-account.png", DIALOG_SHOT)
+  const dialog = page.getByRole("alertdialog")
+  await expect(dialog).toHaveScreenshot("dialog-delete-account.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
 })
 
 // The "Notificações" card per Web Push state of this device. The Push switches show the saved value but only
