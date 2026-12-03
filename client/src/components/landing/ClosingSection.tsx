@@ -1,3 +1,4 @@
+import { revealAt, useReveal } from "@/components/landing/hooks/useReveal"
 import { Link } from "react-router-dom"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -6,29 +7,35 @@ import { cn } from "@/lib/utils"
 
 // "First step, already open": the closing line beside the app's own create-pelada sheet
 export function ClosingSection() {
+  const ref = useReveal<HTMLElement>()
   return (
     <section
+      ref={ref}
       aria-labelledby="comecar-title"
-      className="bg-frame grid items-center gap-8 rounded-frame p-5 md:grid-cols-2 md:gap-12 md:p-8 lg:p-12"
+      className="grid items-center gap-8 rounded-frame bg-brand p-5 text-brand-foreground md:grid-cols-2 md:gap-12 md:p-8 lg:p-12"
     >
       <div>
-        <h2 id="comecar-title" className="text-page font-medium md:text-page-lg">
+        <h2 id="comecar-title" data-reveal className="font-display text-poster font-extrabold uppercase">
           Monte a sua pelada
         </h2>
-        <p className="mt-6 max-w-[36ch] text-body-lg text-muted-foreground">
+        <p data-reveal style={revealAt(1)} className="mt-6 max-w-[36ch] text-body-lg">
           Crie a conta, dê um nome à pelada, escolha o dia e mande o convite para a galera. Leva um minuto.
         </p>
         <Button
+          data-reveal
+          style={revealAt(2)}
           asChild
           size="lg"
-          variant="brand"
-          className="mt-6"
+          variant="default"
+          className="mt-6 bg-night text-night-foreground hover:bg-night/90 focus-visible:ring-night focus-visible:ring-offset-brand"
         >
           <Link to="/auth?tab=register">Criar minha pelada</Link>
         </Button>
       </div>
 
       <Card
+        data-reveal
+        style={revealAt(1)}
         data-ui
         role="img"
         aria-label="Formulário de nova pelada: nome Pelada de Quinta, quinta-feira às 20:00, 2 times de 5"

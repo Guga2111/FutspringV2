@@ -118,6 +118,12 @@ export const CONTRAST_PAIRS: [string, string, number][] = [
   ["live-foreground", "live-to", TEXT],
   ["muted-foreground", "live-from", TEXT],
   ["foreground", "highlight-muted", TEXT],
+  ["foreground", "brand-muted", TEXT],
+  ["night-foreground", "night", TEXT],
+  ["night-muted", "night", TEXT],
+  ["night", "brand", UI],
+  ["night", "highlight", UI],
+  ["ring", "night", UI],
   // QR code ink on its white quiet zone
   ["night", "paper", UI],
   ["sidebar-foreground", "sidebar-background", TEXT],

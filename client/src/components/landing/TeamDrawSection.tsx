@@ -1,3 +1,4 @@
+import { revealAt, useReveal } from "@/components/landing/hooks/useReveal"
 import { useMemo, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ShuffleIcon } from "@hugeicons/core-free-icons"
@@ -14,26 +15,28 @@ const firstDraw = () => 0
 
 // The page's live thing: ten sample players and the app's own balancing rule
 export function TeamDrawSection() {
+  const ref = useReveal<HTMLElement>()
   const [round, setRound] = useState(0)
   const teams = useMemo(() => drawTeams(DRAW_PLAYERS, TEAM_NAMES.length, round === 0 ? firstDraw : Math.random), [round])
 
   return (
     <section
       id="sorteio"
+      ref={ref}
       aria-labelledby="sorteio-title"
       className="grid items-center gap-6 md:grid-cols-12 md:gap-8"
     >
       <div className="md:col-span-5">
-        <h2 id="sorteio-title" className="text-page font-medium md:text-page-lg">
+        <h2 id="sorteio-title" data-reveal className="font-display text-chapter font-extrabold uppercase">
           Times justos,
           <br />
           sem discussão
         </h2>
-        <p className="mt-6 max-w-[38ch] text-body-lg text-muted-foreground">
+        <p data-reveal style={revealAt(1)} className="mt-6 max-w-[38ch] text-body-lg text-muted-foreground">
           Cada jogador tem de 1 a 5 estrelas na pelada. O sorteio embaralha quem tem as mesmas estrelas e
           entrega times com a mesma força, do mais forte para o mais fraco. Teste com a galera ao lado.
         </p>
-        <ul className="mt-8 flex max-w-[28rem] flex-wrap gap-2">
+        <ul data-reveal style={revealAt(2)} className="mt-8 flex max-w-[28rem] flex-wrap gap-2">
           {DRAW_PLAYERS.map((player) => (
             <li key={player.id} className="flex items-center gap-2 rounded-full bg-card-elevated px-3 py-1.5 text-body">
               {player.name}
@@ -43,7 +46,7 @@ export function TeamDrawSection() {
         </ul>
       </div>
 
-      <div className="min-w-0 md:col-span-7">
+      <div data-reveal style={revealAt(1)} className="min-w-0 md:col-span-7">
         <Card data-ui className="p-4 md:p-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {TEAM_NAMES.map((name, t) => (

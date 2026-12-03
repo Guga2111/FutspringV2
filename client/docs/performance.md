@@ -21,7 +21,7 @@
 - Use the foundation's `.bg-glass` (24 px in the desktop header, 16 px on mobile) and `.bg-pop` (28 px on desktop, 16 px on mobile). The frame and chat trigger are translucent without blur. Cards, list rows and avatars never blur the content behind them.
 - The header changes appearance at 8 px of scroll. Its passive listener only changes the header's attribute when crossing that threshold. Glass has an opaque fallback for reduced transparency or unsupported backdrop filters.
 - Measure scroll in Chromium with playwright-cli at 375 px and 4× CPU slowdown, top to bottom on `/home`, `/pelada/1/ranking` and the landing (`/`), against the same run on `origin/dev`. Require zero new long animation frames over 50 ms and an average frame time within 10% of the baseline. Use five passes per build and collect `requestAnimationFrame` intervals and `long-animation-frame` entries.
-- The landing uses frames without backdrop blur and lazy-loads the champion photos. The carousel shows each full photo against a solid surround, so it needs one image layer per slide.
+- The landing uses solid chapters without backdrop blur and lazy-loads the champion photos. The carousel shows each full photo against a solid surround, so it needs one image layer per slide. The hero plays its shutter once, and the scroll reveals use opacity and translation. Each chapter's observer disconnects after the reveal.
 
 ## Antipatterns
 

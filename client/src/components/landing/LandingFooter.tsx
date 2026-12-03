@@ -7,7 +7,7 @@ const credits = CHAMPION_PHOTOS.flatMap((photo) => (photo.src && photo.credit ? 
 
 export function LandingFooter() {
   return (
-    <footer className="mt-16 pb-8 md:mt-24">
+    <footer className="mt-16 overflow-hidden rounded-t-frame bg-night px-4 pt-8 text-night-foreground md:mt-24 md:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PublicWordmark />
         <div className="flex flex-wrap gap-2">
@@ -32,7 +32,7 @@ export function LandingFooter() {
         </ul>
       </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-body-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-body-sm text-night-muted">
         <p>© {new Date().getFullYear()} Futspring. Feito para quem joga pelada com os amigos.</p>
         {credits.length > 0 && <p>Fotos: {credits.join(" · ")}</p>}
         <nav aria-label="Documentos" className="flex flex-wrap gap-x-4">
@@ -47,6 +47,9 @@ export function LandingFooter() {
           <a href="#top">Voltar ao topo</a>
         </Button>
       </div>
+      <p aria-hidden className="-mb-[0.12em] mt-10 select-none text-center font-display text-wordmark font-extrabold uppercase">
+        Futspring
+      </p>
     </footer>
   )
 }
