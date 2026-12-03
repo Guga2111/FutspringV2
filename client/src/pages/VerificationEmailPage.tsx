@@ -1,39 +1,67 @@
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useLocation, Link, useSearchParams } from "react-router-dom"
+import { useLocation, useSearchParams } from "react-router-dom"
 import { MailValidation01Icon } from "@hugeicons/core-free-icons"
-import { AuthLayout } from "@/components/auth/AuthLayout"
 import { AuthHeader } from "@/components/auth/AuthHeader"
+import { AuthLayout } from "@/components/auth/AuthLayout"
 import { AuthTextField } from "@/components/auth/AuthTextField"
-import { Button } from "@/components/ui/button"
-import { FieldGroup } from "@/components/ui/field"
+import { BackToLogin } from "@/components/auth/BackToLogin"
+import { useVerificationEmailForm } from "@/components/auth/hooks/useVerificationEmailForm"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { requestVerificationEmail } from "@/api/auth"
-import { forgotPasswordSchema, type ForgotPasswordValues } from "@/schemas/auth"
-import { applyServerErrors } from "@/lib/form-errors"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { FieldGroup } from "@/components/ui/field"
+import { authReturnTo } from "@/utils/authReturn"
 
 export default function VerificationEmailPage() {
   const location = useLocation()
   const [params] = useSearchParams()
   const state = location.state as { email?: string; sent?: boolean } | null
-  const [sent, setSent] = useState(state?.sent ?? false)
-  const form = useForm<ForgotPasswordValues>({ resolver: zodResolver(forgotPasswordSchema), defaultValues: { email: state?.email ?? "" } })
-  const { errors, isSubmitting } = form.formState
-  const submit = form.handleSubmit(async ({ email }) => {
-    try { await requestVerificationEmail(email); setSent(true) }
-    catch (error) { applyServerErrors(form, error, "Não foi possível enviar o link. Tente novamente.") }
+  const returnTo = authReturnTo(params.get("returnTo"), null)
+  const { form, sent, onSubmit } = useVerificationEmailForm({
+    initialEmail: state?.email,
+    initialSent: state?.sent,
   })
-  return <AuthLayout><div className="flex w-full max-w-sm flex-col gap-6">
-    <AuthHeader icon={MailValidation01Icon} title="Verifique seu e-mail">
-      Confirme seu endereço antes de entrar no Futspring. O link vale por 30 minutos.
-    </AuthHeader>
-    {sent && <Alert><AlertDescription role="status">Se houver uma conta aguardando verificação, enviamos um link. Confira também o spam. Você pode pedir outro após um minuto.</AlertDescription></Alert>}
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <FieldGroup><AuthTextField control={form.control} name="email" id="verification-email" label="E-mail" type="email" autoComplete="email" placeholder="voce@email.com" /></FieldGroup>
-      {errors.root && <Alert variant="destructive"><AlertDescription>{errors.root.message}</AlertDescription></Alert>}
-      <Button type="submit" variant="brand" size="lg" disabled={isSubmitting}>{isSubmitting ? "Enviando…" : sent ? "Enviar outro link" : "Enviar link"}</Button>
-    </form>
-    <Button asChild variant="ghost"><Link to={`/auth?tab=login&returnTo=${encodeURIComponent(params.get("returnTo") ?? "/home")}`}>Voltar para o login</Link></Button>
-  </div></AuthLayout>
+  const { errors, isSubmitting } = form.formState
+
+  return (
+    <AuthLayout>
+      <div className="flex flex-col gap-6">
+        <AuthHeader icon={MailValidation01Icon} tone={sent ? "success" : "brand"} title="Verifique seu e-mail">
+          Confirme seu endereço antes de entrar no Futspring. O link vale por 30 minutos.
+        </AuthHeader>
+
+        {sent && (
+          <Card variant="inset" tone="success" role="status" className="p-4 text-body text-foreground">
+            Se houver uma conta aguardando verificação, enviamos um link. Confira também o spam. Você pode pedir outro
+            após um minuto.
+          </Card>
+        )}
+
+        <Card className="p-5 md:p-6">
+          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+            <FieldGroup>
+              <AuthTextField
+                control={form.control}
+                name="email"
+                id="verification-email"
+                label="E-mail"
+                type="email"
+                autoComplete="email"
+                placeholder="voce@email.com"
+              />
+            </FieldGroup>
+            {errors.root && (
+              <Alert variant="destructive">
+                <AlertDescription>{errors.root.message}</AlertDescription>
+              </Alert>
+            )}
+            <Button type="submit" variant="brand" size="lg" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? "Enviando…" : sent ? "Enviar outro link" : "Enviar link"}
+            </Button>
+          </form>
+        </Card>
+
+        <BackToLogin to={`/auth?tab=login&returnTo=${encodeURIComponent(returnTo)}`} />
+      </div>
+    </AuthLayout>
+  )
 }

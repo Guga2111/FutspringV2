@@ -23,9 +23,9 @@ export default function InstallPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout legacy>
       <div className="flex w-full max-w-md flex-col gap-6">
-        <AuthHeader icon={SmartPhone01Icon} title="Instale o Futspring">
+        <AuthHeader legacy icon={SmartPhone01Icon} title="Instale o Futspring">
           Na tela de início ele abre como um app, sem passar por loja.
         </AuthHeader>
 
