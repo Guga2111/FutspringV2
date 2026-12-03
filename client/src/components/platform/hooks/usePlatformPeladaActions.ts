@@ -45,7 +45,7 @@ export function usePlatformPeladaActions(peladaId: number, setDetail: (update: (
     const voided = await voidPlatformPayment(paymentId, reason.trim())
     setDetail((detail) => ({ ...detail, payments: detail.payments.map((p) => (p.id === voided.id ? voided : p)) }))
     toast.success("Pagamento estornado")
-    getPlatformPelada(peladaId).then(replace, () => {})
+    await getPlatformPelada(peladaId).then(replace, () => {})
   }
 
   return { recordPayment, changeSubscription, setFounder, savingFounder, voidPayment }

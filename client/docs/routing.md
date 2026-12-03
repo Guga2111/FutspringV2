@@ -42,9 +42,9 @@
 | `/profile/:id` (`?aba=historico\|peladas`) | `ProfilePage` | private | a player's profile: KPIs, form, performance, history, peladas |
 | `/settings` | `AccountSettingsPage` | private | the account: profile, password, notifications, deletion; "Painel admin" and "Sair" |
 | `/settings/notifications` | `<Navigate replace>` | private | old links → `/settings#notificacoes` |
-| `/admin` | `AdminOverviewPage` | private (platform admin) | KPIs, "Precisa de você", revenue |
-| `/admin/peladas` (`?estado=`) | `AdminPeladasPage` | private (platform admin) | peladas by subscription state, searchable |
-| `/admin/peladas/:id` | `AdminPeladaPage` | private (platform admin) | one pelada's subscription: payments, actions, history |
+| `/admin` | `AdminOverviewPage` | private (platform admin) | monthly revenue, inline KPIs, attention links and a 12-month revenue chart |
+| `/admin/peladas` (`?estado=`) | `AdminPeladasPage` | private (platform admin) | peladas by subscription state, searchable, with a desktop table and mobile rows |
+| `/admin/peladas/:id` | `AdminPeladaPage` | private (platform admin) | one pelada's subscription, actions, payments and history; record payment in a bottom sheet on mobile and a side sheet on desktop |
 | `/admin/pagamentos` | `AdminPaymentsPage` | private (platform admin) | payments in a period |
 | `/admin/usuarios` | `AdminUsersPage` | private (platform admin) | accounts, searchable |
 | `/termos`, `/privacidade` | `TermsPage` / `PrivacyPage` | public | legal documents (`components/legal/`) |
@@ -88,7 +88,7 @@ What the code of each page must keep doing; most of it is coupled to the backend
 - `/daily/:id`: "Iniciar sessão" is disabled while the teams can't start; with short teams or players without a team the confirmation lists them. While the pelada isn't writable every admin action is disabled except Cancelar sessão and removals from the attendance list; the player's own withdrawal stays enabled too.
 - `/profile/:id`: the underlined tabs keep their selection in `?aba`. Career KPIs use a stat row, and the history uses a sortable fixed table on large screens and session links on smaller screens. Another user's profile only opens when you share a pelada (403 → "Perfil restrito").
 - `/settings`: the hash opens its card (`useScrollToHash`); profile and photo changes merge into the session user at once; a password change logs in again with the returned token; the Push switches stay disabled until this device is active; deletion is blocked while `GET /users/me/deletion-blockers` lists anything, and a 409 reloads the list. Escape or Cancel returns focus to the deletion button when it is available.
-- `/admin*`: anyone but a platform admin gets the API's 404 and the page renders `<Navigate to="/404" replace>`; `?estado` is kept in the URL and a new filter goes back to page 1.
+- `/admin*`: the desktop shell shows the breadcrumb and the page shows underlined links between the four areas. An API 404 renders “Bola fora” at the requested URL, without the panel navigation or data. The general 404 is handled separately by the wildcard route. The peladas list keeps `?estado` in the URL and resets to page 1 when a filter changes. The payments list links to the pelada because the payment registration needs its subscription and prices. Each pelada detail owns its in-flight command responses, so a late response cannot replace the details of a different pelada after navigation.
 - `/termos`, `/privacidade`: changing their text (`components/legal/content.ts`) bumps `LEGAL_VERSION`, mirrored by the backend's `LegalTerms.CURRENT_VERSION`.
 
 ## Antipatterns

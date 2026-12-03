@@ -1,10 +1,11 @@
+import type { RefObject } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { SettingsAlertContent } from "@/components/SettingsCard"
 import { FinanceFormError, FinanceInput } from "@/components/finance/FinanceFields"
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -19,13 +20,14 @@ import { formatFinanceMoney } from "@/utils/finance"
 import { formatIsoDate } from "@/utils/platform"
 
 interface VoidPaymentDialogProps {
+  triggerRef: RefObject<HTMLButtonElement | null>
   payment: PlatformPayment
   onSubmit: (reason: string) => Promise<void>
   onClose: () => void
 }
 
 // "Estornar": the payment leaves every total; the validity stays as it is (adjusted apart)
-export function VoidPaymentDialog({ payment, onSubmit, onClose }: VoidPaymentDialogProps) {
+export function VoidPaymentDialog({ triggerRef, payment, onSubmit, onClose }: VoidPaymentDialogProps) {
   const form = useForm<VoidPaymentValues>({ resolver: zodResolver(voidPaymentSchema), defaultValues: { reason: "" } })
 
   async function submit({ reason }: VoidPaymentValues) {
@@ -40,7 +42,7 @@ export function VoidPaymentDialog({ payment, onSubmit, onClose }: VoidPaymentDia
   const busy = form.formState.isSubmitting
   return (
     <AlertDialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <AlertDialogContent>
+      <SettingsAlertContent triggerRef={triggerRef}>
         <AlertDialogHeader>
           <AlertDialogTitle>
             Estornar {formatFinanceMoney(payment.amount)} de {formatIsoDate(payment.paidOn)}?
@@ -61,7 +63,7 @@ export function VoidPaymentDialog({ payment, onSubmit, onClose }: VoidPaymentDia
             </Button>
           </AlertDialogFooter>
         </form>
-      </AlertDialogContent>
+      </SettingsAlertContent>
     </AlertDialog>
   )
 }

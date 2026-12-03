@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
-import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
+import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
 
 const PELADA = `/pelada/${PELADA_ID}`
 
@@ -911,12 +911,16 @@ test("finance tour on the first visit", async ({ page }) => {
 
 test("admin: record a payment", async ({ page }) => {
   const unmatched = await open(page, "/admin/peladas/13")
-  await page.getByRole("button", { name: "Registrar pagamento" }).click()
+  const trigger = page.getByRole("button", { name: "Registrar pagamento" })
+  await trigger.click()
   const sheet = page.getByRole("dialog", { name: "Registrar pagamento" })
   // the plan the creator claimed, with its list price
   await expect(sheet.getByLabel("Valor cobrado (R$)")).toHaveValue("299,00")
   await settle(page)
   await expect(page).toHaveScreenshot("admin-record-payment.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(sheet).toBeHidden()
+  await expect(trigger).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -925,5 +929,43 @@ test("admin: someone who isn't a platform admin gets the 404", async ({ page }) 
     p.route(/\/api\/v1\/platform\/overview$/, (route) =>
       route.fulfill({ status: 404, json: { status: 404, message: "Recurso não encontrado", timestamp: NOW.toISOString() } })))
   await expect(page.getByRole("heading", { name: "Bola fora" })).toBeVisible()
-  await expect(page).toHaveURL(/\/404$/)
+  await expect(page.getByRole("navigation", { name: "Áreas do painel" })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/admin$/)
+})
+
+test("admin: a pending payment response stays on its own pelada", async ({ page }) => {
+  let releasePayment = () => {}
+  const pendingPayment = new Promise<void>((resolve) => { releasePayment = resolve })
+  await open(page, "/admin/peladas/13", true, "h1", async (p) => {
+    await p.route("**/api/v1/platform/peladas/13/payments", async (route) => {
+      await pendingPayment
+      await route.fulfill({ json: platformPelada })
+    })
+    await p.route("**/api/v1/platform/peladas/14", (route) => route.fulfill({
+      json: { ...platformPelada, pelada: { ...platformPelada.pelada, id: 14, name: "Pelada do bairro" } },
+    }))
+  })
+
+  await page.getByRole("button", { name: "Registrar pagamento" }).click()
+  const request = page.waitForRequest("**/api/v1/platform/peladas/13/payments")
+  const sheet = page.getByRole("dialog", { name: "Registrar pagamento" })
+  await sheet.getByRole("button", { name: "Registrar pagamento" }).click()
+  await request
+
+  // A same-document history navigation must discard the first route's in-flight UI state.
+  try {
+    await page.evaluate(() => {
+      history.pushState(null, "", "/admin/peladas/14")
+      window.dispatchEvent(new PopStateEvent("popstate"))
+    })
+    await expect(page.getByRole("heading", { name: "Pelada do bairro" })).toBeVisible()
+    const response = page.waitForResponse("**/api/v1/platform/peladas/13/payments")
+    releasePayment()
+    await response
+    await page.waitForLoadState("networkidle")
+    await expect(page.getByRole("heading", { name: "Pelada do bairro" })).toBeVisible()
+    await expect(sheet).toBeHidden()
+  } finally {
+    releasePayment()
+  }
 })
