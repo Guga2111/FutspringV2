@@ -1,6 +1,6 @@
 import * as api from "@/api/finance"
 import type { FinanceCharge, FinanceList, FinanceNotice } from "@/types/finance"
-import { financeChargeStatusLabel, financeChargeStatusStyle } from "@/types/finance"
+import { financeChargeStatusLabel, financeChargeStatusTone } from "@/types/finance"
 import type { FinancePaymentValues } from "@/schemas/finance"
 import type { FinanceReasonAction } from "@/components/finance/FinanceReasonForm"
 import type { FinanceController } from "@/components/finance/hooks/useFinance"
@@ -24,7 +24,7 @@ export function FinanceChargeDetails({ peladaId, userId, timeZone, finance, char
   const editable = manage && !charge.canceled && list.status !== "CANCELED" && !pending
   return <Sheet open onOpenChange={open => { if (!open && !finance.pending) onClose() }}><SheetContent className="flex w-full flex-col gap-6 overflow-y-auto sm:max-w-lg">
     <SheetHeader><SheetTitle>{charge.name}</SheetTitle><SheetDescription>{list.name}{charge.userId === null ? " · Convidado" : ""}</SheetDescription></SheetHeader>
-    <div className="flex flex-wrap items-center gap-2"><Badge variant="status" className={financeChargeStatusStyle[status]}>{financeChargeStatusLabel[status]}</Badge>{charge.overdue && <Badge variant="destructive">Vencida</Badge>}{pending && <Badge variant="outline">Pagamento para conferir</Badge>}</div>
+    <div className="flex flex-wrap items-center gap-2"><Badge variant="status" tone={financeChargeStatusTone[status]}>{financeChargeStatusLabel[status]}</Badge>{charge.overdue && <Badge variant="destructive">Vencida</Badge>}{pending && <Badge variant="outline">Pagamento para conferir</Badge>}</div>
     <dl className="flex flex-col gap-3 text-sm"><div className="flex justify-between gap-3"><dt>Valor da cobrança</dt><dd className="tabular-nums">{formatFinanceMoney(charge.amountDue)}</dd></div><div className="flex justify-between gap-3"><dt>Já recebido</dt><dd className="tabular-nums">{formatFinanceMoney(charge.received)}</dd></div><div className="flex justify-between gap-3"><dt className="font-medium">Falta receber</dt><dd className="font-semibold tabular-nums">{formatFinanceMoney(charge.outstanding)}</dd></div>{charge.dueDate && <div className="flex justify-between gap-3"><dt>Vencimento</dt><dd>{formatShortDate(charge.dueDate)}</dd></div>}</dl>
     {pending && <section className="flex flex-col items-start gap-3 rounded-lg bg-muted p-4"><h3 className="text-base font-semibold">Pagamento informado</h3><p className="text-xl font-semibold tabular-nums">{formatFinanceMoney(pending.amount)}</p><p className="text-sm text-muted-foreground">{formatInZone(pending.createdAt, timeZone)}</p>
       {pending.receiptAvailable ? <FinanceImage peladaId={peladaId} kind="receipt" imageId={pending.id} expiresAt={pending.receiptExpiresAt} /> : <p className="text-sm text-muted-foreground">{pending.receiptExpiresAt ? "O comprovante expirou." : "Sem comprovante anexado."}</p>}

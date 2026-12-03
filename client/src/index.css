@@ -3,242 +3,122 @@
 @tailwind utilities;
 
 @layer base {
-  /*
-   * Design tokens (docs/plans/2026-11-01-design-system-sport-tech-spec.md).
-   * Primitives (--p-*) are the palette, the same in both themes, and are NOT mapped in
-   * tailwind.config.js: components use the semantic tokens below, which point at them.
-   * Every token is a bare HSL triplet so Tailwind opacity modifiers work (bg-brand/20).
-   * src/lib/contrast.test.ts checks the text/background pairs of both themes.
-   */
+  /* Clean Glass. Color values are HSL triplets for Tailwind opacity modifiers.
+     Alpha is stored separately and measured in contrast.test.ts. */
   :root {
-    /* primitives */
-    --p-midnight-950: 240 14% 4.1%; /* #09090C Midnight Black */
-    --p-midnight-900: 240 12% 6.7%; /* #0F0F13 */
-    --p-surface-800: 240 9% 9%; /* #151519 Dark Surface */
-    --p-surface-750: 240 9% 11.2%; /* #1A1A1F */
-    --p-surface-700: 240 9% 13%; /* #1E1E24 */
-    --p-surface-600: 240 8% 17.8%; /* #2A2A31 */
-    --p-slate-450: 240 4% 53.9%; /* #84848C */
-    --p-slate-500: 240 5% 58.8%; /* #8F8F99 Muted */
-    --p-slate-520: 240 4% 55.7%; /* #88888F */
-    --p-slate-550: 240 4% 45.1%; /* #6E6E77 */
-    --p-slate-650: 240 4% 43.9%; /* #6B6B74 */
-    --p-slate-700: 240 5% 41%; /* #63636D */
-    --p-line-200: 240 8% 88.8%; /* #E0E0E6 */
-    --p-mist-100: 240 9% 94.1%; /* #EEEEF2 */
-    --p-mist-50: 240 10% 95.5%; /* #F2F2F5 */
-    --p-offwhite-50: 240 10% 97.1%; /* #F7F7F9 Off-White */
+    color-scheme: dark;
+    --p-midnight-900: 240 11.765% 6.667%;
+    --p-surface-600: 240 8% 17.8%;
     --p-white: 0 0% 100%;
-    --p-ink-950: 240 12% 5.7%; /* #0D0D10 */
-    --p-blue-300: 198 79% 57.1%; /* #3BB4E8 */
-    --p-blue-500: 197 94% 43.1%; /* #0799D5 Electric Blue */
-    --p-blue-700: 198 88% 32%; /* #0A6E99 */
-    --p-blue-50: 199 79% 94.5%; /* #E6F5FC */
-    --p-blue-950: 200 50% 11%; /* #0E2229 */
-    --p-orange-400: 10 100% 66.9%; /* #FF7356 Cantaloupe Orange */
-    --p-orange-700: 11 61% 43.7%; /* #B4442B */
-    --p-orange-50: 11 100% 96.7%; /* #FFF1EE */
-    --p-orange-950: 10 30% 11%; /* #241714 */
-    --p-indigo-600: 244 54% 52.9%; /* #4F46C8 */
-    --p-indigo-300: 239 82% 80.6%; /* #A5A6F6 */
-    --p-indigo-50: 240 70% 96.1%; /* #EEEEFC */
-    --p-indigo-950: 242 36% 17.6%; /* #1E1D3D */
-
-    /* surfaces and text (light) */
-    --background: var(--p-offwhite-50);
-    --foreground: var(--p-ink-950);
-    --card: var(--p-white);
-    --card-foreground: var(--p-ink-950);
-    --popover: var(--p-white);
-    --popover-foreground: var(--p-ink-950);
-    /* neutral, inverted: the default Button and selected chips (the brand is --brand) */
-    --primary: var(--p-ink-950);
-    --primary-foreground: var(--p-offwhite-50);
-    --secondary: var(--p-mist-100);
-    --secondary-foreground: var(--p-ink-950);
-    --muted: var(--p-mist-100);
-    --muted-foreground: var(--p-slate-700);
-    /* shadcn hover surface (ghost/outline buttons, menus), not the Cantaloupe highlight */
-    --accent: var(--p-mist-100);
-    --accent-foreground: var(--p-ink-950);
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    /* decorative dividers */
-    --border: var(--p-line-200);
-    /* form-control boundary: at least 3:1 against the surfaces (WCAG 1.4.11) */
-    --input: var(--p-slate-450);
-    --ring: var(--p-blue-700);
+    --p-indigo-300: 239 82% 80.6%;
+    --p-indigo-950: 242 36% 17.6%;
+    --background: 240 14.286% 4.118%;
+    --foreground: 240 14.286% 97.255%;
+    --card: 240 8.772% 11.176%;
+    --card-foreground: var(--foreground);
+    --popover: var(--pop);
+    --popover-foreground: var(--foreground);
+    --primary: var(--foreground);
+    --primary-foreground: var(--background);
+    --secondary: var(--card-elevated);
+    --secondary-foreground: var(--foreground);
+    --muted: var(--card-elevated);
+    --muted-foreground: 240 5.435% 63.922%;
+    --accent: var(--row-hover);
+    --accent-foreground: var(--foreground);
+    --destructive: 0 84% 66%;
+    --destructive-foreground: var(--background);
+    --border: 240 7.692% 17.843%;
+    --input: 240 3.93% 44.902%;
+    --ring: var(--brand);
     --radius: 0.5rem;
-    --overlay: var(--p-midnight-950);
-
-    /* brand (Electric Blue): fills carry --brand-foreground; brand as text is --brand-text */
-    --brand: var(--p-blue-500);
-    --brand-foreground: var(--p-midnight-950);
-    --brand-hover: var(--p-blue-300);
-    --brand-text: var(--p-blue-700);
-    --brand-muted: var(--p-blue-50);
-    /* highlight (Cantaloupe): achievements only, never errors or destructive actions */
-    --highlight: var(--p-orange-400);
-    --highlight-foreground: var(--p-midnight-950);
-    --highlight-text: var(--p-orange-700);
-    --highlight-muted: var(--p-orange-50);
-
-    --chart-1: var(--p-blue-700);
-    --chart-2: var(--p-orange-700);
-    --chart-3: var(--p-slate-700);
-    /* stars, trophies, crowns */
-    --gold: 42 96% 38%;
-    --gold-muted: 55 92% 95.3%;
-    --gold-foreground: 0 0% 10.2%;
-    --silver: 215 20% 65.1%;
-    --bronze: 17 88% 40.4%;
-
-    --card-elevated: var(--p-mist-100);
-    --row-hover: var(--p-mist-50);
-    --avatar-fallback: var(--p-mist-100);
-    --star-off: var(--p-line-200);
-    --subtle-foreground: var(--p-slate-700);
-    --faint-foreground: var(--p-slate-650);
-    /* ring around team color dots, so white and black teams show on both themes */
-    --team-dot-border: 240 5% 78%;
-
-    /* feedback */
-    --success: 142 72% 29.2%;
-    --success-strong: 142 76% 36.3%;
-    --success-soft: 143 64% 24.1%;
-    --success-muted: 141 84% 92.5%;
-    --success-border: 142 77% 73.1%;
-    --warning: 32 95% 35%;
-    --destructive-soft: 0 72% 46%;
-    --destructive-muted: 0 86% 97.3%;
-    --info: var(--p-indigo-600);
-    --info-muted: var(--p-indigo-50);
-
-    /* daily status badges (status-live: in progress) */
-    --status-scheduled: var(--p-blue-50);
-    --status-scheduled-foreground: var(--p-blue-700);
-    --status-scheduled-dot: var(--p-blue-500);
-    --status-live: var(--p-orange-50);
-    --status-live-foreground: var(--p-orange-700);
-    --status-live-dot: var(--p-orange-400);
-
-    /* live session card (a session in progress is a highlight moment) */
-    --live-from: var(--p-orange-50);
-    --live-to: var(--p-white);
-    --live-foreground: var(--p-orange-700);
-    --live-border: 11 90% 84%;
-
-    /* landing page chapters: a dark field that stays dark in both themes, and the white
-       border of a photo print */
-    --night: var(--p-midnight-950);
-    --night-foreground: var(--p-offwhite-50);
-    --night-muted: var(--p-slate-500);
-    --paper: var(--p-white);
-
-    /* the theme picker's miniatures (Aparência in /settings): each one keeps its own theme on any page */
-    --preview-light-page: var(--p-offwhite-50);
-    --preview-light-card: var(--p-white);
-    --preview-light-line: var(--p-line-200);
-    --preview-dark-page: var(--p-midnight-950);
-    --preview-dark-card: var(--p-surface-750);
-    --preview-dark-line: var(--p-surface-600);
-
-    /* member and pelada avatars without a photo, picked by id/name; white initials */
-    --avatar-1: 158 100% 26%;
-    --avatar-2: 20 64% 40%;
-    --avatar-3: 263 42% 50%;
-    --avatar-4: 222 55% 48%;
-    --avatar-5: 353 50% 46%;
-    --avatar-6: 184 100% 26%;
-
-    /* app shell sidebar (shadcn sidebar) */
-    --sidebar-background: var(--p-offwhite-50);
-    --sidebar-foreground: var(--p-ink-950);
-    --sidebar-primary: var(--p-blue-700);
-    --sidebar-primary-foreground: var(--p-white);
-    --sidebar-accent: var(--p-mist-100);
-    --sidebar-accent-foreground: var(--p-ink-950);
-    --sidebar-border: var(--p-line-200);
-    --sidebar-ring: var(--p-blue-700);
-  }
-
-  .dark {
-    --background: var(--p-midnight-950);
-    --foreground: var(--p-offwhite-50);
-    --card: var(--p-surface-800);
-    --card-foreground: var(--p-offwhite-50);
-    --popover: var(--p-surface-800);
-    --popover-foreground: var(--p-offwhite-50);
-    --primary: var(--p-offwhite-50);
-    --primary-foreground: var(--p-midnight-950);
-    --secondary: var(--p-surface-700);
-    --secondary-foreground: var(--p-offwhite-50);
-    --muted: var(--p-surface-700);
-    --muted-foreground: var(--p-slate-500);
-    --accent: var(--p-surface-700);
-    --accent-foreground: var(--p-offwhite-50);
-    --destructive: 0 72% 51%;
-    --destructive-foreground: var(--p-offwhite-50);
-    --border: var(--p-surface-600);
-    --input: var(--p-slate-550);
-    --ring: var(--p-blue-500);
-
-    --brand-text: var(--p-blue-500);
-    --brand-muted: var(--p-blue-950);
-    --highlight-text: var(--p-orange-400);
-    --highlight-muted: var(--p-orange-950);
-
-    --chart-1: var(--p-blue-500);
-    --chart-2: var(--p-orange-400);
-    --chart-3: var(--p-slate-500);
-    --gold: 45 93% 58%;
-    --gold-muted: 46 32% 10.4%;
-    --gold-foreground: 0 0% 10.2%;
-    --silver: var(--p-slate-500);
-    --bronze: 17 80% 52%;
-
-    --card-elevated: var(--p-surface-700);
-    --row-hover: var(--p-surface-750);
+    --overlay: var(--background);
+    --brand: 75.495 77.119% 53.725%;
+    --brand-foreground: 85.714 33.333% 4.118%;
+    --brand-hover: 75.472 81.538% 61.765%;
+    --brand-text: var(--brand);
+    --brand-muted: 84.706 32.075% 10.392%;
+    --highlight: 37.692 92.126% 50.196%;
+    --highlight-foreground: var(--brand-foreground);
+    --highlight-text: 43.256 96.413% 56.275%;
+    --highlight-muted: 39 35.714% 10.98%;
+    --chart-1: var(--brand);
+    --chart-2: var(--highlight);
+    --chart-3: var(--input);
+    --gold: var(--highlight-text);
+    --gold-muted: var(--highlight-muted);
+    --gold-foreground: var(--highlight-foreground);
+    --silver: 240 5.028% 64.902%;
+    --bronze: 24 72% 56%;
+    --card-elevated: 240 8.861% 15.49%;
+    --row-hover: 240 8.108% 14.51%;
     --avatar-fallback: var(--p-surface-600);
     --star-off: 240 5% 27%;
-    --subtle-foreground: var(--p-slate-500);
-    --faint-foreground: var(--p-slate-520);
+    --subtle-foreground: var(--muted-foreground);
+    --faint-foreground: 240 3.604% 56.471%;
     --team-dot-border: 240 5% 32%;
-
-    --success: 142 69% 58%;
-    --success-strong: 142 71% 45.3%;
-    --success-soft: 142 77% 73.1%;
-    --success-muted: 139 41% 13.3%;
+    --success: 158.113 64.372% 51.569%;
+    --success-strong: var(--success);
+    --success-soft: var(--success);
+    --success-muted: 161.739 43.396% 10.392%;
     --success-border: 140 43% 21.2%;
     --warning: 43 96% 56.3%;
     --destructive-soft: 0 91% 70.8%;
     --destructive-muted: 0 30% 13%;
     --info: var(--p-indigo-300);
     --info-muted: var(--p-indigo-950);
-
-    --status-scheduled: var(--p-blue-950);
-    --status-scheduled-foreground: var(--p-blue-300);
-    --status-scheduled-dot: var(--p-blue-500);
-    --status-live: var(--p-orange-950);
-    --status-live-foreground: var(--p-orange-400);
-    --status-live-dot: var(--p-orange-400);
-
-    --live-from: var(--p-orange-950);
-    --live-to: var(--p-surface-800);
-    --live-foreground: var(--p-orange-400);
+    --status-scheduled: var(--brand-muted);
+    --status-scheduled-foreground: var(--brand-text);
+    --status-scheduled-dot: var(--brand);
+    --status-live: var(--highlight-muted);
+    --status-live-foreground: var(--highlight-text);
+    --status-live-dot: var(--highlight);
+    --live-from: var(--highlight-muted);
+    --live-to: var(--card);
+    --live-foreground: var(--highlight-text);
     --live-border: 10 45% 26%;
-
-    /* lifted off the Midnight page so the dark chapter still reads as its own field */
-    --night: var(--p-surface-700);
-
+    --night: 100 8.108% 7.255%;
+    --night-foreground: var(--foreground);
+    --night-muted: var(--muted-foreground);
+    --paper: var(--p-white);
+    --avatar-1: 158 100% 26%;
+    --avatar-2: 20 64% 40%;
+    --avatar-3: 263 42% 50%;
+    --avatar-4: 222 55% 48%;
+    --avatar-5: 353 50% 46%;
+    --avatar-6: 184 100% 26%;
     --sidebar-background: var(--p-midnight-900);
-    --sidebar-foreground: var(--p-offwhite-50);
-    --sidebar-primary: var(--p-blue-500);
-    --sidebar-primary-foreground: var(--p-midnight-950);
-    --sidebar-accent: var(--p-surface-700);
-    --sidebar-accent-foreground: var(--p-offwhite-50);
-    --sidebar-border: var(--p-surface-600);
-    --sidebar-ring: var(--p-blue-500);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--brand);
+    --sidebar-primary-foreground: var(--brand-foreground);
+    --sidebar-accent: var(--card-elevated);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+    --pop: 240 11.111% 10.588%;
+    --frame: 240 8.696% 9.02%;
+    --frame-solid: 240 9.091% 8.627%;
+    --canvas-to: 240 13.514% 7.255%;
+    --canvas-from: var(--background);
+    --frame-alpha: 0.68;
+    --pop-alpha: 0.96;
+    --frame-line: rgb(255 255 255 / 0.07);
+    --r-frame: 28px;
+    --r-card: 20px;
+    --r-inset: 18px;
+    --r-control: 14px;
+    --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
+    --shadow-frame: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    --shadow-menu: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 22px 48px -16px rgb(0 0 0 / 0.48);
+    --shadow-dialog: var(--shadow-menu);
+    --shadow-fab: 0 8px 24px -8px rgb(0 0 0 / 0.6);
+    --ease-glass: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-pop: 240ms;
+    --duration-tap: 100ms;
+  }
+
+  @media (min-width: 768px) {
+    :root { --r-card: 24px; }
   }
 }
 
@@ -259,24 +139,18 @@
     border-radius: 9999px;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background bg-canvas text-body text-foreground;
+    background-attachment: fixed;
     margin: 0;
   }
-  /* Arial resized to Inter's metrics (values from next/font), so the swap to Inter barely moves the layout */
+  /* Arial adjusted to Geist Regular using the mean ASCII letter and digit advance. */
   @font-face {
-    font-family: "Inter Fallback";
+    font-family: "Geist Fallback";
     src: local("Arial");
-    ascent-override: 90.49%;
-    descent-override: 22.56%;
+    ascent-override: 98.09%;
+    descent-override: 28.79%;
     line-gap-override: 0%;
-    size-adjust: 107.06%;
-  }
-  /* native controls, scrollbars and autofill follow the theme */
-  :root {
-    color-scheme: light;
-  }
-  .dark {
-    color-scheme: dark;
+    size-adjust: 102.46%;
   }
   /* Floating mobile tabs: 64 px capsule + 12 px bottom gap + the phone's safe area.
      What floats at the bottom (selection bars) sits above the complete footprint.
@@ -301,7 +175,7 @@
 }
 
 /* Standard-density screens (devicePixelRatio < 1.5, e.g. a 1080p monitor): Hugeicons'
-   default 1.5 stroke renders as a faint ~1px line next to Inter, so draw it at 2 there.
+   default 1.5 stroke renders as a faint ~1px line next to Geist, so draw it at 2 there.
    Only icons on the default stroke match; an explicit strokeWidth prop is left alone. */
 @media (max-resolution: 1.49dppx) {
   svg[viewBox="0 0 24 24"] [stroke-width="1.5"] {
@@ -336,7 +210,7 @@
   background: linear-gradient(90deg, hsl(var(--highlight) / 0.16), hsl(var(--highlight) / 0.03));
 }
 
-/* Photo overlays: they sit on images, so they are the same in both themes */
+/* Photo overlays: they sit on images, so they are independent of the canvas */
 .bg-banner-overlay {
   background: linear-gradient(180deg, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.7) 100%);
 }
@@ -401,4 +275,88 @@
 }
 .landing-rise {
   animation: rise-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@layer utilities {
+  .bg-canvas {
+    background-image: linear-gradient(180deg, hsl(var(--canvas-from)), hsl(var(--canvas-to)));
+  }
+
+  .bg-frame {
+    background-color: hsl(var(--frame) / var(--frame-alpha));
+  }
+
+  .bg-glass {
+    background-color: hsl(var(--frame) / var(--frame-alpha));
+  }
+
+  .bg-pop {
+    background-color: hsl(var(--pop) / var(--pop-alpha));
+  }
+
+  .bg-glass, .bg-pop {
+    backdrop-filter: blur(16px);
+  }
+
+  @media (min-width: 768px) {
+    .bg-glass {
+      backdrop-filter: blur(24px);
+    }
+
+    .bg-pop {
+      backdrop-filter: blur(28px);
+    }
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .bg-glass, .bg-pop {
+      background-color: hsl(var(--frame-solid));
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .bg-glass, .bg-pop {
+      background-color: hsl(var(--frame-solid));
+      backdrop-filter: none;
+    }
+  }
+
+  .text-stat {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes pop-enter {
+  from { opacity: 0; transform: translateY(-10px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pop-exit {
+  to { opacity: 0; }
+}
+
+@layer components {
+  .pop-motion {
+    transform-origin: top right;
+  }
+
+  .pop-motion:is([data-state="open"], [data-state="delayed-open"], [data-state="instant-open"]) {
+    animation: pop-enter var(--duration-pop) var(--ease-glass);
+  }
+
+  .pop-motion[data-state="closed"] {
+    animation: pop-exit var(--duration-tap) ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pop-motion:is([data-state="open"], [data-state="delayed-open"], [data-state="instant-open"]) {
+      animation-name: fadeIn;
+    }
+  }
+}
+
+@layer components {
+  .bg-badge {
+    background-color: color-mix(in srgb, hsl(var(--card-elevated)) 55%, hsl(var(--card)));
+  }
 }

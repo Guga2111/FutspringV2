@@ -52,7 +52,7 @@ export function ProfilePeladasList({ peladas, loading, isOwnProfile }: ProfilePe
                       <span className="truncate text-body font-semibold">{pelada.name}</span>
                       {/* isAdmin is the caller's role, so it only means something on the caller's own profile */}
                       {isOwnProfile && pelada.isAdmin && (
-                        <Badge variant="status" className="bg-brand-muted text-brand-text">
+                        <Badge variant="status" tone="brand" className="">
                           Admin
                         </Badge>
                       )}

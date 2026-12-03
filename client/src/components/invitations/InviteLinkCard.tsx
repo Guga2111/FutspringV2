@@ -52,7 +52,7 @@ export function InviteLinkCard({ peladaId, peladaName }: { peladaId: number; pel
         {!invite.loading && !invite.error && (
           <Badge
             variant="status"
-            className={link ? "bg-success-muted text-success-soft" : "bg-secondary text-secondary-foreground"}
+            tone={link ? "success" : "neutral"}
           >
             {link ? "Ativo" : "Sem link"}
           </Badge>

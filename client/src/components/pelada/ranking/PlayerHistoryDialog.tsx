@@ -222,9 +222,9 @@ function PlayerHistoryContent({
                 : `Últimas ${rows.length} de ${totalSessions} sessões`}
             </span>
             <Tabs value={period} onValueChange={(value) => setPeriod(value as Period)}>
-              <TabsList className="h-9" aria-label="Período">
+              <TabsList variant="text" aria-label="Período">
                 {PERIODS.map((p) => (
-                  <TabsTrigger key={p.value} value={p.value} className="px-2.5 text-xs">
+                  <TabsTrigger variant="text" key={p.value} value={p.value} className="px-2.5 text-xs">
                     {p.label}
                   </TabsTrigger>
                 ))}

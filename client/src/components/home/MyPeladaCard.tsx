@@ -27,7 +27,7 @@ export function MyPeladaCard({ pelada }: { pelada: PeladaResponse }) {
             {pelada.memberCount} membros
           </Badge>
           {pelada.isAdmin && (
-            <Badge variant="status" className="bg-brand-muted px-2 py-0.5 text-xs font-semibold text-brand-text">
+            <Badge variant="status" tone="brand" className="px-2 py-0.5 text-xs font-semibold">
               Admin
             </Badge>
           )}

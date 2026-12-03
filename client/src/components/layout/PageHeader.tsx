@@ -23,7 +23,7 @@ export function PageHeader({ breadcrumb, aside, title, description, actions }: P
       </div>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {title && <h1 className="font-display text-heading-lg font-bold md:text-display">{title}</h1>}
+          {title && <h1 className="text-page font-medium md:text-page-lg">{title}</h1>}
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}

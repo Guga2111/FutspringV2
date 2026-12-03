@@ -376,6 +376,7 @@ test("account settings: pending items block the deletion", async ({ page }) => {
 test("account settings: delete account dialog", async ({ page }) => {
   await open(page, "/settings")
   await page.locator("#excluir-conta").getByRole("button", { name: "Excluir conta" }).click()
+  await page.mouse.move(0, 0)
   await expect(page.getByRole("alertdialog")).toHaveScreenshot("dialog-delete-account.png", DIALOG_SHOT)
 })
 

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Cancel01Icon, CheckListIcon, Search01Icon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, CheckListIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { SearchInput } from "@/components/ui/search-input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { MemberCard, type MemberStats } from "@/components/pelada/members/MemberCard"
 import { MemberSelectionBar } from "@/components/pelada/members/MemberSelectionBar"
@@ -89,14 +89,11 @@ export function MembersGrid({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] max-w-[320px] flex-1">
-          <HugeiconsIcon icon={Search01Icon} aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-[15px] -translate-y-1/2 text-subtle-foreground" />
-          <Input
-            type="search"
+          <SearchInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar membro"
             aria-label="Buscar membro"
-            className="h-[38px] rounded-full bg-card pl-[34px] pr-3.5"
           />
         </div>
         <ToggleGroup

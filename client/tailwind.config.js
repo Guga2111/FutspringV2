@@ -1,6 +1,5 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: ["class"],
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
   	container: {
@@ -10,33 +9,35 @@ export default {
   			'2xl': '1400px'
   		}
   	},
-  	extend: {
-  		// Inter for everything; Barlow Condensed (font-display) only for scores, big numbers and
-  		// page titles, never below 16px (spec: docs/plans/2026-11-01-design-system-sport-tech-spec.md)
-  		fontFamily: {
-  			sans: ['"Inter Variable"', 'Inter', '"Inter Fallback"', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
-  			display: ['"Barlow Condensed"', '"Arial Narrow"', '"Roboto Condensed"', 'ui-sans-serif', 'sans-serif']
-  		},
-  		// named steps of the sizes already in use; *-lg are the md: steps of the display sizes
-  		fontSize: {
-  			overline: ['11px', { lineHeight: '16px', letterSpacing: '0.06em', fontWeight: '600' }],
-  			caption: ['12px', { lineHeight: '16px' }],
-  			'body-sm': ['13px', { lineHeight: '18px' }],
-  			body: ['14px', { lineHeight: '20px' }],
-  			'body-lg': ['15px', { lineHeight: '22px' }],
-  			title: ['17px', { lineHeight: '24px', letterSpacing: '-0.005em', fontWeight: '600' }],
-  			heading: ['22px', { lineHeight: '1.15', letterSpacing: '0.01em' }],
-  			'heading-lg': ['28px', { lineHeight: '1.15', letterSpacing: '0.01em' }],
-  			display: ['32px', { lineHeight: '1.05', letterSpacing: '0.01em' }],
-  			'display-lg': ['44px', { lineHeight: '1.05', letterSpacing: '0.01em' }],
-  			score: ['28px', { lineHeight: '1' }],
-  			'score-lg': ['36px', { lineHeight: '1' }],
-  			hero: ['56px', { lineHeight: '1' }],
-  			// landing page only: fluid poster sizes (chapter headings, the hero, the closing wordmark)
-  			chapter: ['clamp(44px, 6vw, 96px)', { lineHeight: '0.92', letterSpacing: '-0.01em' }],
-  			poster: ['clamp(56px, 8vw, 128px)', { lineHeight: '0.88', letterSpacing: '-0.015em' }],
-  			wordmark: ['clamp(72px, 21vw, 340px)', { lineHeight: '0.8', letterSpacing: '-0.02em' }]
-  		},
+    extend: {
+      fontFamily: {
+        sans: ['"Geist Variable"', '"Geist Fallback"', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        display: ['"Barlow Condensed"', '"Arial Narrow"', '"Roboto Condensed"', 'ui-sans-serif', 'sans-serif']
+      },
+      // named steps of the sizes already in use; *-lg are the md: steps of the display sizes
+      fontSize: {
+        overline: ['11px', { lineHeight: '16px', letterSpacing: '0.06em', fontWeight: '600' }],
+        label: ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        caption: ['12px', { lineHeight: '16px' }],
+        'body-sm': ['13px', { lineHeight: '18px' }],
+        body: ['14px', { lineHeight: '20px' }],
+        'body-lg': ['16px', { lineHeight: '24px' }],
+        title: ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        heading: ['20px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'heading-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.015em', fontWeight: '500' }],
+        stat: ['18px', { lineHeight: '24px', fontWeight: '500' }],
+        page: ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '500' }],
+        'page-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.02em', fontWeight: '500' }],
+        display: ['32px', { lineHeight: '1.05', fontWeight: '700' }],
+        'display-lg': ['48px', { lineHeight: '1.05', fontWeight: '700' }],
+        score: ['28px', { lineHeight: '1', fontWeight: '700' }],
+        'score-lg': ['36px', { lineHeight: '1', fontWeight: '700' }],
+        hero: ['56px', { lineHeight: '1', fontWeight: '800' }],
+        // landing page only: fluid poster sizes (chapter headings, the hero, the closing wordmark)
+        chapter: ['clamp(44px, 6vw, 96px)', { lineHeight: '0.92', letterSpacing: '-0.01em' }],
+        poster: ['clamp(56px, 8vw, 128px)', { lineHeight: '0.88', letterSpacing: '-0.015em' }],
+        wordmark: ['clamp(72px, 21vw, 340px)', { lineHeight: '0.8', letterSpacing: '-0.02em' }]
+      },
   		colors: {
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
@@ -115,14 +116,6 @@ export default {
   				muted: 'hsl(var(--night-muted))'
   			},
   			paper: 'hsl(var(--paper))',
-  			preview: {
-  				'light-page': 'hsl(var(--preview-light-page))',
-  				'light-card': 'hsl(var(--preview-light-card))',
-  				'light-line': 'hsl(var(--preview-light-line))',
-  				'dark-page': 'hsl(var(--preview-dark-page))',
-  				'dark-card': 'hsl(var(--preview-dark-card))',
-  				'dark-line': 'hsl(var(--preview-dark-line))'
-  			},
   			success: {
   				DEFAULT: 'hsl(var(--success))',
   				strong: 'hsl(var(--success-strong))',
@@ -167,19 +160,33 @@ export default {
   				ring: 'hsl(var(--sidebar-ring))'
   			}
   		},
-  		borderRadius: {
-  			lg: 'var(--radius)',
-  			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)',
-  			tile: '14px',
-  			hero: '18px'
-  		},
-  		boxShadow: {
-  			menu: '0 10px 30px rgb(0 0 0 / 0.45)',
-  			panel: '0 20px 50px rgb(0 0 0 / 0.55)',
-  			dialog: '0 24px 60px rgb(0 0 0 / 0.6)',
-  			fab: '0 8px 24px rgb(0 0 0 / 0.45)'
-  		},
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+        frame: 'var(--r-frame)',
+        card: 'var(--r-card)',
+        inset: 'var(--r-inset)',
+        control: 'var(--r-control)',
+        tile: 'var(--r-inset)',
+        hero: '24px'
+      },
+      boxShadow: {
+        card: 'var(--shadow-card)',
+        frame: 'var(--shadow-frame)',
+        menu: 'var(--shadow-menu)',
+        panel: '0 20px 50px rgb(0 0 0 / 0.55)',
+        dialog: 'var(--shadow-dialog)',
+        fab: 'var(--shadow-fab)'
+      },
+      transitionDuration: {
+        pop: 'var(--duration-pop)',
+        tap: 'var(--duration-tap)',
+        row: '120ms'
+      },
+      transitionTimingFunction: {
+        glass: 'var(--ease-glass)'
+      },
   		keyframes: {
   			'accordion-down': {
   				from: {
@@ -202,7 +209,7 @@ export default {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out'
   		}
-  	}
+    }
   },
   plugins: [require("tailwindcss-animate")],
 }

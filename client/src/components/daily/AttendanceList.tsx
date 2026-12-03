@@ -179,7 +179,7 @@ function AttendanceRow({ player, muted = false, overCapacity = false, children }
       <span className={cn("min-w-0 truncate text-sm", muted ? "text-secondary-foreground" : "font-medium")}>{player.username}</span>
       <MembershipBadge isMensalista={player.isMensalista ?? false} className="shrink-0 px-[7px] text-[10px]" />
       {overCapacity && (
-        <Badge variant="status" className="shrink-0 bg-destructive-muted px-[7px] py-0.5 text-[10px] text-destructive-soft">
+        <Badge variant="status" tone="destructive" className="shrink-0 px-[7px] text-[10px]">
           acima do limite
         </Badge>
       )}

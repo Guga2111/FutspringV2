@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { DashboardSquare01Icon, Logout01Icon, Moon02Icon, Settings01Icon, Sun03Icon, UnfoldMoreIcon, UserIcon } from "@hugeicons/core-free-icons"
+import { DashboardSquare01Icon, Logout01Icon, Settings01Icon, UnfoldMoreIcon, UserIcon } from "@hugeicons/core-free-icons"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { useAuth } from "@/hooks/useAuth"
-import { useTheme } from "@/hooks/useTheme"
 import { collapsedTile } from "@/components/layout/sidebarTile"
 import { cn } from "@/lib/utils"
 
@@ -24,7 +23,6 @@ const itemClass = "gap-2.5 rounded-md px-2 py-[7px] text-sm [&>svg]:size-4 [&>sv
 // Sidebar footer (md and up): the logged user and their menu, opening to the right
 export function UserMenu() {
   const { user, logout } = useAuth()
-  const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
 
   if (!user) return null
@@ -68,7 +66,7 @@ export function UserMenu() {
             side="right"
             align="end"
             sideOffset={8}
-            className="w-60 rounded-[10px] p-1 shadow-menu"
+            className="w-60 p-1"
           >
             <DropdownMenuLabel className="flex items-center gap-2.5 p-2 font-normal">
               <PlayerAvatar userId={user.id} username={user.username} image={user.image} className={userAvatarClass} />
@@ -92,10 +90,6 @@ export function UserMenu() {
             <DropdownMenuItem className={itemClass} onSelect={goToSettings}>
               <HugeiconsIcon icon={Settings01Icon} />
               Configurações
-            </DropdownMenuItem>
-            <DropdownMenuItem className={itemClass} onSelect={toggleTheme}>
-              {isDark ? <HugeiconsIcon icon={Sun03Icon} /> : <HugeiconsIcon icon={Moon02Icon} />}
-              {isDark ? "Tema claro" : "Tema escuro"}
             </DropdownMenuItem>
             <DropdownMenuSeparator className="-mx-1 bg-border" />
             <DropdownMenuItem

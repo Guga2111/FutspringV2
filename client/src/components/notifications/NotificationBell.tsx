@@ -55,10 +55,10 @@ export function NotificationBell({ compact = false, className }: NotificationBel
       <HugeiconsIcon icon={Notification01Icon} />
       {!!unreadCount &&
         (compact ? (
-          <span className="absolute right-1 top-1 size-2 rounded-full bg-destructive" aria-hidden />
+          <span className="absolute right-1 top-1 size-2 rounded-full bg-brand" aria-hidden />
         ) : (
           <Badge
-            variant="destructive"
+            variant="count"
             aria-hidden
             className="absolute -right-1 -top-1 h-[18px] min-w-[18px] justify-center px-1 py-0 text-[10px] leading-none"
           >
@@ -77,7 +77,7 @@ export function NotificationBell({ compact = false, className }: NotificationBel
         side="bottom"
         align="start"
         aria-label="Notificações"
-        className="flex max-h-[min(560px,calc(100vh-96px))] w-[380px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-tile border-input bg-card p-0 shadow-panel"
+        className="flex max-h-[min(560px,calc(100vh-96px))] w-[380px] max-w-[calc(100vw-32px)] flex-col overflow-hidden p-0"
       >
         <NotificationPanel
           title={title}

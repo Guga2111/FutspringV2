@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Clock04Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSortButton } from "@/components/ui/table"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { cn } from "@/lib/utils"
 import type { RankingDTO } from "@/types/daily"
@@ -19,16 +19,15 @@ interface RankingTableProps {
   onOpenHistory: (userId: number) => void
 }
 
-const COLUMNS: { col: RankingCol; label: string; width: string }[] = [
-  { col: "matchesPlayed", label: "J", width: "w-[30px] md:w-16" },
-  { col: "wins", label: "V", width: "w-[26px] md:w-16" },
-  { col: "goals", label: "Gols", width: "w-10 md:w-16" },
-  { col: "assists", label: "Assist.", width: "w-11 md:w-16" },
+const COLUMNS: { col: RankingCol; label: string; name: string }[] = [
+  { col: "matchesPlayed", label: "J", name: "Jogos" },
+  { col: "wins", label: "V", name: "Vitórias" },
+  { col: "goals", label: "G", name: "Gols" },
+  { col: "assists", label: "A", name: "Assistências" },
 ]
 
-
 // Every column fits at 375 px (no horizontal scroll): narrow fixed columns on mobile
-const cell = "px-1.5 py-2.5 md:px-3"
+const cell = "px-1.5 py-1.5 md:px-3"
 
 export function RankingTable({ ranking, isLoading, sortConfig, onSort, onOpenHistory }: RankingTableProps) {
   if (isLoading) {
@@ -55,33 +54,29 @@ export function RankingTable({ ranking, isLoading, sortConfig, onSort, onOpenHis
 
   return (
     <div className="overflow-hidden rounded-xl border">
-      <Table className="table-fixed">
-        <TableHeader className="bg-card-elevated [&_tr]:border-b">
+      <Table variant="ranking">
+        <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead className={cn(cell, "h-auto w-[26px] text-center text-xs font-normal text-subtle-foreground md:w-11")}>#</TableHead>
             <TableHead className={cn(cell, "h-auto text-xs font-normal text-subtle-foreground")}>Jogador</TableHead>
             <TableHead className={cn(cell, "h-auto w-7 md:w-10")}>
               <span className="sr-only">Histórico</span>
             </TableHead>
-            {COLUMNS.map(({ col, label, width }) => {
+            {COLUMNS.map(({ col, label, name }) => {
               const active = sortConfig.col === col
               return (
                 <TableHead
                   key={col}
                   aria-sort={active ? (sortConfig.dir === "desc" ? "descending" : "ascending") : "none"}
-                  className={cn(cell, "h-auto text-center text-xs font-normal", width)}
+                  className="w-[42px] px-0 text-center md:w-[76px] md:px-2"
                 >
-                  <button
-                    type="button"
+                  <TableSortButton
                     onClick={() => onSort(col)}
-                    className={cn(
-                      "whitespace-nowrap hover:text-foreground",
-                      active ? "text-foreground" : "text-subtle-foreground",
-                    )}
+                    direction={active ? sortConfig.dir : undefined}
+                    aria-label={`Ordenar por ${name.toLowerCase()}`}
                   >
                     {label}
-                    {active && (sortConfig.dir === "desc" ? " ↓" : " ↑")}
-                  </button>
+                  </TableSortButton>
                 </TableHead>
               )
             })}
@@ -89,11 +84,11 @@ export function RankingTable({ ranking, isLoading, sortConfig, onSort, onOpenHis
         </TableHeader>
         <TableBody>
           {ranking.map((row, idx) => (
-            <TableRow key={row.userId} className={cn("border-border/60 text-sm hover:bg-row-hover", idx === 0 && "bg-highlight-muted hover:bg-highlight-muted")}>
+            <TableRow key={row.userId} className={idx === 0 ? "bg-highlight-muted hover:bg-highlight-muted" : undefined}>
               <TableCell className={cn(cell, "text-center tabular-nums", rankStyle(idx + 1).className)}>{rankStyle(idx + 1).label}</TableCell>
               <TableCell className={cell}>
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <PlayerAvatar userId={row.userId} username={row.username} image={row.userImage} />
+                  <PlayerAvatar userId={row.userId} username={row.username} image={row.userImage} className="hidden sm:inline-flex" />
                   <Link to={`/profile/${row.userId}`} className="truncate font-medium hover:underline">
                     {row.username}
                   </Link>
@@ -113,7 +108,11 @@ export function RankingTable({ ranking, isLoading, sortConfig, onSort, onOpenHis
               {COLUMNS.map(({ col }) => (
                 <TableCell
                   key={col}
-                  className={cn(cell, "text-center tabular-nums", sortConfig.col === col && "font-semibold")}
+                  className={cn(
+                    cell,
+                    "text-center text-body-sm",
+                    sortConfig.col === col && (col === "goals" ? "font-semibold text-highlight-text" : "font-semibold text-brand-text"),
+                  )}
                 >
                   {row[col]}
                 </TableCell>

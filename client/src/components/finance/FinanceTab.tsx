@@ -7,7 +7,7 @@ import * as api from "@/api/finance"
 import type { PeladaMember } from "@/types/pelada"
 import type { DailyListItem } from "@/types/daily"
 import type { FinanceCharge, FinanceNotice, FinanceTemplate, FinanceList, FinanceMovementKind, FinanceListScope } from "@/types/finance"
-import { financeListScopeLabel, financeListStatusLabel, financeListStatusStyle } from "@/types/finance"
+import { financeListScopeLabel, financeListStatusLabel, financeListStatusTone } from "@/types/finance"
 import { ListPagination } from "@/components/ListPagination"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
@@ -97,7 +97,7 @@ export function FinanceTab({ peladaId, userId, members, dailies, timeZone, writa
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="whitespace-normal font-medium">{list.name}</span>
-            <Badge variant="status" className={financeListStatusStyle[list.status]}>{financeListStatusLabel[list.status]}</Badge>
+            <Badge variant="status" tone={financeListStatusTone[list.status]}>{financeListStatusLabel[list.status]}</Badge>
           </span>
           <span className="mt-2 block whitespace-normal text-sm text-muted-foreground">
             {manage

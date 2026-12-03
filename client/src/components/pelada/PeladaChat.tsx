@@ -44,7 +44,7 @@ export function PeladaChat({ peladaId, peladaName, memberCount, currentUserId }:
         sideOffset={16}
         alignOffset={8}
         aria-label="Chat da pelada"
-        className="flex h-[calc(100vh-158px)] w-[360px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-tile border-input bg-card p-0 shadow-panel"
+        className="flex h-[calc(100vh-158px)] w-[360px] max-w-[calc(100vw-48px)] flex-col overflow-hidden p-0"
       >
         <div className="flex items-center justify-between border-b py-2.5 pl-4 pr-2">
           <div className="flex flex-col">

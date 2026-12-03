@@ -1,9 +1,9 @@
 import { Badge } from "@/components/ui/badge"
-import { subscriptionStatusLabel, subscriptionStatusStyle, type SubscriptionStatus } from "@/types/subscription"
+import { subscriptionStatusLabel, subscriptionStatusTone, type SubscriptionStatus } from "@/types/subscription"
 
 export function SubscriptionStatusBadge({ status }: { status: SubscriptionStatus }) {
   return (
-    <Badge variant="status" className={subscriptionStatusStyle[status]}>
+    <Badge variant="status" tone={subscriptionStatusTone[status]}>
       {subscriptionStatusLabel[status]}
     </Badge>
   )
