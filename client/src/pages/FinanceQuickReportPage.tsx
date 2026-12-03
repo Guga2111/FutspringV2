@@ -18,6 +18,9 @@ import { Input } from "@/components/ui/input"
 import { financeReportSchema } from "@/schemas/finance"
 import { pendingFinanceNotice, formatFinanceMoney } from "@/utils/finance"
 import { isWritable } from "@/utils/subscription"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons"
+import { cn } from "@/lib/utils"
 import { getErrorMessage } from "@/lib/errors"
 import { applyServerErrors } from "@/lib/form-errors"
 import type { PeladaDetail } from "@/types/pelada"
@@ -74,17 +77,17 @@ function QuickReport({ peladaId, listId, userId, username }: { peladaId: number;
     : null
   return <PageContainer width="narrow" className="page-enter">
     <PageHeader breadcrumb={[{ label: "Peladas", to: "/home" }, { label: pelada?.name ?? "Pelada", truncate: true, to: `/pelada/${peladaId}` }, { label: "Informar pagamento" }]} title="Informar pagamento" />
-    {error ? <Alert variant="destructive"><AlertDescription><p>{error}</p><Button variant="outline" className="mt-3" onClick={retry}>Tentar novamente</Button></AlertDescription></Alert>
-      : !detail || !pelada ? <div aria-label="Carregando cobrança" role="status" className="flex flex-col gap-4"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-64 w-full" /></div>
-      : <Card className="shadow-none">
+    {error ? <Alert variant="destructive" className="rounded-card border-0 bg-destructive-muted p-5"><AlertDescription><p>{error}</p><Button variant="outline" size="sm" className="mt-3" onClick={retry}>Tentar novamente</Button></AlertDescription></Alert>
+      : !detail || !pelada ? <div aria-label="Carregando cobrança" role="status" className="flex flex-col gap-4"><Skeleton className="h-8 w-2/3 rounded-inset" /><Skeleton className="h-64 w-full rounded-card" /></div>
+      : <Card>
         <CardHeader><CardTitle className="break-words">{detail.collection.name}</CardTitle><CardDescription className="break-words">{username}</CardDescription></CardHeader>
         <CardContent className="flex flex-col gap-5">
-          {charge && <div><p className="text-sm text-muted-foreground">Valor restante</p><p className="mt-1 text-3xl font-semibold tabular-nums">{formatFinanceMoney(charge.outstanding)}</p></div>}
-          {message ? <Alert role="status"><AlertDescription>{message}</AlertDescription></Alert>
-            : <form id="quick-report" onSubmit={form.handleSubmit(submit, () => setReceiptOpen(true))} noValidate className="flex flex-col gap-5">
-              <p className="text-sm text-muted-foreground">Você vai informar o pagamento do valor restante acima. O responsável ainda precisa conferir o recebimento.</p>
+          {charge && <div><p className="text-label text-muted-foreground">Valor restante</p><p className={cn("mt-1 font-display text-display font-bold tabular-nums", (paid || reported) && "text-success")}>{formatFinanceMoney(charge.outstanding)}</p></div>}
+          {message ? <Alert role="status" className={cn("rounded-inset border-0", reported || paid ? "bg-success-muted text-foreground" : "bg-card-elevated")}>{(reported || paid) && <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4 text-success" aria-hidden />}<AlertDescription>{message}</AlertDescription></Alert>
+            : <form id="quick-report" onSubmit={form.handleSubmit(submit, () => setReceiptOpen(true))} noValidate className="flex flex-col gap-4">
+              <p className="text-body-sm text-muted-foreground">Você vai informar o pagamento do valor restante acima. O responsável ainda precisa conferir o recebimento.</p>
               <Collapsible open={receiptOpen} onOpenChange={setReceiptOpen}>
-                <CollapsibleTrigger asChild><Button type="button" variant="outline" disabled={busy}>Anexar comprovante (opcional)</Button></CollapsibleTrigger>
+                <CollapsibleTrigger asChild><Button type="button" variant="outline" size="sm" disabled={busy}>Anexar comprovante (opcional)</Button></CollapsibleTrigger>
                 <CollapsibleContent className="pt-4"><FieldGroup><Controller control={form.control} name="file" render={({ field, fieldState }) => <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="quick-receipt">Comprovante</FieldLabel><Input id="quick-receipt" type="file" accept="image/jpeg,image/png" disabled={busy} onChange={event => field.onChange(event.target.files?.[0] ?? null)} aria-invalid={fieldState.invalid} aria-describedby="quick-retention" />
                   <FieldDescription id="quick-retention">JPEG ou PNG, até 5 MB. Disponível por {detail.collection.classification === "DAILY" ? 7 : 30} dias. O responsável ainda precisa conferir.</FieldDescription><FieldError errors={[fieldState.error]} />
@@ -95,6 +98,6 @@ function QuickReport({ peladaId, listId, userId, username }: { peladaId: number;
         </CardContent>
         {canReport && <CardFooter><Button form="quick-report" type="submit" variant="brand" size="lg" className="w-full" disabled={busy || finance.locked}>{busy ? "Enviando…" : "Paguei — avisar responsável"}</Button></CardFooter>}
       </Card>}
-    <Button asChild variant="link" className="self-start"><Link to={`/pelada/${peladaId}/financeiro/${listId}`}>Ver cobrança completa</Link></Button>
+    <Button asChild variant="ghost" size="sm" className="-ml-3 self-start text-muted-foreground hover:text-foreground"><Link to={`/pelada/${peladaId}/financeiro/${listId}`}>Ver cobrança completa</Link></Button>
   </PageContainer>
 }

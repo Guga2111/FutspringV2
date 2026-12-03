@@ -41,14 +41,14 @@ export function FinanceQrField({ peladaId, qrId, busy, onUpload, onRemove, previ
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-sm font-medium">{preview ? "QR Code" : "QR Code desta cobrança"}</span>
+      <span className="text-label text-foreground">{preview ? "QR Code" : "QR Code desta cobrança"}</span>
       <div className="flex flex-wrap items-center gap-4">
-        {/* an image sits on white in both themes (QR Codes need a light quiet zone to scan) */}
+        {/* an image sits on paper (white quiet zone) so QR scanners read it on the dark surface */}
         {preview && (
           <div
             className={cn(
-              "flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-xl p-2",
-              qrId === null ? "border border-dashed border-input bg-card-elevated" : "bg-white ring-1 ring-border",
+              "flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-inset p-2",
+              qrId === null ? "border border-dashed border-input bg-card-elevated" : "bg-paper",
             )}
           >
             {qrId === null ? (

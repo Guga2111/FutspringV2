@@ -20,7 +20,7 @@ export function FinanceChargeForm({ peladaId, finance, list, charge, onClose }: 
       try { await finance.mutate(JSON.stringify({ action: "adjust", id: charge.id, values }), values.reason, command => saveFinanceCharge(peladaId, list.id, charge.id, command, values)); toast.success("Cobrança ajustada"); onClose() }
       catch (e) { applyServerErrors(form, e, "Não foi possível ajustar a cobrança") }
     })}><FieldGroup>
-      {fields.fields.map((item, i) => <FieldGroup key={item.id} className="rounded-md bg-muted p-3"><FinanceInput control={form.control} name={`components.${i}.name`} label="Componente" /><FinanceInput control={form.control} name={`components.${i}.amount`} label="Valor (R$)" />
+      {fields.fields.map((item, i) => <FieldGroup key={item.id} className="rounded-inset bg-card-elevated p-3.5"><FinanceInput control={form.control} name={`components.${i}.name`} label="Componente" /><FinanceInput control={form.control} name={`components.${i}.amount`} label="Valor (R$)" />
         {fields.fields.length > 1 && <Button variant="ghost" type="button" onClick={() => fields.remove(i)}>Remover componente</Button>}</FieldGroup>)}
       {fields.fields.length < 20 && <Button variant="outline" type="button" onClick={() => fields.append({ name: "", amount: "0.00" })}>Adicionar componente</Button>}
       <FinanceInput control={form.control} name="adjustment" label="Ajuste (R$; negativo para abatimento)" />

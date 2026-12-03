@@ -10,6 +10,7 @@ import { FinanceInput, FinanceFormError } from "@/components/finance/FinanceFiel
 import { bulkAdjustSummary, formatFinanceMoney } from "@/utils/finance"
 import { FieldGroup } from "@/components/ui/field"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { applyServerErrors } from "@/lib/form-errors"
 
@@ -48,14 +49,14 @@ export function FinanceBulkChargeForm({ peladaId, finance, list, charges, onAdju
       <SheetDescription>Todos passam a ter esta composição. Cada um mantém o próprio vencimento; um abatimento reduz a obrigação sem criar entrada no caixa.</SheetDescription>
     </SheetHeader>
     <form noValidate className="flex flex-col gap-5" onSubmit={form.handleSubmit(submit)}><FieldGroup>
-      {fields.fields.map((item, i) => <FieldGroup key={item.id} className="rounded-md bg-muted p-3"><FinanceInput control={form.control} name={`components.${i}.name`} label="Componente" /><FinanceInput control={form.control} name={`components.${i}.amount`} label="Valor (R$)" />
+      {fields.fields.map((item, i) => <FieldGroup key={item.id} className="rounded-inset bg-card-elevated p-3.5"><FinanceInput control={form.control} name={`components.${i}.name`} label="Componente" /><FinanceInput control={form.control} name={`components.${i}.amount`} label="Valor (R$)" />
         {fields.fields.length > 1 && <Button variant="ghost" type="button" onClick={() => fields.remove(i)}>Remover componente</Button>}</FieldGroup>)}
       {fields.fields.length < 20 && <Button variant="outline" type="button" onClick={() => fields.append({ name: "", amount: "0.00" })}>Adicionar componente</Button>}
       <FinanceInput control={form.control} name="adjustment" label="Ajuste (R$; negativo para abatimento)" />
-      <div className="flex flex-col gap-1 rounded-md border p-3 text-sm" aria-live="polite">
-        <p className="font-medium">{summary.each === null ? "Confira os valores" : `Cada um passa a dever ${formatFinanceMoney(summary.each)} · total ${formatFinanceMoney(summary.total ?? "0.00")}`}</p>
+      <Card variant="inset" tone="brand" className="flex flex-col gap-1 p-3.5 text-body-sm" aria-live="polite">
+        <p className="font-medium tabular-nums">{summary.each === null ? "Confira os valores" : `Cada um passa a dever ${formatFinanceMoney(summary.each)} · total ${formatFinanceMoney(summary.total ?? "0.00")}`}</p>
         {summary.differs > 0 && <p className="text-muted-foreground">{summary.differs === 1 ? "1 tinha um valor próprio e passa a ter este." : `${summary.differs} tinham um valor próprio e passam a ter este.`}</p>}
-      </div>
+      </Card>
       <FinanceInput control={form.control} name="reason" label={published ? "Motivo obrigatório" : "Motivo (opcional no rascunho)"} multiline />
     </FieldGroup><FinanceFormError message={form.formState.errors.root?.message} /><Button variant="brand" type="submit" disabled={busy}>{busy ? "Ajustando…" : `Ajustar ${participants(charges.length)}`}</Button></form>
   </SheetContent></Sheet>

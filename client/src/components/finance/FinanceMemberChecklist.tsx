@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { Search01Icon } from "@hugeicons/core-free-icons"
 import type { PeladaMember } from "@/types/pelada"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { SearchInput } from "@/components/ui/search-input"
 import { normalizeSearch } from "@/lib/utils"
 
 interface Props {
@@ -41,17 +40,13 @@ export function FinanceMemberChecklist({ members, selected, onChange, idPrefix, 
         <FieldLabel htmlFor={`${idPrefix}-search`} className="sr-only">
           Buscar jogador
         </FieldLabel>
-        <div className="relative">
-          <HugeiconsIcon icon={Search01Icon} aria-hidden className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
-          <Input
-            id={`${idPrefix}-search`}
-            type="search"
-            placeholder="Buscar jogador"
-            className="pl-9"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <SearchInput
+          id={`${idPrefix}-search`}
+          placeholder="Buscar jogador"
+          aria-label="Buscar jogador"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
       </Field>
       {filters}
       <FieldSet className="gap-3">
@@ -64,27 +59,33 @@ export function FinanceMemberChecklist({ members, selected, onChange, idPrefix, 
             {allSelected ? "Desmarcar visíveis" : "Selecionar visíveis"}
           </Button>
         </div>
-        <FieldGroup className="max-h-80 gap-0 overflow-y-auto rounded-lg border">
-          {shown.map((member) => (
-            <Field key={member.id} orientation="horizontal" className="items-center gap-3 border-b px-3 py-2.5 last:border-b-0 hover:bg-row-hover">
-              <Checkbox
-                id={`${idPrefix}-${member.id}`}
-                checked={selected.includes(member.id)}
-                onCheckedChange={(checked) => onChange(checked ? [...selected, member.id] : selected.filter((id) => id !== member.id))}
-              />
-              <PlayerAvatar userId={member.id} username={member.username} image={member.image} className="size-8 text-xs" />
-              <FieldLabel htmlFor={`${idPrefix}-${member.id}`} className="min-w-0 flex-1 cursor-pointer break-words font-normal">
-                {member.username}
-              </FieldLabel>
-              {describe && <span className="shrink-0 text-xs text-muted-foreground">{describe(member)}</span>}
-            </Field>
-          ))}
-          {shown.length === 0 && (
-            <p className="p-4 text-sm text-muted-foreground">
-              {query ? `Nenhum jogador encontrado para "${search.trim()}"` : "Nenhum jogador neste filtro."}
-            </p>
-          )}
-        </FieldGroup>
+        <Card variant="inset" tone="neutral" className="max-h-80 overflow-y-auto p-1.5">
+          <FieldGroup className="gap-0.5">
+            {shown.map((member) => (
+              <Field
+                key={member.id}
+                orientation="horizontal"
+                className="min-h-11 items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-row-hover"
+              >
+                <Checkbox
+                  id={`${idPrefix}-${member.id}`}
+                  checked={selected.includes(member.id)}
+                  onCheckedChange={(checked) => onChange(checked ? [...selected, member.id] : selected.filter((id) => id !== member.id))}
+                />
+                <PlayerAvatar userId={member.id} username={member.username} image={member.image} className="size-8 text-xs" />
+                <FieldLabel htmlFor={`${idPrefix}-${member.id}`} className="min-w-0 flex-1 cursor-pointer break-words font-normal">
+                  {member.username}
+                </FieldLabel>
+                {describe && <span className="shrink-0 text-caption text-muted-foreground">{describe(member)}</span>}
+              </Field>
+            ))}
+            {shown.length === 0 && (
+              <p className="p-4 text-body-sm text-muted-foreground">
+                {query ? `Nenhum jogador encontrado para "${search.trim()}"` : "Nenhum jogador neste filtro."}
+              </p>
+            )}
+          </FieldGroup>
+        </Card>
       </FieldSet>
     </div>
   )
