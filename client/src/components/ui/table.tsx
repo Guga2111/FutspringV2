@@ -1,6 +1,6 @@
 import * as React from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown02Icon, ArrowUp02Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -95,6 +95,7 @@ const TableCell = React.forwardRef<
 ))
 TableCell.displayName = "TableCell"
 
+// The sort arrow sits just left of the label, out of the flow: the label keeps its centre when the sort changes
 function TableSortButton({
   direction,
   className,
@@ -105,17 +106,23 @@ function TableSortButton({
     <Button
       type="button"
       variant="ghost"
-      className={cn("relative h-9 w-full px-0 font-medium text-muted-foreground hover:text-foreground hover:no-underline", direction && "text-foreground", className)}
+      className={cn(
+        "h-9 w-full px-0 text-label font-medium text-muted-foreground hover:text-foreground hover:no-underline",
+        direction && "font-semibold text-foreground",
+        className,
+      )}
       {...props}
     >
-      {direction && (
-        <HugeiconsIcon
-          aria-hidden
-          icon={direction === "desc" ? ArrowDown01Icon : ArrowUp01Icon}
-          className="absolute left-0 size-3 text-brand-text"
-        />
-      )}
-      {children}
+      <span className="relative">
+        {direction && (
+          <HugeiconsIcon
+            aria-hidden
+            icon={direction === "desc" ? ArrowDown02Icon : ArrowUp02Icon}
+            className="absolute right-full top-1/2 mr-0.5 size-3 -translate-y-1/2 text-brand-text"
+          />
+        )}
+        {children}
+      </span>
     </Button>
   )
 }

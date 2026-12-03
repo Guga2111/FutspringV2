@@ -30,8 +30,8 @@
 | `/pelada/:id` | `PeladaDetailPage` (layout) → `PeladaOverviewPage` | private | the pelada layout ([navigation.md](navigation.md)); its index shows the banner, member and duration KPIs, the next session, recent sessions and area shortcuts |
 | `/pelada/:id/membros` | `PeladaMembersPage` | private | member rows grouped by membership type, filters, member actions and bulk selection (admins), invite |
 | `/pelada/:id/sessoes` | `PeladaSessionsPage` | private | next session and history by month or as a gallery of finished sessions |
-| `/pelada/:id/ranking` | `PeladaRankingPage` | private | ranking, player history, attendance ranking, compare players |
-| `/pelada/:id/premios` | `PeladaAwardsPage` | private | awards |
+| `/pelada/:id/ranking` | `PeladaRankingPage` | private | podium of the sorted stat and the J V G A table with the caller's row; compare players, player history and attendance ranking |
+| `/pelada/:id/premios` | `PeladaAwardsPage` | private | the award categories, each with its leader and the next winners |
 | `/pelada/:id/financeiro` (`/:listId`) | `PeladaFinancePage` | private | the finance area, optionally with one collection open ([finance.md](finance.md)) |
 | `/pelada/:id/financeiro/:listId/paguei` | `FinanceQuickReportPage` | private | the WhatsApp quick payment report, outside the pelada layout |
 | `/pelada/:id/convites` | `PeladaInvitationsPage` | private (admin) | share link and individual invitations in Pendentes and Histórico tabs |
@@ -82,7 +82,7 @@ What the code of each page must keep doing; most of it is coupled to the backend
 - `/peladas` reads `MyPeladasContext` only (no request of its own); `/notificacoes` refreshes the list when it opens.
 - `/pelada/:id/membros`: the selection survives search and filters; each bulk action counts only the members it changes and is disabled with a hint when nobody would change or the mensalista limit would be passed; Remover / Remover admin skip the creator and the caller. "Convidar jogador" matches a name or a **full** e-mail (the API never matches an e-mail fragment) and creates a pending invitation, never a member.
 - `/pelada/:id/sessoes`: the Lista / Galeria choice is in `localStorage.sessions_view`; gallery counts are computed inside the chosen range.
-- `/pelada/:id/ranking`: the ⌘K / ⌘I / ⌘P shortcuts only listen on this page; `PlayerHistoryDialog` is lazy-loaded.
+- `/pelada/:id/ranking`: sorting a column (click or Enter) flips it, another column starts from the highest, ties keep the API order, and the podium follows the sorted stat. Comparar, Histórico and Presença sit in the "Ações" menu from md and as three pills below it. ⌘K opens the command palette (also "Todos os comandos" in "Ações"), and its shortcuts only listen on this page. `PlayerHistoryDialog` is lazy-loaded.
 - `/pelada/:id/convites` and `/pelada/:id/settings` are admin only and `/pelada/:id/assinatura` creator only: anyone else opening the URL gets an access-denied state with a link back. Without a configured Pix the checkout shows "Pagamento por Pix indisponível…" and no button; "Já fiz o Pix" is disabled for the plan already informed.
 - `/pelada/:id/settings`: each card sends only its own fields; Transferir and Excluir are creator only and confirmed by typing the pelada's name; the capacity warning never removes anyone.
 - `/daily/:id`: "Iniciar sessão" is disabled while the teams can't start; with short teams or players without a team the confirmation lists them. While the pelada isn't writable every admin action is disabled except Cancelar sessão and removals from the attendance list; the player's own withdrawal stays enabled too.

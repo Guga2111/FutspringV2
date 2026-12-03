@@ -53,11 +53,11 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 
 | Hook | Where | Owns |
 |---|---|---|
-| `usePeladaDetail` | `pelada/hooks` | pelada, sessions, ranking and awards of the pelada layout; `merge*` / `drop*` helpers |
+| `usePeladaDetail` | `pelada/hooks` | pelada, sessions, ranking and awards of the pelada layout; `merge*` / `drop*` helpers; `rankingFailed` / `awardsFailed` (the first read failed, a failed reload keeps the data) with `refetchRanking` / `refetchAwards` |
 | `usePeladaActions` | `pelada/hooks` | member commands (single and bulk) and the caller's attendance in the next session |
 | `usePeladaWorkspace` | `pelada/hooks` | what the pelada layout passes to its areas through `<Outlet context>` |
 | `usePeladaChat` | `pelada/hooks` | chat history, the pelada topic and the error queue |
-| `usePeladaAttendance`, `usePlayerPeladaHistory`, `useComparePlayers` | `pelada/hooks` | the ranking dialogs' data |
+| `usePeladaAttendance`, `usePlayerPeladaHistory`, `useComparePlayers` | `pelada/hooks` | the ranking dialogs' data (`useComparePlayers` reports `error` for a pair that failed) |
 | `useUserSearch` | `pelada/hooks` | debounced user search (`tooShort` below 3 characters) |
 | `useCreatePeladaForm` | `pelada/hooks` | the "Criar Pelada" Sheet |
 | `useSessionsView` | `pelada/hooks` | Lista / Galeria choice in `localStorage.sessions_view` |

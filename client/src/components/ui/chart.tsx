@@ -81,26 +81,30 @@ const ChartTooltipContent = React.forwardRef<
       // the shown value of an item (money kept as an exact string); default: the number with locale separators
       formatValue?: (item: NonNullable<TooltipContentProps["payload"]>[number]) => React.ReactNode
     }
->(({ active, payload, label, className, hideLabel = false, nameKey, formatValue, variant = "default", avatar }, ref) => {
+>(({ active, payload, label, labelFormatter, className, hideLabel = false, nameKey, formatValue, variant = "default", avatar }, ref) => {
   const { config } = useChart()
 
   if (!active || !payload?.length) {
     return null
   }
 
+  // the Tooltip's (or this component's) labelFormatter, as recharts' default content applies it
+  const shownLabel = labelFormatter && label !== undefined ? labelFormatter(label, payload) : label
+
   return (
     <div
       ref={ref}
       className={cn(
         "grid min-w-[8rem] items-start gap-1.5 border border-border/50 px-2.5 py-1.5 text-caption shadow-menu",
-        variant === "pill" ? "rounded-full bg-popover text-popover-foreground" : "rounded-control bg-background",
+        // a pill while it holds one line; with several series it keeps the pill's surface with a 16 px radius
+        variant === "pill" ? cn("bg-popover text-popover-foreground", payload.length > 1 ? "rounded-2xl" : "rounded-full") : "rounded-control bg-background",
         className
       )}
     >
-      {(avatar || (!hideLabel && label)) && (
+      {(avatar || (!hideLabel && shownLabel)) && (
         <div className="flex items-center gap-2 font-medium">
           {avatar}
-          {!hideLabel && label && String(label)}
+          {!hideLabel && shownLabel}
         </div>
       )}
       <div className="grid gap-1.5">
