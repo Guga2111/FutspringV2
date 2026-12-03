@@ -1,6 +1,6 @@
 # Redesign "Clean Glass" do Futspring
 
-Status: aprovado pelo dono em 2026-12-02 e atualizado após o design discovery de Início, Ranking, shell e paleta (**Dark-only + Volt**), auditado com `unslop` e `impeccable`. Só especificação: nenhum código, token ou tela muda nesta PR.
+Status: aprovado pelo dono em 2026-12-02 e atualizado após o design discovery de Início, Ranking, shell e paleta (**Dark-only + Volt**), auditado com `unslop` e `impeccable`. Só especificação + protótipo de referência ([`clean-glass-prototype/index.html`](clean-glass-prototype/index.html)): nenhum código de app, token ou tela muda nesta PR.
 
 Origem: task Oriens #189. O app hoje parece genérico (componentes, paddings, tipografia, organização das páginas). Este documento define a direção visual nova, as decisões de fundação e a ordem de migração em fatias, uma PR por fatia.
 
@@ -26,6 +26,20 @@ Dashboard de clube de futebol em glass clean (imagem enviada pelo dono, fora do 
 - Gráfico de linha fina sem área, grade só vertical, tooltip em pílula escura com avatar e valor.
 
 A direção foi fixada pelo dono (referência + decisões abaixo); por isso a skill impeccable entrou como apoio de método e não houve sorteio de direções alternativas.
+
+### 2.1.1 Protótipo de referência e regra de fidelidade (dois níveis)
+
+O protótipo interativo aprovado no discovery está versionado junto desta spec em **[`clean-glass-prototype/index.html`](clean-glass-prototype/index.html)** (desktop `1280 px` + celular `375 px`, tela **Início** com formatos `2 × 5` / `4 × 5` / `6 × 5` e tela **Ranking**, mais shell, sidebar, header flutuante, popover de Convites e animações). Ele é uma referência temporária da migração em `feat/clean-glass` e é removido na **fatia 13 (Limpeza)**.
+
+A implementação segue **dois níveis de fidelidade**:
+
+1. **Pixel-perfect — superfícies montadas no protótipo:** reproduzir fielmente o visual, proporções, tokens, espaçamentos, estados, breakpoints (`1280 px` / `375 px`) e animações (seção 7.1) de [`clean-glass-prototype/index.html`](clean-glass-prototype/index.html):
+   - **Fundação e primitives demonstrados (fatia 1):** tokens Dark-only + Volt/Âmbar/Esmeralda, `Card`, `Button` (`brand` Volt e `ghost` sublinhado), `Badge` (pílula neutra com borda `1 px` e cor só no ícone/ponto), `Tabs` sublinhadas, `Table` estilo SofaScore, overlays `--pop` e curvas/durações de movimento.
+   - **App shell desktop e mobile (fatia 2):** canvas neutro, sidebar integrada recolhível (`248 / 48 px`), moldura fixa `md:h-dvh` com `clip-path` + rolagem interna, header sticky em cápsula de vidro flutuante, `MobileHeader` sem círculos, `PeladaAreaTabs` e `BottomTabBar` com ícone de campinho (`FootballPitchIcon`).
+   - **Popover de Convites (fatias 2/3):** padrão *Decision Inbox* no desktop e no mobile.
+   - **Início `/home` (fatia 3):** faixa *Vezes campeão* + gráfico de linha dupla, par gêmeo *Próxima sessão* (Ingresso com mini-campo) + *Última sessão* (foto + troféu expansível + *Sua noite* + *Prêmios*) e *Minhas peladas* em grade *Capa* (*Notched Project Card*).
+   - **Ranking `/pelada/:id/ranking` (fatia 5):** ações responsivas (`Ações ▾` na linha do título em `md+`; 3 pílulas expostas abaixo do subtítulo em `< md`), pódio top 3 e tabela fixa SofaScore (`J V G A` + faixa *Você* em Volt).
+2. **Baseado no design system — demais telas, dialogs e fluxos:** todas as outras rotas e dialogs do projeto (fatias 4, 6–12, além de `/peladas`, `/notificacoes` e dialogs auxiliares das fatias 3 e 5) **não** exigem protótipo próprio — devem ser construídos derivando diretamente do **design system** estabelecido pelas telas do protótipo e documentado nas seções 4–11 desta spec (paleta, tipografia Geist + Barlow ≥ 24 px, camadas de superfície, raios, sombras, badges, `ghost` sublinhado, abas sublinhadas, overlays `--pop`, gráficos e regras de movimento).
 
 ### 2.2 Decisões fixas (não reabrir)
 
@@ -269,7 +283,7 @@ Composição compartilhada em `components/` (não em `ui`): `StatValue` (ícone 
 
 ### 10.1 Composições fechadas no design discovery (Início e Ranking)
 
-Validadas no protótipo interativo (desktop 1280 px + celular 375 px, auditado por `unslop` e `impeccable`):
+Fonte **pixel-perfect**: [`clean-glass-prototype/index.html`](clean-glass-prototype/index.html) (desktop `1280 px` + celular `375 px`, auditado por `unslop` e `impeccable`):
 
 - **Início (`/home`, fatia 3):**
   1. **Faixa de números (sem card, alinhada pelo topo):** à esquerda, hero KPI **Vezes campeão em todas as peladas** (`StatsDTO.wins` em Barlow + média por sessão `wins / sessionsPlayed`) e 4 stats secundários sem divisórias (**Gols**, **Assistências**, **Vitórias**, **Aproveitamento**); à direita, gráfico de linha dupla das últimas 8 sessões (**Gols** em Âmbar, **Assistências** em Volt), sem título acima — só legenda com médias e valores nos pontos.
@@ -297,22 +311,22 @@ Recharts via `components/ui/chart.tsx`; usos atuais: `PlayerHistoryDialog`, `Rev
 
 Todas as rotas de `App.tsx` (ver [routing.md](../../client/docs/routing.md)). Uma PR por fatia, contra `feat/clean-glass`. Telas do app usam a **impeccable**; landing e páginas públicas usam a **design-taste-frontend** (uma skill primária por superfície, como manda o [agent-workflow.md](../agent-workflow.md)).
 
-| # | Fatia | Rotas / escopo | Skill |
-|---|---|---|---|
-| 1 | **Fundação** | dark-only + tokens Volt/Âmbar/Esmeralda (canvas, frame, card, sombras, raios, alfa), remoção do modo claro (`useTheme` / tema único), Geist + fallback + preload, escala + `FONT_SIZES`, `contrast.ts` com alfa e pares dark-only, `components/ui` (seção 10: `ghost` sublinhado, `Badge` borda fina, `Tabs` sublinhado, overlays `--pop`) | impeccable |
-| 2 | **App shell** | canvas neutro, moldura fixa `md:h-dvh` com `clip-path` + rolagem interna (`ScrollToTop`/`useScrollToHash`), sidebar integrada recolhível (`248/48 px`, logo ↔ toggle no hover, sublinhado recolhido), `AppHeader` cápsula flutuante + abas sublinhadas + popover de Convites (*Decision Inbox*) + sino/engrenagem/usuário, `MobileHeader`, `BottomTabBar`, `PeladaAreaTabs`, `PageContainer`, medição de performance (seção 7) | impeccable |
-| 3 | Início | `/home`, `/peladas`, `/notificacoes`; `StatValue`; faixa *Vezes campeão* + gráfico linha dupla; par gêmeo *Próxima sessão* (Ingresso com mini-campo) + *Última sessão* (foto + troféu expansível + *Sua noite* + *Prêmios*); *Minhas peladas* em grade *Capa* (*Notched Project Card*) | impeccable |
-| 4 | Pelada I | `/pelada/:id` (visão geral, banner), `/sessoes`, `/membros`, `/convites`, `/chat` | impeccable |
-| 5 | Pelada II | `/ranking` (pódio top 3 + tabela fixa `J V G A`, histórico, comparação, presença), `/premios`, gráficos | impeccable |
-| 6 | Sessão | `/daily/:id`: presença, times, resultados ao vivo, resumo final | impeccable |
-| 7 | Financeiro | `/financeiro`, `/financeiro/:listId`, `/financeiro/:listId/paguei` | impeccable |
-| 8 | Conta e gestão | `/profile/:id`, `/settings` (sem `AppearanceCard` de troca claro/escuro), `/pelada/:id/settings`, `/pelada/:id/assinatura` | impeccable |
-| 9 | Admin | `/admin`, `/admin/peladas`, `/admin/peladas/:id`, `/admin/pagamentos`, `/admin/usuarios` | impeccable |
-| 10 | Auth e fluxos públicos | `/auth` (`AuthLayout`, painel do app), `/forgot-password`, `/reset-password`, `/verification-email`, `/verify-email`, `/notifications/unsubscribe`, `/join/:token`, `/invitations/:id`, 404 | design-taste-frontend |
-| 11 | Instalar e legal | `/instalar`, `/termos`, `/privacidade` | design-taste-frontend |
-| 12 | **Landing** | `/`: mesmas seções e ordem (hero, dia de jogo, sorteio, vitrine, galeria, preços, FAQ, fechamento, rodapé); os capítulos chapados (`bg-brand`, `bg-highlight`, `bg-night`) viram superfícies calmas sobre o canvas, cor só onde tem significado; títulos em Geist, numerais em Barlow; fotos reais e conteúdo atuais, sem inventar números ou depoimentos ([PRODUCT.md](../../PRODUCT.md)); medição de performance | design-taste-frontend |
-| 13 | Limpeza | remove `rounded-tile` / `rounded-hero`, `overline`, `chapter` / `poster`, sombras antigas, variantes sem uso; nenhum pixel deve mudar | — |
-| — | Integração | PR `feat/clean-glass` → `dev` | — |
+| # | Fatia | Rotas / escopo | Fidelidade | Skill |
+|---|---|---|---|---|
+| 1 | **Fundação** | dark-only + tokens Volt/Âmbar/Esmeralda (canvas, frame, card, sombras, raios, alfa), remoção do modo claro (`useTheme` / tema único), Geist + fallback + preload, escala + `FONT_SIZES`, `contrast.ts` com alfa e pares dark-only, `components/ui` (seção 10: `ghost` sublinhado, `Badge` borda fina, `Tabs` sublinhado, overlays `--pop`, movimento 7.1) | **Pixel-perfect** (protótipo) | impeccable |
+| 2 | **App shell** | canvas neutro, moldura fixa `md:h-dvh` com `clip-path` + rolagem interna (`ScrollToTop`/`useScrollToHash`), sidebar integrada recolhível (`248/48 px`, logo ↔ toggle no hover, sublinhado recolhido), `AppHeader` cápsula flutuante + abas sublinhadas + popover de Convites (*Decision Inbox*) + sino/engrenagem/usuário, `MobileHeader`, `BottomTabBar`, `PeladaAreaTabs`, `PageContainer`, medição de performance (seção 7) | **Pixel-perfect** (protótipo) | impeccable |
+| 3 | Início | `/home` (**pixel-perfect**: faixa *Vezes campeão* + gráfico linha dupla, par gêmeo *Próxima sessão* + *Última sessão*, *Minhas peladas* em grade *Capa*, `StatValue`); `/peladas`, `/notificacoes` (design system) | **Pixel-perfect** (`/home`) + Design system | impeccable |
+| 4 | Pelada I | `/pelada/:id` (visão geral, banner), `/sessoes`, `/membros`, `/convites`, `/chat` | Design system | impeccable |
+| 5 | Pelada II | `/ranking` (**pixel-perfect**: ações responsivas, pódio top 3 + tabela fixa `J V G A`); histórico, comparação, presença, `/premios`, gráficos (design system) | **Pixel-perfect** (`/ranking`) + Design system | impeccable |
+| 6 | Sessão | `/daily/:id`: presença, times, resultados ao vivo, resumo final | Design system | impeccable |
+| 7 | Financeiro | `/financeiro`, `/financeiro/:listId`, `/financeiro/:listId/paguei` | Design system | impeccable |
+| 8 | Conta e gestão | `/profile/:id`, `/settings` (sem `AppearanceCard` de troca claro/escuro), `/pelada/:id/settings`, `/pelada/:id/assinatura` | Design system | impeccable |
+| 9 | Admin | `/admin`, `/admin/peladas`, `/admin/peladas/:id`, `/admin/pagamentos`, `/admin/usuarios` | Design system | impeccable |
+| 10 | Auth e fluxos públicos | `/auth` (`AuthLayout`, painel do app), `/forgot-password`, `/reset-password`, `/verification-email`, `/verify-email`, `/notifications/unsubscribe`, `/join/:token`, `/invitations/:id`, 404 | Design system | design-taste-frontend |
+| 11 | Instalar e legal | `/instalar`, `/termos`, `/privacidade` | Design system | design-taste-frontend |
+| 12 | **Landing** | `/`: mesmas seções e ordem (hero, dia de jogo, sorteio, vitrine, galeria, preços, FAQ, fechamento, rodapé); os capítulos chapados (`bg-brand`, `bg-highlight`, `bg-night`) viram superfícies calmas sobre o canvas, cor só onde tem significado; títulos em Geist, numerais em Barlow; fotos reais e conteúdo atuais, sem inventar números ou depoimentos ([PRODUCT.md](../../PRODUCT.md)); medição de performance | Design system | design-taste-frontend |
+| 13 | Limpeza | remove `rounded-tile` / `rounded-hero`, `overline`, `chapter` / `poster`, sombras antigas, variantes sem uso e a pasta temporária `docs/plans/clean-glass-prototype/`; nenhum pixel do app deve mudar | — | — |
+| — | Integração | PR `feat/clean-glass` → `dev` | — | — |
 
 Ordem: 1 e 2 primeiro (nessa ordem); 3 a 12 podem vir em qualquer ordem depois da 2, mas 10–12 não dependem do shell e podem andar em paralelo à 3–9; a 13 por último.
 
@@ -361,7 +375,7 @@ Regras de negócio, busca global, trilho só de ícones sem opção expandida, m
 
 ## 17. Perguntas em aberto
 
-- **Início, Ranking, shell e paleta (Dark-only + Volt):** fechados no design discovery (seção 10.1).
-- As demais telas do app (fatias 4, 6–9) seguem o mesmo sistema visual definido aqui e podem passar por ajustes finos na própria fatia.
+- **Início, Ranking, shell, popover de Convites, paleta (Dark-only + Volt) e movimento:** fechados e versionados em [`clean-glass-prototype/index.html`](clean-glass-prototype/index.html) (implementação **pixel-perfect**, seção 2.1.1).
+- As demais telas e dialogs do app (fatias 4, 6–9) derivam diretamente do design system dessas telas (seções 4–11), sem necessidade de protótipo prévio.
 - A direção exata da landing (composição das seções e uso das fotos sobre o dark-only + Volt) sai da rodada da `design-taste-frontend` na fatia 12, dentro das regras desta spec.
 - Valores finais de alfa, blur e sombras são calibrados na fatia 1 com o `/validar-ui` e o `contrast.test.ts`; os números desta spec são o ponto de partida.
