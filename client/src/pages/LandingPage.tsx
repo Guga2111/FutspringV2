@@ -10,8 +10,6 @@ import { ShowcaseSection } from "@/components/landing/ShowcaseSection"
 import { TeamDrawSection } from "@/components/landing/TeamDrawSection"
 import { useAuth } from "@/hooks/useAuth"
 
-// Colour chapters: each section is a full-bleed field that follows a match day
-// (list → draw → score → ranking), then the management tools, the champions, the prices, the FAQ
 export default function LandingPage() {
   const { user } = useAuth()
 
@@ -20,9 +18,9 @@ export default function LandingPage() {
   }
 
   return (
-    <div id="top" className="page-enter">
+    <div id="top" className="mx-auto max-w-7xl px-4 md:px-8">
       <LandingHero />
-      <main>
+      <main className="flex flex-col gap-16 md:gap-24">
         <MatchDaySection />
         <TeamDrawSection />
         <ShowcaseSection />

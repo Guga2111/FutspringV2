@@ -108,3 +108,10 @@ export const FAQ: FaqItem[] = [
       "Dá. Os responsáveis criam cobranças com a chave Pix da pelada, registram quem pagou e acompanham o caixa. O app não movimenta dinheiro: o pagamento continua sendo feito por Pix entre vocês.",
   },
 ]
+
+export const LANDING_SECTIONS = [
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#sorteio", label: "Sorteio" },
+  { href: "#precos", label: "Preços" },
+  { href: "#perguntas", label: "Perguntas" },
+]

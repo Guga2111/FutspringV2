@@ -7,7 +7,7 @@ for `CHAMPION_PHOTOS[n - 1]`.
 | Where | Index | Shown as |
 |-------|-------|----------|
 | The two prints by "Campeões da semana" | `[4]`, `[0]` (`PRINTS` in `GallerySection.tsx`) | 3:4, cropped to fill |
-| The carousel | all | whole photo in a 4:3 card, the sides filled with a blurred copy of it (`PhotoSlot fit="contain"`) |
+| The carousel | all | whole photo in a 4:3 card, with a solid dark surround (`object-contain`) |
 
 Export 900 × 1200 (3:4) WebP, under ~250 KB, e.g.
 `cwebp -q 78 -resize 900 1200 in.jpg -o champion-1.webp` (cwebp drops EXIF/GPS by default;

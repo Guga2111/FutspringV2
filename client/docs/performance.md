@@ -15,12 +15,13 @@
 - **Debounce** search inputs (300 ms, as `InvitePlayerDialog` does).
 - **Realtime:** there is no polling. The bell is live (one STOMP connection per user, `RealtimeProvider`); session pages update only on reload or after the user's own mutation. If polling is added, put it in the feature hook, pause it when the tab is hidden (`visibilitychange`), stop it when the daily is `FINISHED`/`CANCELED`, and clear the interval on unmount.
 
-## Shell blur budget
+## Scroll and blur budget
 
 - Keep at most three visible blur layers. Desktop normally has the scrolled header and one overlay. Mobile can have the scrolled header, the dock and one overlay.
 - Use the foundation's `.bg-glass` (24 px in the desktop header, 16 px on mobile) and `.bg-pop` (28 px on desktop, 16 px on mobile). The frame and chat trigger are translucent without blur. Cards, list rows and avatars never blur the content behind them.
 - The header changes appearance at 8 px of scroll. Its passive listener only changes the header's attribute when crossing that threshold. Glass has an opaque fallback for reduced transparency or unsupported backdrop filters.
-- Measure scroll in Chromium with playwright-cli at 375 px and 4× CPU slowdown, top to bottom on `/home` and `/pelada/1/ranking`, against the same run on `origin/dev`. Require zero new long animation frames over 50 ms and an average frame time within 10% of the baseline.
+- Measure scroll in Chromium with playwright-cli at 375 px and 4× CPU slowdown, top to bottom on `/home`, `/pelada/1/ranking` and the landing (`/`), against the same run on `origin/dev`. Require zero new long animation frames over 50 ms and an average frame time within 10% of the baseline. Use five passes per build and collect `requestAnimationFrame` intervals and `long-animation-frame` entries.
+- The landing uses frames without backdrop blur and lazy-loads the champion photos. The carousel shows each full photo against a solid surround, so it needs one image layer per slide.
 
 ## Antipatterns
 
