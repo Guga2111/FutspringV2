@@ -12,7 +12,8 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
-import { Input } from "@/components/ui/input"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { SearchInput } from "@/components/ui/search-input"
 import { getErrorMessage } from "@/lib/errors"
 import { getPositionLabel, type PublicUser } from "@/types/user"
 import { MIN_SEARCH_LENGTH, useUserSearch } from "@/components/pelada/hooks/useUserSearch"
@@ -48,44 +49,51 @@ export function InvitePlayerDialog({
 
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
-      <ResponsiveDialogContent className="max-w-md">
+      <ResponsiveDialogContent restoreFocus className="max-w-md">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>Convidar jogador</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle className="text-heading font-medium">Convidar jogador</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>Busque pelo nome de usuário ou pelo e-mail completo.</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <Input
+        <SearchInput
           aria-label="Buscar jogador"
           placeholder="Nome ou e-mail completo"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          autoFocus
         />
-        <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+        <div className="max-h-64 overflow-y-auto">
           {tooShort && (
             <p className="py-2 text-sm text-muted-foreground">Digite pelo menos {MIN_SEARCH_LENGTH} caracteres.</p>
           )}
           {searching && <p className="py-2 text-sm text-muted-foreground">Buscando...</p>}
           {failed && <p className="py-2 text-sm text-destructive">Não foi possível buscar agora.</p>}
-          {users.map((user) => {
-            const alreadyMember = existingMemberIds.has(user.id)
-            const position = getPositionLabel(user.position)
-            return (
-              <div key={user.id} className="flex items-center gap-3 rounded-md p-2 hover:bg-muted">
-                <PlayerAvatar userId={user.id} username={user.username} image={user.image} className="size-8 text-xs" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{user.username}</p>
-                  {position && <p className="truncate text-xs text-muted-foreground">{position}</p>}
-                </div>
-                {alreadyMember ? (
-                  <Badge variant="secondary">Membro</Badge>
-                ) : (
-                  <Button size="sm" disabled={adding !== null} onClick={() => handleAdd(user)}>
-                    {adding === user.id ? "Enviando..." : "Convidar"}
-                  </Button>
-                )}
-              </div>
-            )
-          })}
+          {users.length > 0 && (
+            <ItemGroup aria-label="Jogadores encontrados" className="px-1">
+              {users.map((user) => {
+                const alreadyMember = existingMemberIds.has(user.id)
+                const position = getPositionLabel(user.position)
+                return (
+                  <Item key={user.id} variant="hover">
+                    <ItemMedia>
+                      <PlayerAvatar userId={user.id} username={user.username} image={user.image} className="size-8 text-caption" />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle className="break-words">{user.username}</ItemTitle>
+                      {position && <ItemDescription>{position}</ItemDescription>}
+                    </ItemContent>
+                    <ItemActions>
+                      {alreadyMember ? (
+                        <Badge variant="secondary">Membro</Badge>
+                      ) : (
+                        <Button size="sm" variant="brand" disabled={adding !== null} onClick={() => handleAdd(user)}>
+                          {adding === user.id ? "Enviando..." : "Convidar"}
+                        </Button>
+                      )}
+                    </ItemActions>
+                  </Item>
+                )
+              })}
+            </ItemGroup>
+          )}
           {!searching && !failed && !tooShort && query.trim() && users.length === 0 && (
             <p className="py-4 text-center text-sm text-muted-foreground">Nenhum usuário encontrado</p>
           )}

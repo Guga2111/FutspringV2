@@ -181,15 +181,15 @@ export default function PeladaDetailPage() {
         {/* from md (a shared link) the page says whose chat it is; below md the mobile header does */}
         <div className="hidden items-center justify-between gap-3 pb-3 md:flex">
           <div className="flex min-w-0 flex-col">
-            <h1 className="truncate font-display text-heading font-bold">Chat · {pelada.name}</h1>
+            <h1 className="truncate text-page font-medium md:text-page-lg">Chat · {pelada.name}</h1>
             <span className="text-body-sm text-muted-foreground">{memberCount} membros</span>
           </div>
-          <Button asChild variant="outline">
+          <Button asChild variant="ghost">
             <Link to={areaPath(pelada.id, "overview")}>Voltar para a pelada</Link>
           </Button>
         </div>
         <h1 className="sr-only md:hidden">Chat · {pelada.name}</h1>
-        <div className="flex min-h-0 flex-1 flex-col md:overflow-hidden md:rounded-tile md:border md:bg-card">
+        <div className="flex min-h-0 flex-1 flex-col md:overflow-hidden md:rounded-card md:bg-card md:shadow-card">
           <Suspense fallback={<DetailSkeleton />}>
             <Outlet context={workspace} />
           </Suspense>

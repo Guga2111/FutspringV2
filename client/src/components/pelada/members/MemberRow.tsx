@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { CalendarCheckIn01Icon, CalendarRemove01Icon, CrownIcon, Delete02Icon, MoreHorizontalIcon, ShieldCheckIcon, ShieldOffIcon, StarIcon, UserIcon } from "@hugeicons/core-free-icons"
+import { CalendarCheckIn01Icon, CalendarRemove01Icon, Delete02Icon, MoreHorizontalIcon, ShieldCheckIcon, ShieldOffIcon, StarIcon, UserIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -10,7 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { MembershipBadge } from "@/components/MembershipBadge"
+import { Badge } from "@/components/ui/badge"
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { StarRow } from "@/components/StarRow"
 import { cn } from "@/lib/utils"
@@ -23,10 +24,10 @@ export interface MemberStats {
   assists: number
 }
 
-interface MemberCardProps {
+interface MemberRowProps {
   member: PeladaMember
   stats: MemberStats
-  // admin/remove actions (not on the creator's card)
+  // admin/remove actions (not on the creator's row)
   canManage: boolean
   // any admin sets any member's stars, the creator's and their own included
   canSetStars: boolean
@@ -39,13 +40,13 @@ interface MemberCardProps {
   onRemove: () => void
   onSetStars: () => void
   onToggleMensalista: () => void
-  // selection mode (bulk actions): checkbox, the whole card toggles it and the ⋯ menu is hidden
+  // selection mode (bulk actions): checkbox, the whole row toggles it and the ⋯ menu is hidden
   selectable?: boolean
   selected?: boolean
   onToggleSelected?: () => void
 }
 
-export function MemberCard({
+export function MemberRow({
   member,
   stats,
   canManage,
@@ -60,45 +61,72 @@ export function MemberCard({
   selectable = false,
   selected = false,
   onToggleSelected,
-}: MemberCardProps) {
+}: MemberRowProps) {
   const navigate = useNavigate()
 
   return (
-    <article
+    <Item
+      variant="hover"
       aria-busy={isRemoving}
-      onClick={selectable ? onToggleSelected : undefined}
+      onClick={selectable && !isRemoving ? onToggleSelected : undefined}
       className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card p-3.5 transition-[background-color,border-color,opacity] hover:border-input hover:bg-card-elevated",
+        "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 md:grid-cols-[minmax(0,1fr)_auto_auto]",
         selectable && "cursor-pointer select-none",
-        selected && "border-primary ring-1 ring-primary hover:border-primary",
+        selected && "bg-brand-muted",
         isRemoving && "pointer-events-none opacity-50",
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2.5">
         {selectable && (
           <Checkbox
             checked={selected}
+            disabled={isRemoving}
             onCheckedChange={onToggleSelected}
-            // the card's own click would toggle it a second time
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
             aria-label={`Selecionar ${member.username}`}
             className="shrink-0"
           />
         )}
-        <PlayerAvatar userId={member.id} username={member.username} image={member.image} className="size-[42px] text-[13px]" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex min-w-0 items-center gap-1.5">
-            {selectable ? (
-              <span className="truncate text-[15px] font-semibold">{member.username}</span>
+        <ItemMedia>
+          <PlayerAvatar userId={member.id} username={member.username} image={member.image} className="size-10 text-body-sm" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            {selectable || isRemoving ? (
+              <span className="min-w-0 break-words">{member.username}</span>
             ) : (
-              <Link to={`/profile/${member.id}`} className="truncate text-[15px] font-semibold hover:underline">
+              <Link to={`/profile/${member.id}`} className="min-w-0 break-words rounded-sm hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {member.username}
               </Link>
             )}
-            {member.isAdmin && <HugeiconsIcon icon={CrownIcon} aria-label="Admin" className="size-3.5 shrink-0 text-gold" />}
+            {member.isAdmin && (
+              <Badge variant="status">
+                <HugeiconsIcon icon={ShieldCheckIcon} aria-hidden />
+                Admin
+              </Badge>
+            )}
+          </ItemTitle>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <StarRow stars={member.stars} />
+            <PositionBadge position={member.position} />
           </div>
-          <StarRow stars={member.stars} />
-        </div>
+        </ItemContent>
+      </div>
+      <dl className="col-span-2 row-start-2 ml-[50px] flex flex-wrap gap-x-4 text-caption text-muted-foreground md:col-span-1 md:col-start-2 md:row-start-1 md:ml-0 md:grid md:grid-cols-3 md:gap-2">
+        {(
+          [
+            ["Jogos", stats.matchesPlayed],
+            ["Gols", stats.goals],
+            ["Assist.", stats.assists],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="flex flex-row-reverse gap-1 md:min-w-12 md:flex-col-reverse md:items-center md:gap-0">
+            <dt>{label}</dt>
+            <dd className="font-medium tabular-nums text-foreground md:text-stat">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="col-start-2 row-start-1 md:col-start-3">
         {!selectable && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -107,12 +135,12 @@ export function MemberCard({
                 size="icon"
                 aria-label={`Ações de ${member.username}`}
                 disabled={isToggling || isRemoving}
-                className="size-7 shrink-0 text-subtle-foreground hover:bg-secondary hover:text-foreground"
+                className="size-11 shrink-0 text-muted-foreground"
               >
                 <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 rounded-[10px] shadow-menu">
+            <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem onSelect={() => navigate(`/profile/${member.id}`)}>
                 <HugeiconsIcon icon={UserIcon} className="mr-2 size-4 text-muted-foreground" />
                 Ver perfil
@@ -162,25 +190,6 @@ export function MemberCard({
           </DropdownMenu>
         )}
       </div>
-      {/* one line on every card (same height with or without a position), so the stats line up across a row */}
-      <div className="flex h-[22px] items-center gap-2 overflow-hidden">
-        <MembershipBadge isMensalista={member.isMensalista} />
-        <PositionBadge position={member.position} />
-      </div>
-      <dl className="mt-auto grid grid-cols-3 border-t pt-2.5">
-        {(
-          [
-            ["Jogos", stats.matchesPlayed],
-            ["Gols", stats.goals],
-            ["Assist.", stats.assists],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse gap-0.5">
-            <dt className="text-[11px] text-subtle-foreground">{label}</dt>
-            <dd className="text-base font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </article>
+    </Item>
   )
 }

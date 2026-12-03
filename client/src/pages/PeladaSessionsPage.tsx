@@ -11,9 +11,9 @@ export default function PeladaSessionsPage() {
   const otherSessions = useMemo(() => w.dailies.filter((d) => d.id !== nextSession?.id), [w.dailies, nextSession])
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       {w.dailiesLoading ? (
-        <Skeleton className="h-[116px] w-full rounded-tile" />
+        <Skeleton className="h-[116px] w-full rounded-card" />
       ) : (
         <NextSessionCard
           daily={nextSession}

@@ -27,16 +27,16 @@
 | `/home` | `HomePage` | private | calendar date, career KPIs and goals/assists across the last eight sessions, next session ticket with quick confirmation, last finished session recap, bump alerts, pelada covers, install and push prompts |
 | `/peladas` | `PeladasPage` | private | the caller's peladas as a list (the mobile "Peladas" tab) |
 | `/notificacoes` | `NotificationsPage` | private | the notification panel as a page (the mobile "Avisos" tab) |
-| `/pelada/:id` | `PeladaDetailPage` (layout) → `PeladaOverviewPage` | private | the pelada layout ([navigation.md](navigation.md)); its index is the overview |
-| `/pelada/:id/membros` | `PeladaMembersPage` | private | members grid, filters, member actions and bulk selection (admins), invite |
-| `/pelada/:id/sessoes` | `PeladaSessionsPage` | private | next session and history as a list or a gallery |
+| `/pelada/:id` | `PeladaDetailPage` (layout) → `PeladaOverviewPage` | private | the pelada layout ([navigation.md](navigation.md)); its index shows the banner, member and duration KPIs, the next session, recent sessions and area shortcuts |
+| `/pelada/:id/membros` | `PeladaMembersPage` | private | member rows grouped by membership type, filters, member actions and bulk selection (admins), invite |
+| `/pelada/:id/sessoes` | `PeladaSessionsPage` | private | next session and history by month or as a gallery of finished sessions |
 | `/pelada/:id/ranking` | `PeladaRankingPage` | private | ranking, player history, attendance ranking, compare players |
 | `/pelada/:id/premios` | `PeladaAwardsPage` | private | awards |
 | `/pelada/:id/financeiro` (`/:listId`) | `PeladaFinancePage` | private | the finance area, optionally with one collection open ([finance.md](finance.md)) |
 | `/pelada/:id/financeiro/:listId/paguei` | `FinanceQuickReportPage` | private | the WhatsApp quick payment report, outside the pelada layout |
-| `/pelada/:id/convites` | `PeladaInvitationsPage` | private (admin) | share link and individual invitations |
+| `/pelada/:id/convites` | `PeladaInvitationsPage` | private (admin) | share link and individual invitations in Pendentes and Histórico tabs |
 | `/pelada/:id/assinatura` | `PeladaSubscriptionPage` | private (creator) | the subscription state, Pix checkout and payments |
-| `/pelada/:id/chat` | `PeladaChatPage` | private | the chat as a page (below md) |
+| `/pelada/:id/chat` | `PeladaChatPage` | private | conversation page, opened from the mobile header below md; shared desktop links also work |
 | `/pelada/:id/settings` | `PeladaSettingsPage` | private (admin) | the pelada's settings cards, outside the pelada layout |
 | `/daily/:id` | `DailyDetailPage` | private | a session: attendance, teams, live results, finished summary |
 | `/profile/:id` (`?aba=historico\|peladas`) | `ProfilePage` | private | a player's profile: KPIs, form, performance, history, peladas |

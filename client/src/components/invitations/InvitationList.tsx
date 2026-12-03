@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { invitationStatusLabel, invitationStatusTone, type Invitation } from "@/types/invitation"
 import { formatInvitationDate, invitationTimeLabel } from "@/utils/invitations"
 
@@ -46,62 +46,34 @@ function RowMenu({ invitation, onCancel, disabled }: { invitation: Invitation; o
   )
 }
 
-// Invitations of a pelada: a table from md, a list of rows below it
 export function InvitationList({ items, now, onCancel, disabled }: InvitationListProps) {
-  const actions = (invitation: Invitation) =>
-    onCancel && invitation.status === "PENDING" ? <RowMenu invitation={invitation} onCancel={onCancel} disabled={disabled} /> : null
-
   return (
-    <>
-      <ul className="flex flex-col md:hidden">
-        {items.map((invitation) => (
-          <li key={invitation.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
-            <PlayerAvatar userId={invitation.recipient.id} username={invitation.recipient.username} image={invitation.recipient.image} deleted={invitation.recipient.isDeleted} className="size-10 text-caption" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-body font-medium">{invitation.recipient.username}</span>
-                <StatusBadge invitation={invitation} />
-              </div>
-              <span className="truncate text-body-sm text-muted-foreground">
-                por {invitation.sender.username} · {invitationTimeLabel(invitation, now).toLowerCase()}
-              </span>
-            </div>
-            {actions(invitation)}
-          </li>
-        ))}
-      </ul>
-
-      <Table className="hidden md:table">
-        <TableHeader className="bg-card-elevated">
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="h-10 px-6">Jogador</TableHead>
-            <TableHead className="h-10">Convidado por</TableHead>
-            <TableHead className="h-10">Enviado</TableHead>
-            <TableHead className="h-10">Situação</TableHead>
-            <TableHead className="h-10">Status</TableHead>
-            <TableHead className="h-10 w-14 px-6"><span className="sr-only">Ações</span></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((invitation) => (
-            <TableRow key={invitation.id} className="hover:bg-row-hover">
-              <TableCell className="px-6 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <PlayerAvatar userId={invitation.recipient.id} username={invitation.recipient.username} image={invitation.recipient.image} deleted={invitation.recipient.isDeleted} className="size-8 text-caption" />
-                  <span className="truncate text-body font-medium">{invitation.recipient.username}</span>
-                </div>
-              </TableCell>
-              <TableCell className="py-3 text-body text-muted-foreground">{invitation.sender.username}</TableCell>
-              <TableCell className="whitespace-nowrap py-3 text-body tabular-nums text-muted-foreground">
+    <ItemGroup>
+      {items.map((invitation) => {
+        const { recipient, sender } = invitation
+        return (
+          <Item variant="hover" key={invitation.id} className="sm:gap-4">
+            <ItemMedia>
+              <PlayerAvatar userId={recipient.id} username={recipient.username} image={recipient.image} deleted={recipient.isDeleted} className="size-10 text-caption" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle className="break-words">{recipient.username}</ItemTitle>
+              <ItemDescription className="break-words">
+                Por {sender.username} · {invitationTimeLabel(invitation, now).toLowerCase()}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions className="flex-wrap justify-end gap-1.5">
+              <time dateTime={invitation.createdAt} className="mr-2 hidden text-caption tabular-nums text-muted-foreground md:inline">
                 {formatInvitationDate(invitation.createdAt)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap py-3 text-body text-muted-foreground">{invitationTimeLabel(invitation, now)}</TableCell>
-              <TableCell className="py-3"><StatusBadge invitation={invitation} /></TableCell>
-              <TableCell className="px-6 py-3 text-right">{actions(invitation)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </>
+              </time>
+              <StatusBadge invitation={invitation} />
+              {onCancel && invitation.status === "PENDING" && (
+                <RowMenu invitation={invitation} onCancel={onCancel} disabled={disabled} />
+              )}
+            </ItemActions>
+          </Item>
+        )
+      })}
+    </ItemGroup>
   )
 }
