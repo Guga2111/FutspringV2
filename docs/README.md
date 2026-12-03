@@ -28,8 +28,9 @@ old report disagrees with them, inspect the implementation before acting.
   active; the deploy transition and the ongoing budget checks are still pending. The
   operational guide is [ops/backup](../ops/backup/README.md).
 - [Clean Glass redesign](plans/2026-12-02-clean-glass-redesign-design.md): approved
-  visual direction (Geist, glass surfaces, header area tabs) and its 13 migration
-  slices on `feat/clean-glass`; not implemented yet.
+  visual direction (Dark-only + Volt/Amber, Geist, glass surfaces, integrated sidebar,
+  header area tabs and Home/Ranking discovery) and its migration slices on
+  `feat/clean-glass`; not implemented yet.
 
 ## Design rationale and release evidence
 
