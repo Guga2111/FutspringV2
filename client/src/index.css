@@ -288,14 +288,24 @@
 
   .bg-glass {
     background-color: hsl(var(--frame) / var(--frame-alpha));
-    /* autoprefixer: ignore next */
-    backdrop-filter: blur(24px);
   }
 
   .bg-pop {
     background-color: hsl(var(--pop) / var(--pop-alpha));
-    /* autoprefixer: ignore next */
-    backdrop-filter: blur(28px);
+  }
+
+  .bg-glass, .bg-pop {
+    backdrop-filter: blur(16px);
+  }
+
+  @media (min-width: 768px) {
+    .bg-glass {
+      backdrop-filter: blur(24px);
+    }
+
+    .bg-pop {
+      backdrop-filter: blur(28px);
+    }
   }
 
   @supports not (backdrop-filter: blur(1px)) {
@@ -307,7 +317,6 @@
   @media (prefers-reduced-transparency: reduce) {
     .bg-glass, .bg-pop {
       background-color: hsl(var(--frame-solid));
-      /* autoprefixer: ignore next */
       backdrop-filter: none;
     }
   }

@@ -22,7 +22,7 @@ Details, and when *not* to use each skill: [docs/agent-workflow.md](docs/agent-w
 2. **Spec first:** a new feature or behavior change starts with **brainstorming-skill** → spec in `docs/plans/YYYY-MM-DD-<topic>-design.md` (pt-BR). No code before the user approves. Skip for bug fixes, refactors, docs and dependency bumps.
 3. **Research:** external pages (shadcn.io, library docs) with **agent-reach** (`agent-reach read <url>`); components: the **shadcn** registry first, shadcn.io references next ([how](client/docs/design-system.md#component-references-from-shadcnio)).
 4. **Design (UI):** app screens → **impeccable**; public pages (landing, auth, `/instalar`, legal) → **design-taste-frontend**. One primary design skill per screen. Product context: [PRODUCT.md](PRODUCT.md); visual system: [design-system.md](client/docs/design-system.md).
-5. **Validate:** every change that alters a screen is checked with **`/validar-ui`** (playwright-cli at 375 / 1280 px, light / dark) before it is called done ([loop](client/docs/testing.md#validating-ui-in-the-browser)).
+5. **Validate:** every change that alters a screen is checked with **`/validar-ui`** (playwright-cli at 375 / 1280 px, dark-only) before it is called done ([loop](client/docs/testing.md#validating-ui-in-the-browser)).
 6. **Finish:** the commands of each side, docs updated in the same change, security review when it applies.
 
 ## Cross-cutting rules
