@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import { Home01Icon, Notification01Icon, PlusSignIcon, SportShoeIcon } from "@hugeicons/core-free-icons"
+import { Home01Icon, Notification01Icon, PlusSignIcon, FootballPitchIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
@@ -20,7 +20,7 @@ const TAB_LABEL: Record<MobileTab, string> = {
 
 const TAB_ICON: Record<Exclude<MobileTab, "profile">, IconSvgElement> = {
   home: Home01Icon,
-  peladas: SportShoeIcon,
+  peladas: FootballPitchIcon,
   notifications: Notification01Icon,
 }
 
@@ -56,8 +56,12 @@ export function BottomTabBar({ onCreate }: { onCreate: () => void }) {
   function handleTab(event: React.MouseEvent, tab: MobileTab) {
     if (tab !== active) return
     event.preventDefault()
-    if (isTabRoot(pathname, userId)) window.scrollTo({ top: 0, behavior: "smooth" })
-    else navigate(tabRoot(tab, userId))
+    if (isTabRoot(pathname, userId)) {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" })
+    } else {
+      navigate(tabRoot(tab, userId))
+    }
   }
 
   const unread = unreadLabel(unreadCount)
@@ -73,8 +77,8 @@ export function BottomTabBar({ onCreate }: { onCreate: () => void }) {
         aria-label={label}
         onClick={(event) => handleTab(event, name)}
         className={cn(
-          "flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-caption transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          current ? "bg-muted font-semibold text-brand-text" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted",
+          "flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] leading-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          current ? "bg-accent/60 font-medium text-brand-text" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted",
         )}
       >
         <div className="relative flex size-6 items-center justify-center">
@@ -86,13 +90,13 @@ export function BottomTabBar({ onCreate }: { onCreate: () => void }) {
               className={cn("size-6 text-[10px]", current && "ring-2 ring-brand")}
             />
           ) : name !== "profile" ? (
-            <HugeiconsIcon icon={TAB_ICON[name]} className="size-6" strokeWidth={current ? 2.2 : 1.5} />
+            <HugeiconsIcon icon={TAB_ICON[name]} className="size-[22px]" strokeWidth={current ? 2.2 : 1.5} />
           ) : null}
           {name === "notifications" && unread && (
             <Badge
               variant="count"
               aria-hidden
-              className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center px-1 py-0 text-[10px] font-bold leading-none"
+              className="shell-icon-count -right-1.5 -top-1"
             >
               {unread}
             </Badge>
@@ -106,9 +110,9 @@ export function BottomTabBar({ onCreate }: { onCreate: () => void }) {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 rounded-full bg-card p-1 shadow-fab md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mobile-app-dock rounded-full bg-glass px-1.5 md:hidden"
     >
-      <div className="flex h-14 items-stretch">
+      <div className="flex h-16 items-center">
         {tab("home")}
         {tab("peladas")}
         <div className="flex flex-1 items-center justify-center">
@@ -119,9 +123,9 @@ export function BottomTabBar({ onCreate }: { onCreate: () => void }) {
             aria-label="Criar"
             aria-haspopup="dialog"
             onClick={onCreate}
-            className="group size-12 hover:bg-transparent"
+            className="h-[52px] w-full"
           >
-            <span className="flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground transition-colors group-hover:bg-brand-hover group-active:scale-95 [&_svg]:size-6">
+            <span className="flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground transition-colors hover:bg-brand-hover [&_svg]:size-[22px]">
               <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.2} />
             </span>
           </Button>

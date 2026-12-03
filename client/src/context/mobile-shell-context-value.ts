@@ -7,6 +7,7 @@ export interface MobileHeaderConfig {
   title?: string
   // a second line under the title (the chat's "12 membros")
   subtitle?: string
+  pelada?: { image: string | null }
   // where ← goes when there's no history (a session's pelada, read from its detail)
   parent?: string
   // the pelada on screen when the URL doesn't say it (a session): the "+" preselects it

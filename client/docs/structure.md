@@ -52,6 +52,7 @@ Use these instead of rebuilding them:
 
 | Module | For |
 |---|---|
+| `appScroll.ts` | the desktop shell scroller and the scroll offset of the active surface |
 | `config.ts` | `API_BASE`, the only reader of `VITE_API_URL` |
 | `session.ts` | the in-memory access token, the single-flight refresh, the session interceptors |
 | `zod.ts` | `z` with `jitless` (CSP); every schema imports `z` from here |

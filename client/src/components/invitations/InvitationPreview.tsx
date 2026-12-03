@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import type { PeladaPreview } from "@/types/invitation"
 
 // The pelada as an invitation shows it: photo or initials, name, weekday and time.
-// "lg" is the page header of /invitations/:id and /join/:token; "md" the Home card.
+// "lg" is the page header of /invitations/:id and /join/:token.
 export function InvitationPreview({ pelada, size = "md" }: { pelada: PeladaPreview; size?: "md" | "lg" }) {
   const large = size === "lg"
   return (

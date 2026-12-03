@@ -69,7 +69,7 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 | `useProfileSettings`, `useChangePassword`, `useDeletionBlockers`, `useAccountExport`, `useDeleteAccount` | `account-settings/hooks` | the `/settings` cards |
 | `useNotificationPreferences`, `useEmailUnsubscribe` | `notification-settings/hooks` | notification preferences and the unsubscribe page |
 | `useLoginForm`, `useRegisterForm`, `useForgotPasswordForm`, `useResetPasswordForm` | `auth/hooks` | the auth forms |
-| `useInvitation`, `useInvitations`, `useInvitePreview`, `useInvitationResponse`, `useInviteLink` | `invitations/hooks` | invitation screens and the share link |
+| `useInvitation`, `useInvitations`, `useInvitePreview`, `useInvitationResponse`, `useInviteLink` | `invitations/hooks` | invitation screens, share link and shell popover responses |
 | `usePeladaSubscription` | `subscription/hooks` | the creator's Assinatura area (idle for anyone else) |
 | `usePlatformRequest` (+ `usePageOf`, `useDebouncedValue`), `usePlatformPeladaActions` | `platform/hooks` | the platform admin panel |
 | `useFinance` and the other finance hooks | `finance/hooks` | see [finance.md](finance.md) |

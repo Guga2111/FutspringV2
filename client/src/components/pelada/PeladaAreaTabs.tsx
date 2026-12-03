@@ -6,62 +6,78 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { tabsListVariants, tabsTriggerVariants } from "@/components/ui/tabs-variants"
+import { tabsTriggerVariants } from "@/components/ui/tabs-variants"
 import { cn } from "@/lib/utils"
 import { areaPath, PELADA_AREAS, PRIMARY_PELADA_AREAS, visibleAreas, type PeladaArea, type PeladaRole } from "@/utils/peladaAreas"
 
-interface PeladaAreaTabsProps {
+export interface PeladaAreaTabsProps {
   peladaId: number | string
-  current: PeladaArea
+  current: PeladaArea | null
   role: PeladaRole
-  className?: string
 }
 
-export function PeladaAreaTabs({ peladaId, current, role, className }: PeladaAreaTabsProps) {
-  const more = visibleAreas(role).filter((area) => !PRIMARY_PELADA_AREAS.includes(area))
-  const moreActive = more.includes(current)
+export function PeladaAreaTabs(props: PeladaAreaTabsProps) {
+  return <PeladaAreaLinks {...props} />
+}
+
+export function PeladaAreaLinks({ peladaId, current, role, desktop = false }: PeladaAreaTabsProps & { desktop?: boolean }) {
+  const visible = visibleAreas(role)
+  const primary = [...PRIMARY_PELADA_AREAS, ...(desktop ? ["awards" as const] : [])].filter((area) => visible.includes(area))
+  const more = visible.filter((area) => !primary.includes(area))
+  const moreActive = current !== null && more.includes(current)
+  const tabClass = cn(
+    tabsTriggerVariants({ variant: "text" }),
+    desktop ? "header-area-tab" : "min-h-11 px-1.5 text-[13.5px]",
+  )
 
   return (
-    <nav aria-label="Áreas da pelada" className={className}>
-      <div className={cn(tabsListVariants({ variant: "underline" }), "flex w-full gap-0")}>
-        {PRIMARY_PELADA_AREAS.map((area) => (
-          <Link
-            key={area}
-            to={areaPath(peladaId, area)}
-            aria-label={PELADA_AREAS[area].label}
-            aria-current={area === current ? "page" : undefined}
-            data-state={area === current ? "active" : undefined}
-            className={cn(tabsTriggerVariants({ variant: "underline" }), "min-w-0 flex-1 px-1 text-[13px]")}
+    <nav aria-label="Áreas da pelada" className={desktop ? "flex items-center xl:gap-1" : "-mx-0.5 flex items-center justify-between gap-0.5 md:hidden"}>
+      {primary.map((area) => (
+        <Link
+          key={area}
+          to={areaPath(peladaId, area)}
+          aria-label={PELADA_AREAS[area].label}
+          aria-current={area === current ? "page" : undefined}
+          className={tabClass}
+        >
+          {area === "overview" ? (
+            <>
+              {desktop && <span className="hidden lg:inline">Visão geral</span>}
+              <span className={desktop ? "lg:hidden" : undefined}>Geral</span>
+            </>
+          ) : PELADA_AREAS[area].label}
+        </Link>
+      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            aria-label={moreActive ? `Mais áreas, atual: ${PELADA_AREAS[current].label}` : "Mais áreas"}
+            className={cn(tabClass, "group/area w-auto", moreActive && "area-more-current font-medium text-foreground")}
           >
-            {area === "overview" ? "Geral" : PELADA_AREAS[area].label}
-          </Link>
-        ))}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              aria-label={moreActive ? `Mais áreas, atual: ${PELADA_AREAS[current].label}` : "Mais áreas"}
-              className={cn(tabsTriggerVariants({ variant: "underline" }), "min-w-0 flex-1 gap-1 rounded-none px-1 text-[13px]", moreActive && "border-brand text-foreground")}
-            >
-              Mais <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64" aria-label="Outras áreas da pelada">
-            {(["Pelada", "Gestão"] as const).map((group) => (
+            <span className="area-more-label">Mais</span>
+            <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={8} className="w-64" aria-label="Outras áreas da pelada">
+          {(["Pelada", "Gestão"] as const).map((group) => {
+            const areas = more.filter((area) => PELADA_AREAS[area].group === group)
+            if (!areas.length) return null
+            return (
               <DropdownMenuGroup key={group}>
-                <DropdownMenuLabel className="text-xs text-muted-foreground">{group}</DropdownMenuLabel>
-                {more.filter((area) => PELADA_AREAS[area].group === group).map((area) => (
-                  <DropdownMenuItem key={area} asChild className="min-h-11">
+                <DropdownMenuLabel className="text-label font-medium text-muted-foreground">{group}</DropdownMenuLabel>
+                {areas.map((area) => (
+                  <DropdownMenuItem key={area} asChild className="min-h-11 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <Link to={areaPath(peladaId, area)} aria-current={area === current ? "page" : undefined}>
                       {PELADA_AREAS[area].label}
                     </Link>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuGroup>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+            )
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </nav>
   )
 }

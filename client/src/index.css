@@ -360,3 +360,320 @@
     background-color: color-mix(in srgb, hsl(var(--card-elevated)) 55%, hsl(var(--card)));
   }
 }
+
+/* Private shell. Only the small glass layers sample the content behind them. */
+.app-shell {
+  --app-header-h: 68px;
+  --app-frame-margin: 12px;
+}
+
+.app-header-glass,
+.desktop-app-header-edge {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms var(--ease-glass);
+}
+
+.app-header-glass {
+  z-index: -1;
+}
+
+[data-scrolled] > :is(.app-header-glass, .desktop-app-header-edge) {
+  opacity: 1;
+}
+
+.mobile-app-header > .app-header-glass {
+  inset: 0;
+  box-shadow: inset 0 -1px 0 var(--frame-line), var(--shadow-fab);
+}
+
+.mobile-app-dock {
+  box-shadow: inset 0 0 0 1px var(--frame-line), var(--shadow-fab);
+}
+
+.shell-icon-button {
+  flex-shrink: 0;
+  color: hsl(var(--foreground));
+}
+
+.shell-icon-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  height: 16px;
+  min-width: 16px;
+  justify-content: center;
+  padding: 0 3px;
+  font-size: 10px;
+}
+
+.mobile-app-dock .shell-icon-count {
+  top: -2px;
+  right: -7px;
+}
+
+.area-more-current .area-more-label,
+.area-more-label:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+@media (min-width: 768px) {
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    gap: 10px;
+    overflow: hidden;
+    padding: var(--app-frame-margin) var(--app-frame-margin) var(--app-frame-margin) 10px;
+  }
+
+  .app-shell:has(.app-sidebar[data-state="collapsed"]) {
+    gap: 8px;
+    padding-left: 8px;
+  }
+
+  .app-frame {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-frame);
+    clip-path: inset(0 round var(--r-frame));
+  }
+
+  .app-frame::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    @apply bg-frame;
+    box-shadow: inset 0 0 0 1px var(--frame-line), var(--shadow-frame);
+    content: "";
+  }
+
+  .app-scroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+    scroll-padding-top: var(--app-header-h);
+  }
+
+  .desktop-app-header {
+    isolation: isolate;
+  }
+
+  /* The scroll padding keeps content clear of the header. Its own controls are already visible. */
+  .desktop-app-header :is(a, button) {
+    scroll-margin-top: calc(-1 * var(--app-header-h));
+  }
+
+  .desktop-app-header > .app-header-glass {
+    inset: 8px 10px;
+    border-radius: 20px;
+    box-shadow: inset 0 1px 0 var(--frame-line), inset 0 0 0 1px var(--frame-line), var(--shadow-fab);
+    transform: translateY(-6px) scale(0.985);
+    transition: opacity 280ms var(--ease-glass), transform 280ms var(--ease-glass);
+  }
+
+  .desktop-app-header[data-scrolled] > .app-header-glass {
+    transform: none;
+  }
+
+  .desktop-app-header-edge {
+    inset: 0 0 auto;
+    height: 14px;
+    z-index: -2;
+    background-image: linear-gradient(hsl(var(--frame-solid)), transparent);
+  }
+
+  .app-sidebar {
+    width: 248px;
+    flex-shrink: 0;
+    padding: 0 6px 12px;
+    transition: width 220ms var(--ease-glass), padding 220ms var(--ease-glass);
+  }
+
+  .app-sidebar-top {
+    height: var(--app-header-h);
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 0 8px;
+  }
+
+  .app-sidebar-content {
+    scrollbar-color: hsl(var(--border)) transparent;
+    scrollbar-width: thin;
+  }
+
+  .app-sidebar-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 4px 6px 10px;
+  }
+
+  .app-sidebar .app-sidebar-link {
+    position: relative;
+    min-height: 42px;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 14px;
+    color: hsl(var(--muted-foreground));
+    transition: background-color 150ms, color 150ms, box-shadow 150ms;
+  }
+
+  .app-sidebar .app-sidebar-pelada {
+    min-height: 52px;
+    padding-block: 8px;
+  }
+
+  .app-sidebar .app-sidebar-link:hover {
+    background-color: hsl(var(--accent) / .6);
+    color: hsl(var(--foreground));
+  }
+
+  .app-sidebar .app-sidebar-link:focus-visible {
+    --tw-ring-color: hsl(var(--ring));
+    --tw-ring-inset: inset;
+  }
+
+  .app-sidebar .app-sidebar-link[aria-current="page"] {
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
+    box-shadow: var(--tw-ring-offset-shadow, 0 0 transparent), var(--tw-ring-shadow, 0 0 transparent), inset 0 0 0 1px hsl(var(--border));
+  }
+
+  .app-sidebar-slot {
+    display: grid;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+  }
+
+  .app-sidebar-toggle-logo,
+  .app-sidebar-session-dot {
+    display: none;
+  }
+
+  .app-sidebar[data-state="collapsed"] {
+    width: 48px;
+    padding-inline: 2px;
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-content {
+    scrollbar-width: none;
+  }
+
+  .app-sidebar[data-state="collapsed"] :is(.app-sidebar-top, .app-sidebar-link, .app-sidebar-section) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-label {
+    display: none;
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-section {
+    padding-block: 10px 2px;
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-add {
+    width: 36px;
+    height: 36px;
+  }
+
+  .app-sidebar[data-state="collapsed"] :is(.app-sidebar-link, .app-sidebar-toggle, .app-sidebar-skeleton) {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    border-radius: 10px;
+    margin-inline: auto;
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-link {
+    background-color: transparent;
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-link[aria-current="page"] {
+    box-shadow: var(--tw-ring-offset-shadow, 0 0 transparent), var(--tw-ring-shadow, 0 0 transparent);
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-link[aria-current="page"]::after {
+    position: absolute;
+    inset: auto 0 0;
+    width: 16px;
+    height: 2px;
+    margin-inline: auto;
+    border-radius: 999px;
+    background-color: hsl(var(--foreground));
+    content: "";
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-slot {
+    width: 28px;
+    height: 28px;
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-session-dot {
+    display: block;
+  }
+
+  .app-sidebar[data-state="collapsed"] :is(.app-sidebar-toggle-logo, .app-sidebar-toggle-icon) {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transition: opacity 160ms ease, transform 160ms var(--ease-glass);
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-toggle-icon {
+    opacity: 0;
+    transform: scale(.85);
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-toggle:is(:hover, :focus-visible) .app-sidebar-toggle-logo {
+    opacity: 0;
+    transform: scale(.85);
+  }
+
+  .app-sidebar[data-state="collapsed"] .app-sidebar-toggle:is(:hover, :focus-visible) .app-sidebar-toggle-icon {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-shell {
+    --app-frame-margin: 16px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .header-area-tab {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .desktop-app-header .shell-icon-button {
+    width: 34px;
+  }
+
+  .header-area-tab {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-app-header > .app-header-glass,
+  .app-sidebar :is(.app-sidebar-toggle-logo, .app-sidebar-toggle-icon) {
+    transform: none !important;
+  }
+}

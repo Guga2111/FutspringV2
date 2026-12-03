@@ -7,7 +7,7 @@ import { useMyPeladasContext } from "@/hooks/useMyPeladasContext"
 import { getErrorMessage } from "@/lib/errors"
 
 // Accept / decline an individual invitation. Accepting reloads the sidebar's peladas and opens the pelada;
-// both answers refresh the pending invitations (sidebar badge, Home); a failure returns the API message so the caller shows it where it fits (toast or inline alert).
+// both answers refresh the pending invitations in the shell; a failure returns the API message so the caller shows it where it fits (toast or inline alert).
 export function useInvitationResponse() {
   const navigate = useNavigate()
   const { reload: reloadPeladas } = useMyPeladasContext()

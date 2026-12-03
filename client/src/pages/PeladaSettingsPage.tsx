@@ -14,6 +14,7 @@ import { SettingsGroup } from "@/components/SettingsCard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useMobileHeader } from "@/hooks/useMobileShell"
 import { useAuth } from "@/hooks/useAuth"
 import { useScrollToHash } from "@/hooks/useScrollToHash"
 import { areaPath, peladaRole } from "@/utils/peladaAreas"
@@ -32,6 +33,8 @@ export default function PeladaSettingsPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const { pelada, nextDaily, loading, accessDenied, error, merge, retry } = usePeladaSettings(id)
+
+  useMobileHeader({ title: pelada?.name, pelada: pelada ? { image: pelada.image } : undefined })
 
   const isAdmin = pelada?.members.find((m) => m.id === user?.id)?.isAdmin ?? false
   const isCreator = pelada != null && user != null && pelada.creatorId === user.id
@@ -83,7 +86,7 @@ export default function PeladaSettingsPage() {
           </SettingsGroup>
         </div>
         <aside className="hidden lg:block">
-          <div className="sticky top-6">
+          <div className="sticky top-[calc(var(--app-header-h)+1.5rem)]">
             <SettingsNav sections={SECTIONS} />
           </div>
         </aside>
@@ -98,7 +101,8 @@ export default function PeladaSettingsPage() {
           <PeladaPageHeader
             peladaId={id}
             peladaName={pelada?.name ?? null}
-            area="settings"
+            peladaImage={pelada?.image ?? null}
+            current="settings"
             role={peladaRole(isAdmin, isCreator)}
             title="Configurações"
             description="Gerencie as informações, o horário e as vagas da pelada. Preferências são salvas automaticamente; os demais blocos têm botão próprio."

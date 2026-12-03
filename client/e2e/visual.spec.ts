@@ -70,14 +70,16 @@ async function settle(page: Page) {
   await page.mouse.move(0, 0)
   await page.waitForLoadState("networkidle")
   await expect(page.locator(".animate-pulse")).toHaveCount(0)
-  const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }))
   await page.evaluate(async () => {
-    for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
-      window.scrollTo(0, y)
+    const scroller = (matchMedia("(min-width: 768px)").matches && document.querySelector<HTMLElement>("[data-app-scroll]")) || document.scrollingElement
+    if (!scroller) return
+    const scroll = scroller.scrollTop
+    for (let y = 0; y < scroller.scrollHeight; y += scroller.clientHeight) {
+      scroller.scrollTop = y
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }
+    scroller.scrollTop = scroll
   })
-  await page.evaluate(({ x, y }) => window.scrollTo(x, y), scroll)
   await page.waitForLoadState("networkidle")
   await page.evaluate(async () => {
     const images = Array.from(document.images)
@@ -174,19 +176,96 @@ for (const role of ["admin", "player"] as const) {
   })
 }
 
-// Collapsed sidebar: every row is one 40 px square at the same x (icons and avatars on one axis)
+// Collapsed sidebar: icons, the logo toggle, the add action and avatars share the 48 px rail’s axis.
 test("sidebar collapsed", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("desktop"), "the sidebar lives from md")
   await page.addInitScript(() => localStorage.setItem("sidebar_open", "false"))
   await open(page, PELADA)
   const sidebar = page.locator('[data-sidebar="sidebar"]')
-  const left = (await sidebar.boundingBox())?.x ?? 0
+  const rail = await sidebar.boundingBox()
+  expect(rail?.width).toBe(48)
   const tiles = sidebar.locator('[data-sidebar="header"] button, [data-sidebar="menu-button"], [aria-label="Nova pelada"]')
-  expect(await tiles.count()).toBeGreaterThanOrEqual(6)
+  await expect(tiles).toHaveCount(myPeladas.length + 3)
   for (const box of await tiles.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
-    expect({ x: box.x - left, width: box.width, height: box.height }).toEqual({ x: 12, width: 40, height: 40 })
+    expect(box.x + box.width / 2).toBe((rail?.x ?? 0) + 24)
+    expect(box.width).toBe(box.height)
   }
   await expect(sidebar).toHaveScreenshot("sidebar-collapsed.png")
+})
+
+test("shell: invitations open, close with Escape and use the existing decline action", async ({ page }) => {
+  let declined = false
+  const unmatched = await open(page, "/home", true, "h1, h2", async (p) => {
+    await p.route(/\/api\/v1\/invitations\/900\/decline$/, async (route) => {
+      expect(route.request().method()).toBe("POST")
+      declined = true
+      await route.fulfill({ status: 204 })
+    })
+    await p.route(/\/api\/v1\/invitations(?:\?|$)/, async (route) => {
+      if (declined) await route.fulfill({ json: [] })
+      else await route.fallback()
+    })
+  })
+  const trigger = page.getByRole("button", { name: "Convites, 1 pendente" })
+  const dialog = page.getByRole("dialog", { name: "Convites" })
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole("link", { name: "Ver detalhes do convite para Racha da Firma" })).toHaveAttribute("href", "/invitations/900")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await dialog.getByRole("button", { name: "Recusar", exact: true }).click()
+  await expect(dialog.getByText("Nenhum convite pendente")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Convites", exact: true })).toBeVisible()
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+test("shell: accepting an invitation opens the pelada returned by the API", async ({ page }) => {
+  const unmatched = await open(page, "/home", true, "h1, h2", (p) =>
+    p.route(/\/api\/v1\/invitations\/900\/accept$/, async (route) => {
+      expect(route.request().method()).toBe("POST")
+      await route.fulfill({ json: { peladaId: PELADA_ID } })
+    }),
+  )
+  await page.getByRole("button", { name: "Convites, 1 pendente" }).click()
+  const dialog = page.getByRole("dialog", { name: "Convites" })
+  await dialog.getByRole("button", { name: "Aceitar", exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`${PELADA}$`))
+  await expect(dialog).toBeHidden()
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+test("shell: desktop keeps the frame while settings hashes and route changes scroll their intended surface", async ({ page }) => {
+  await open(page, "/settings#notificacoes", true, "#notificacoes")
+  const card = page.locator("#notificacoes")
+  const scroll = page.locator("[data-app-scroll]")
+  const desktop = page.viewportSize()?.width === 1280
+  await expect.poll(async () => desktop ? scroll.evaluate((el) => el.scrollTop) : page.evaluate(() => scrollY)).toBeGreaterThan(8)
+  if (desktop) {
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    const header = page.locator(".desktop-app-header")
+    await expect(header).toHaveAttribute("data-scrolled", "")
+    expect((await card.boundingBox())?.y).toBeGreaterThanOrEqual(68)
+    const scrollTop = await scroll.evaluate((el) => el.scrollTop)
+    await header.getByRole("button", { name: /^Convites/ }).focus()
+    expect(await scroll.evaluate((el) => el.scrollTop)).toBe(scrollTop)
+  }
+  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Início" }).click()
+  await expect(page).toHaveURL(/\/home$/)
+  await expect.poll(async () => desktop ? scroll.evaluate((el) => el.scrollTop) : page.evaluate(() => scrollY)).toBe(0)
+})
+
+test("shell: area links fit at the desktop breakpoint", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("desktop"), "this check exercises the md layout")
+  await page.setViewportSize({ width: 768, height: 800 })
+  await open(page, `${PELADA}/ranking`)
+  const header = page.locator(".desktop-app-header")
+  const areas = header.getByRole("navigation", { name: "Áreas da pelada" })
+  await expect(areas.getByRole("link", { name: "Ranking" })).toHaveAttribute("aria-current", "page")
+  expect(await header.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await expectNoHorizontalScroll(page)
 })
 
 test("dialog compare players", async ({ page }) => {
@@ -451,8 +530,12 @@ test("finance manager: collection with its Pix", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("button", { name: /Mensalidade de novembro/ }).click()
   await page.getByRole("button", { name: "Informações da cobrança e Pix" }).click()
-  // the click scrolls the trigger into view, and a full-page shot draws the fixed sidebar at that scroll offset
-  await page.evaluate(() => window.scrollTo(0, 0))
+  // The click scrolls the trigger into view. Restore the top of the shell for the page shot.
+  await page.evaluate(() => {
+    const scroller = matchMedia("(min-width: 768px)").matches && document.querySelector("[data-app-scroll]")
+    if (scroller) scroller.scrollTo(0, 0)
+    else window.scrollTo(0, 0)
+  })
   await settle(page)
   await expect(page).toHaveScreenshot("finance-detail-manager.png", { fullPage: true })
   expect(unmatched, "requests without a fixture").toEqual([])

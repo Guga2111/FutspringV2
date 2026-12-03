@@ -1,3 +1,5 @@
+import { HeaderSlot } from "@/components/layout/header/HeaderSlot"
+import { PeladaBreadcrumb } from "@/components/pelada/PeladaBreadcrumb"
 import { PageContainer } from "@/components/layout/PageContainer"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -87,6 +89,9 @@ export default function ProfilePage() {
           <MobileHeaderLink to="/settings" label="Configurações" icon={Settings01Icon} />
         </MobileHeaderActions>
       )}
+      <HeaderSlot slot="context">
+        <PeladaBreadcrumb items={[{ label: "Início", to: "/home" }, { label: profile.username, truncate: true }]} />
+      </HeaderSlot>
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}

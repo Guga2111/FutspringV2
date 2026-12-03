@@ -12,10 +12,10 @@ export function MobileHeaderActions({ children }: { children: ReactNode }) {
   return slot ? createPortal(children, slot) : null
 }
 
-// An icon link of the mobile header (48 px target with the header's padding)
+// An icon link of the mobile header (40 px target).
 export function MobileHeaderLink({ to, label, icon }: { to: string; label: string; icon: IconSvgElement }) {
   return (
-    <Button asChild variant="ghost" size="icon" className="size-10 rounded-[10px] hover:bg-accent [&_svg]:size-[22px]">
+    <Button asChild variant="ghost" size="icon" className="shell-icon-button [&_svg]:size-5">
       <Link to={to} aria-label={label}>
         <HugeiconsIcon icon={icon} />
       </Link>

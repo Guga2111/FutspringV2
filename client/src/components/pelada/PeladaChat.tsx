@@ -12,7 +12,7 @@ interface PeladaChatProps {
   currentUserId: number | null
 }
 
-const fabClass = "fixed bottom-4 right-4 z-40 size-[54px] rounded-full shadow-fab [&_svg]:size-[22px]"
+const fabClass = "fixed bottom-[calc(var(--app-frame-margin)+1rem)] right-[calc(var(--app-frame-margin)+1rem)] z-40 size-[54px] rounded-full shadow-fab [&_svg]:size-[22px]"
 
 // Floating chat button with its panel, from md. Below md the chat is a page (/pelada/:id/chat), opened from the
 // icon in the mobile header, as in WhatsApp
@@ -34,7 +34,7 @@ export function PeladaChat({ peladaId, peladaName, memberCount, currentUserId }:
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="brand" size="icon" aria-label={open ? "Fechar chat" : "Abrir chat"} className={fabClass}>
+        <Button variant="ghost" size="icon" aria-label={open ? "Fechar chat" : "Abrir chat"} className={`${fabClass} bg-frame ring-1 ring-border hover:bg-card-elevated`}>
           <HugeiconsIcon icon={BubbleChatIcon} />
         </Button>
       </PopoverTrigger>

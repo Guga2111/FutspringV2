@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useState, type RefObject } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
+import { BrandMark } from "@/components/layout/header/BrandMark"
+import { InvitationsPopover } from "@/components/layout/header/InvitationsPopover"
+import { useScrollGlass } from "@/components/layout/header/useScrollGlass"
+import { PeladaAvatar } from "@/components/PeladaAvatar"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/useAuth"
 import { useMobileShell } from "@/hooks/useMobileShell"
@@ -65,7 +69,7 @@ export function MobileHeader({ contentRef, onActionsSlot }: MobileHeaderProps) {
   const shell = useMobileShell()
   const { pathname } = useLocation()
   const { user } = useAuth()
-  const headerRef = useRef<HTMLElement>(null)
+  const headerRef = useScrollGlass()
   const heading = usePageHeading(contentRef, headerRef)
   const root = isTabRoot(pathname, user?.id ?? null)
   const home = pathname === "/home"
@@ -78,14 +82,18 @@ export function MobileHeader({ contentRef, onActionsSlot }: MobileHeaderProps) {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-30 shrink-0 border-b bg-card pt-[env(safe-area-inset-top)] md:hidden"
+      className="mobile-app-header sticky top-0 z-30 shrink-0 pt-[env(safe-area-inset-top)] md:hidden"
     >
-      <div className="flex h-14 items-center gap-1 pl-2 pr-2">
+      <div aria-hidden className="app-header-glass bg-glass" />
+      <div className="flex h-14 items-center gap-2 pl-2 pr-3">
         {home ? (
-          <Link to="/home" className="flex flex-1 items-center gap-2.5 pl-2">
-            <img src="/logo-64.webp" alt="" width={28} height={28} className="size-7 rounded-full object-cover" />
-            <span className="text-title font-bold text-brand-text">FutSpring</span>
-          </Link>
+          <>
+            <Link to="/home" className="ml-2 flex min-w-0 flex-1 items-center gap-[9px] rounded-lg text-[18px] font-semibold tracking-[-0.025em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <BrandMark />
+              Futspring
+            </Link>
+            <InvitationsPopover mobile />
+          </>
         ) : (
           <>
             {!root && (
@@ -94,7 +102,7 @@ export function MobileHeader({ contentRef, onActionsSlot }: MobileHeaderProps) {
                 size="icon"
                 aria-label="Voltar"
                 onClick={() => shell?.goBack()}
-                className="size-10 shrink-0 rounded-[10px] hover:bg-accent [&_svg]:size-[22px]"
+                className="shell-icon-button [&_svg]:size-5"
               >
                 <HugeiconsIcon icon={ArrowLeft01Icon} />
               </Button>
@@ -107,8 +115,15 @@ export function MobileHeader({ contentRef, onActionsSlot }: MobileHeaderProps) {
               )}
               aria-hidden={!showTitle}
             >
-              <span className="truncate text-title font-semibold leading-tight">{title}</span>
-              {config.subtitle && <span className="truncate text-caption text-muted-foreground">{config.subtitle}</span>}
+              <div className="flex min-w-0 items-center gap-2">
+                {config.pelada && !config.subtitle && (
+                  <PeladaAvatar name={title} image={config.pelada.image} className="size-6 rounded-lg text-[10px]" />
+                )}
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate text-[17px] font-semibold leading-[22px]">{title}</span>
+                  {config.subtitle && <span className="truncate text-caption text-muted-foreground">{config.subtitle}</span>}
+                </div>
+              </div>
             </div>
           </>
         )}

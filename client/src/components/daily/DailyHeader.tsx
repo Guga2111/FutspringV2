@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react"
 import { CancelCircleIcon, CheckmarkCircle02Icon, Clock01Icon, Delete02Icon, File01Icon, Flag01Icon, FootballIcon, MoreHorizontalIcon, PencilEdit02Icon, PlayIcon, Upload01Icon, UserGroupIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
+import { HeaderSlot } from "@/components/layout/header/HeaderSlot"
 import { PeladaBreadcrumb } from "@/components/pelada/PeladaBreadcrumb"
 import { areaPath } from "@/utils/peladaAreas"
 import { formatWeekdayDayMonth } from "@/utils/dates"
@@ -54,14 +55,16 @@ export function DailyHeader({ daily, ...actions }: DailyHeaderProps) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-2">
-        <PeladaBreadcrumb
-          items={[
-            { label: "Início", to: "/home" },
-            { label: daily.peladaName, to: areaPath(daily.peladaId, "overview"), truncate: true },
-            { label: "Sessões", to: areaPath(daily.peladaId, "sessions") },
-            { label: formatWeekdayDayMonth(daily.dailyDate) },
-          ]}
-        />
+        <HeaderSlot slot="context">
+          <PeladaBreadcrumb
+            items={[
+              { label: "Início", to: "/home" },
+              { label: daily.peladaName, to: areaPath(daily.peladaId, "overview"), truncate: true },
+              { label: "Sessões", to: areaPath(daily.peladaId, "sessions") },
+              { label: formatWeekdayDayMonth(daily.dailyDate) },
+            ]}
+          />
+        </HeaderSlot>
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="font-display text-heading font-bold md:text-heading-lg">{formatLongDate(daily.dailyDate)}</h1>
           <DailyStatusBadge status={status} size="lg" />
