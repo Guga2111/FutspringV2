@@ -18,7 +18,6 @@ export const itemMediaVariants = cva("flex shrink-0 items-center justify-center"
     variant: {
       default: "",
       icon: "size-8 rounded-lg bg-card-elevated [&_svg]:size-4",
-      image: "size-10 overflow-hidden rounded-full [&_img]:size-full [&_img]:object-cover",
     },
   },
   defaultVariants: { variant: "default" },

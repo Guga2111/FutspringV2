@@ -14,8 +14,8 @@ function SessionSkeleton() {
       </div>
       <div className="app-frame flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-8">
         <Skeleton className="h-9 w-48" />
-        <Skeleton className="h-32 w-full rounded-tile" />
-        <Skeleton className="h-32 w-full rounded-tile" />
+        <Skeleton className="h-32 w-full rounded-inset" />
+        <Skeleton className="h-32 w-full rounded-inset" />
       </div>
     </div>
   )

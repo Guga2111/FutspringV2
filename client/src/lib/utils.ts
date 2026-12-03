@@ -4,17 +4,16 @@ import { extendTailwindMerge } from "tailwind-merge"
 // The named font sizes of tailwind.config.js (keep both lists equal). Without them tailwind-merge
 // reads `text-score` as a color and drops it when a color class such as `text-white` follows.
 const FONT_SIZES = [
-  "overline", "label", "caption", "body-sm", "body", "body-lg", "title",
+  "label", "caption", "body-sm", "body", "body-lg", "title",
   "heading", "heading-lg", "stat", "page", "page-lg", "display", "display-lg", "score", "score-lg", "hero",
-  "chapter", "poster", "wordmark",
 ]
 
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: FONT_SIZES,
-      radius: ["frame", "card", "inset", "control", "tile", "hero"],
-      shadow: ["card", "frame", "menu", "panel", "dialog", "fab"],
+      radius: ["frame", "card", "inset", "control"],
+      shadow: ["card", "frame", "menu", "selection", "dialog", "fab"],
     },
   },
 })

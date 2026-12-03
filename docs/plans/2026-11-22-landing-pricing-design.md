@@ -1,5 +1,7 @@
 # Seção de preços da landing page — design
 
+> Os nomes tipográficos abaixo registram o design original. A [migração Clean Glass](2026-12-02-clean-glass-redesign-design.md) retirou os tamanhos antigos na fatia 13. Veja a [escala tipográfica atual](../../client/docs/design-system.md#styling--design-system).
+
 Data: 2026-11-22 · Origem: Oriens #38 "Adicionar seção de preços à landing page" (docs/BACKLOG.md, Launch and business) · Status: aprovado
 
 ## Contexto

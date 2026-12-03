@@ -84,7 +84,12 @@ async function settle(page: Page) {
   await page.waitForLoadState("networkidle")
   await page.evaluate(async () => {
     const images = Array.from(document.images)
-    for (const image of images) image.loading = "eager"
+    for (const image of images) {
+      image.loading = "eager"
+      // Full-page capture can rasterize offscreen images after decode() resolves.
+      // Ask Chromium to paint them with the rest of the frame.
+      if (image.decoding === "async") image.decoding = "sync"
+    }
     await Promise.all(images.map((image) => image.decode().catch(() => undefined)))
     await document.fonts.ready
   })

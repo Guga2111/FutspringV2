@@ -118,8 +118,8 @@ export function CreatePeladaSheet({ onClose, onCreated }: CreatePeladaSheetProps
               />
             </FieldGroup>
 
-            <Collapsible open={formatOpen} onOpenChange={setFormatOpen} className="rounded-tile bg-muted">
-              <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-3 rounded-tile p-4 text-left transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Collapsible open={formatOpen} onOpenChange={setFormatOpen} className="rounded-inset bg-muted">
+              <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-3 rounded-inset p-4 text-left transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">Formato dos jogos</span>
                   <span className="mt-1 block text-sm text-muted-foreground">{formatSummary}</span>
@@ -208,8 +208,8 @@ export function CreatePeladaSheet({ onClose, onCreated }: CreatePeladaSheetProps
               </CollapsibleContent>
             </Collapsible>
 
-            <Collapsible open={optionsOpen} onOpenChange={setOptionsOpen} className="rounded-tile bg-muted">
-              <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-3 rounded-tile p-4 text-left transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Collapsible open={optionsOpen} onOpenChange={setOptionsOpen} className="rounded-inset bg-muted">
+              <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-3 rounded-inset p-4 text-left transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">Outras opções</span>
                   <span className="mt-1 block text-sm text-muted-foreground">{address ? "Local definido" : "Local e foto opcionais"} · {autoCreate ? "Sessões automáticas" : "Sessões manuais"}</span>

@@ -28,7 +28,7 @@ export function SelectionBar({ count, outsideFilter, summary, note, pending, onE
       role="toolbar"
       aria-label="Ações em massa"
       aria-busy={pending}
-      className={cn("sticky bottom-[calc(1rem+var(--mobile-tabbar-h))] z-10 flex items-center gap-2 rounded-hero border bg-card p-2 pl-4 shadow-panel", className)}
+      className={cn("sticky bottom-[calc(1rem+var(--mobile-tabbar-h))] z-10 flex items-center gap-2 rounded-[24px] border bg-card p-2 pl-4 shadow-selection", className)}
     >
       <span className="flex min-w-0 flex-col text-sm">
         <span className="font-semibold">
