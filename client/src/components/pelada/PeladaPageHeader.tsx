@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { HeaderAreaTabs } from "@/components/layout/header/HeaderAreaTabs"
 import { PeladaAreaTabs, type PeladaAreaTabsProps } from "@/components/pelada/PeladaAreaTabs"
@@ -10,9 +10,12 @@ interface PeladaPageHeaderProps extends PeladaAreaTabsProps {
   title?: ReactNode
   description?: ReactNode
   actions?: ReactNode
+  // where an area page that writes its own header (title, subtitle, actions that read its state) portals it,
+  // in the place of the title, so its spacing matches the other areas
+  headerSlot?: Ref<HTMLDivElement>
 }
 
-export function PeladaPageHeader({ peladaName, peladaImage, title, description, actions, ...areas }: PeladaPageHeaderProps) {
+export function PeladaPageHeader({ peladaName, peladaImage, title, description, actions, headerSlot, ...areas }: PeladaPageHeaderProps) {
   const showAreas = peladaName !== null && areas.current !== null && canSeeArea(areas.current, areas.role)
 
   return (
@@ -24,6 +27,7 @@ export function PeladaPageHeader({ peladaName, peladaImage, title, description, 
         </>
       )}
       {(title || description || actions) && <PageHeader title={title} description={description} actions={actions} />}
+      {headerSlot && <div ref={headerSlot} className="empty:hidden" />}
     </div>
   )
 }

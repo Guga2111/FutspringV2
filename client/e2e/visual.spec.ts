@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
 import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
@@ -365,20 +365,87 @@ test("shell: area links fit at the desktop breakpoint", async ({ page }, testInf
   await expectNoHorizontalScroll(page)
 })
 
+// The ranking's three actions: direct pills below md, the "Ações" menu from md. Returns the control that opened
+// the dialog, where the focus goes back when it closes
+async function openRankingAction(page: Page, pill: "Comparar" | "Histórico" | "Presença", item: string): Promise<Locator> {
+  if (test.info().project.name.startsWith("desktop")) {
+    const trigger = page.getByRole("button", { name: "Ações", exact: true })
+    await trigger.click()
+    await page.getByRole("menuitem", { name: item }).click()
+    return trigger
+  }
+  const trigger = page.getByRole("button", { name: pill, exact: true })
+  await trigger.click()
+  return trigger
+}
+
+async function pickOption(page: Page, combobox: Locator, name: string) {
+  await combobox.click()
+  await page.getByRole("option", { name, exact: true }).click()
+}
+
+test("ranking: sorting from the keyboard keeps the column label in place", async ({ page }) => {
+  await open(page, `${PELADA}/ranking`)
+  const button = page.getByRole("button", { name: "Ordenar por assistências" })
+  const header = page.getByRole("columnheader", { name: "Ordenar por assistências" })
+  const label = button.getByText("A", { exact: true })
+  // the sorted label turns semibold (a wider glyph), so its centre is what stays in place
+  const centre = async () => {
+    const box = await label.boundingBox()
+    return box ? box.x + box.width / 2 : Number.NaN
+  }
+  const before = await centre()
+  await expect(header).toHaveAttribute("aria-sort", "none")
+  await button.focus()
+  await page.keyboard.press("Enter")
+  await expect(header).toHaveAttribute("aria-sort", "descending")
+  await expect(page.getByText("12 classificados, ordenados por assistências", { exact: true })).toBeVisible()
+  expect(await centre(), "the label does not move when the arrow appears").toBeCloseTo(before, 0)
+  await page.keyboard.press("Enter")
+  await expect(header).toHaveAttribute("aria-sort", "ascending")
+  await expect(page.getByRole("columnheader", { name: "Ordenar por gols" })).toHaveAttribute("aria-sort", "none")
+  await expect(page.getByText("ordenados por assistências, do menor para o maior")).toBeVisible()
+})
+
 test("dialog compare players", async ({ page }) => {
   await open(page, `${PELADA}/ranking`)
-  await page.getByRole("button", { name: "Ações", exact: true }).click()
-  await page.getByRole("option", { name: /Comparar Jogadores/ }).click()
+  const trigger = await openRankingAction(page, "Comparar", "Comparar jogadores")
+  const dialog = page.getByRole("dialog", { name: "Comparar jogadores" })
+  await expect(dialog).toBeVisible()
+  await pickOption(page, dialog.getByRole("combobox", { name: "Jogador A" }), "Leal")
+  await pickOption(page, dialog.getByRole("combobox", { name: "Jogador B" }), "Bruno")
+  await expect(dialog.getByText("Contribuições")).toBeVisible()
   await settle(page)
-  await expect(page.getByRole("dialog")).toHaveScreenshot("dialog-compare-players.png", DIALOG_SHOT)
+  await expect(dialog).toHaveScreenshot("dialog-compare-players.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test("dialog player history", async ({ page }) => {
+  await open(page, `${PELADA}/ranking`)
+  const trigger = await openRankingAction(page, "Histórico", "Histórico do jogador")
+  const dialog = page.getByRole("dialog", { name: "Histórico do jogador" })
+  await expect(dialog).toBeVisible()
+  await pickOption(page, dialog.getByRole("combobox", { name: "Selecionar jogador" }), "Leal")
+  await expect(dialog.getByText("Últimas 5 de 10 sessões")).toBeVisible()
+  await settle(page)
+  await expect(dialog).toHaveScreenshot("dialog-player-history.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
 })
 
 test("dialog attendance ranking", async ({ page }) => {
   await open(page, `${PELADA}/ranking`)
-  await page.getByRole("button", { name: "Ações", exact: true }).click()
-  await page.getByRole("option", { name: /Ranking de Presença/ }).click()
+  const trigger = await openRankingAction(page, "Presença", "Ranking de presença")
+  const dialog = page.getByRole("dialog", { name: "Ranking de presença" })
+  await expect(dialog).toBeVisible()
   await settle(page)
-  await expect(page.getByRole("dialog")).toHaveScreenshot("dialog-attendance-ranking.png", DIALOG_SHOT)
+  await expect(dialog).toHaveScreenshot("dialog-attendance-ranking.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
 })
 
 test("dialog results", async ({ page }) => {

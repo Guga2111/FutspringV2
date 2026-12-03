@@ -64,6 +64,7 @@ Use these instead of rebuilding them:
 | `push.ts`, `installPrompt.ts`, `mobileApps.ts` | Web Push in the browser, the captured install prompt, store URLs |
 | `errorReporting.ts` | uncaught errors to the API ([error-reporting.md](error-reporting.md)) |
 | `legal.ts` | `LEGAL_VERSION` (mirrors the backend's `LegalTerms.CURRENT_VERSION`) |
+| `keyboard.ts` | `MOD_KEY`, the shortcut modifier as the platform names it (⌘ or Ctrl) |
 | `csp.ts`, `contrast.ts` | build-time CSP plugin; contrast math for the token test (never imported by the app) |
 
 ### `src/utils/`
@@ -74,7 +75,7 @@ Use these instead of rebuilding them:
 | `attendance.ts` | confirmed / pending split and order, `getSelfConfirmState` (the confirm button's only source), optimistic `toggledAttendance` / `withCallerAttendance` |
 | `sessions.ts`, `sessionGallery.ts`, `home.ts` | next / recent sessions (in the pelada's zone), month groups, gallery filters, Home cards and KPIs |
 | `teamDraft.ts`, `liveSession.ts`, `matchStats.ts`, `matchPlayers.ts`, `finishedSession.ts`, `parseSessionMessage.ts` | teams editor draft and pendencies, live session totals and matchups, match stats, finished session summary, WhatsApp text → teams / matches |
-| `rank.ts`, `attendanceRanking.ts` | podium styles; attendance ranking positions, filters and labels |
+| `rank.ts`, `attendanceRanking.ts` | podium styles; the pelada ranking's columns, sort, podium and subtitle; attendance ranking positions, filters and labels |
 | `peladaAreas.ts`, `mobileNav.ts`, `gestures.ts` | pelada areas and roles, the mobile shell's navigation and "+" menu, gesture decisions ([navigation.md](navigation.md)) |
 | `memberFilters.ts`, `bulkMemberActions.ts` | members search and chips; what each bulk action changes and why it is disabled |
 | `notifications.ts` | text, link and icon per `NotificationType`, list merging, which types toast |

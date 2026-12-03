@@ -27,6 +27,9 @@ const routes: [RegExp, Handler][] = [
   [/^\/peladas\/\d+\/ranking$/, () => f.ranking],
   [/^\/peladas\/\d+\/awards$/, () => f.awards],
   [/^\/peladas\/\d+\/attendance$/, () => f.attendance],
+  [/^\/peladas\/\d+\/members\/(\d+)\/history$/, (m, url) =>
+    f.playerHistory(Number(m[1]), url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : null)],
+  [/^\/peladas\/\d+\/members\/(\d+)\/stats$/, (m) => f.playerPeladaStats(Number(m[1]))],
   [/^\/peladas\/\d+\/messages$/, () => []],
   [/^\/peladas\/\d+\/invitations$/, (_, url) =>
     url.searchParams.get("pending") === "false" ? f.peladaInvitationsHistory : f.peladaInvitationsPending],
@@ -40,7 +43,7 @@ const routes: [RegExp, Handler][] = [
   [/^\/tours$/, () => ({ seen: ["FINANCE_MANAGER", "FINANCE_MEMBER"] })],
   [/^\/dailies\/(\d+)$/, (m) => ({ [f.SCHEDULED_ID]: f.scheduledDaily, [f.CONFIRMED_ID]: f.confirmedDaily, [f.LIVE_ID]: f.liveDaily, [f.FINISHED_ID]: f.finishedDaily })[Number(m[1])]],
   [/^\/users\/me\/home-sessions$/, () => f.homeSessions],
-  [/^\/users\/\d+$/, () => f.profile],
+  [/^\/users\/(\d+)$/, (m) => f.profileOf(Number(m[1]))],
   [/^\/users\/\d+\/peladas$/, () => f.myPeladas],
   [/^\/users\/\d+\/stats$/, () => f.stats],
   [/^\/users\/\d+\/stats\/timeline$/, () => f.timeline],

@@ -43,6 +43,8 @@ export default function PeladaDetailPage() {
   const { pathname } = location
   const chat = isChatPath(pathname)
   const area = areaFromPath(pathname) ?? "overview"
+  // these areas write their own header into the layout's slot (the overview's banner holds its own h1)
+  const ownHeader = area === "ranking" || area === "awards"
   const { user: currentUser } = useAuth()
   const isMobile = useIsMobile()
 
@@ -58,6 +60,7 @@ export default function PeladaDetailPage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyMounted, setHistoryMounted] = useState(false)
   const [historyUserId, setHistoryUserId] = useState<number | null>(null)
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
 
   const openHistory = (userId: number | null) => {
     setHistoryUserId(userId)
@@ -147,6 +150,7 @@ export default function PeladaDetailPage() {
       openStars: setStarsMember,
       openHistory,
       runBulkAction,
+      headerSlot: ownHeader ? headerSlot : null,
     }
     // the area's main action sits in the header, at the right of the title (admins only)
     const headerAction =
@@ -204,8 +208,9 @@ export default function PeladaDetailPage() {
           peladaImage={pelada.image}
           current={area}
           role={role}
-          title={area === "overview" ? undefined : PELADA_AREAS[area].label}
+          title={area === "overview" || ownHeader ? undefined : PELADA_AREAS[area].label}
           actions={headerAction}
+          headerSlot={ownHeader ? setHeaderSlot : undefined}
         />
         {/* the Assinatura area shows the state itself */}
         {area !== "subscription" && (

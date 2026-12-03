@@ -2,7 +2,7 @@
 // here instead of silently rendering a stale screen. Dates are relative to NOW (the frozen clock).
 import type { UserResponseDTO } from "../src/types/auth"
 import type { DeletionBlocker, ProfileDTO, PublicUser } from "../src/types/user"
-import type { PeladaAwards, PeladaAttendanceDTO, PeladaDetail, PeladaMember, PeladaResponse } from "../src/types/pelada"
+import type { PeladaAwards, PeladaAttendanceDTO, PeladaDetail, PeladaMember, PeladaResponse, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "../src/types/pelada"
 import type { DailyDetail, DailyListItem, PlayerDTO, RankingDTO, TeamDTO } from "../src/types/daily"
 import type { HomeSessions, StatsDTO, UserMatchHistoryDTO, UserStatsTimelineDTO } from "../src/types/stats"
 import type { NotificationPreference, NotificationResponse } from "../src/types/notification"
@@ -181,13 +181,44 @@ export const awards: PeladaAwards = {
     ["ARTILHEIRO", "Artilheiro", "Mais gols na sessão"],
     ["GARCOM", "Garçom", "Mais assistências na sessão"],
     ["PUSKAS", "Puskás", "Gol mais bonito"],
-    ["WILTBALL", "Bola Murcha", "Pior atuação"],
+    // the type AwardsService sends (notifications call it WILTBALL)
+    ["BOLA_MURCHA", "Bola Murcha", "Pior desempenho da sessão"],
   ].map(([type, name, description], c) => ({
     type,
     name,
     description,
     topWinners: members.slice(c, c + 3).map((m, i) => ({ userId: m.id, username: m.username, userImage: null, count: 5 - i })),
   })),
+}
+
+// GET /peladas/{id}/members/{userId}/history: the last sessions of a player, newest first (one week apart)
+export function playerHistory(userId: number, limit: number | null): PlayerPeladaHistoryDTO {
+  const goals = [2, 0, 3, 1, 1, 4, 0, 2, 1, 3]
+  const assists = [1, 2, 0, 1, 3, 0, 1, 2, 0, 1]
+  const rows = goals.map((g, i) => {
+    const date = new Date(Date.UTC(2026, 9, 29 - i * 7)).toISOString().slice(0, 10)
+    return { dailyId: FINISHED_ID - i * 10, date, goals: g, assists: assists[i], matchesPlayed: 4, wins: (i + userId) % 3, wonSession: i % 3 === 0 }
+  })
+  return { userId, totalSessions: rows.length, rows: limit === null ? rows : rows.slice(0, limit) }
+}
+
+// GET /peladas/{id}/members/{userId}/stats: a member's totals in the pelada, derived from the ranking fixture
+export function playerPeladaStats(userId: number): PlayerPeladaStatsDTO {
+  const ranked = ranking.find((r) => r.userId === userId) ?? ranking[0]
+  const member = members.find((m) => m.id === userId) ?? members[0]
+  return {
+    userId,
+    stars: member.stars,
+    goals: ranked.goals,
+    assists: ranked.assists,
+    matchesPlayed: ranked.matchesPlayed,
+    wins: Math.round(ranked.wins / 3),
+    matchWins: ranked.wins,
+    artilheiroWins: Math.max(0, 5 - userId),
+    garcomWins: userId % 3,
+    puskasWins: userId === 2 ? 2 : 0,
+    bolaMurchaWins: userId % 2,
+  }
 }
 
 export const attendance: PeladaAttendanceDTO = {
@@ -358,6 +389,13 @@ export const finishedDaily: DailyDetail = {
 }
 
 export const profile: ProfileDTO = { ...me, stars: 4 }
+
+// GET /users/{id}: the caller's own profile, or another member's public one (no e-mail)
+export function profileOf(userId: number): ProfileDTO {
+  const member = members.find((m) => m.id === userId)
+  if (userId === me.id || !member) return profile
+  return { id: member.id, username: member.username, image: null, backgroundImage: null, stars: member.stars, position: member.position }
+}
 
 export const stats: StatsDTO = {
   userId: 1,
