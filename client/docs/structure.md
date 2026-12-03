@@ -30,7 +30,7 @@
 | `src/pages/` | one `<Name>Page.tsx` per route, default export |
 | `src/components/ui/` | shadcn primitives: owned code, changed only backward compatible |
 | `src/components/*.tsx` | components shared by several features (table below) |
-| `src/components/<feature>/` | one folder per feature: `auth`, `account-settings`, `daily`, `finance`, `home`, `install`, `invitations`, `landing`, `layout` (+ `layout/mobile`), `legal`, `notification-settings`, `notifications`, `pelada`, `pelada-settings`, `platform`, `profile`, `subscription`; sub-folders by part (`daily/teams`, `daily/live`, `finance/collection`, `pelada/ranking`…) |
+| `src/components/<feature>/` | one folder per feature: `auth`, `account-settings`, `daily`, `finance`, `home`, `install`, `invitations`, `landing`, `layout` (+ `layout/header` and `layout/mobile`), `legal`, `notification-settings`, `notifications`, `pelada`, `pelada-settings`, `platform`, `profile`, `subscription`; sub-folders by part (`daily/teams`, `daily/live`, `finance/collection`, `pelada/ranking`…) |
 
 ### Shared components (`src/components/`)
 
