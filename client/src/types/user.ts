@@ -12,6 +12,12 @@ export interface ProfileDTO {
 }
 
 // mirrors PublicUserDTO (user search): no email
+export interface PlayerIdentity {
+  id: number
+  username: string
+  image: string | null
+}
+
 export interface PublicUser {
   id: number
   username: string

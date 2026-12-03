@@ -4,11 +4,13 @@ import com.futspring.backend.domain.daily.dto.AttendanceBumpDTO;
 import com.futspring.backend.domain.daily.DailyStatus;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.subscription.dto.SubscriptionSummaryDTO;
+import com.futspring.backend.domain.user.dto.PlayerIdentityDTO;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 @Builder
 public record PeladaResponseDTO(
@@ -53,8 +55,10 @@ public record PeladaResponseDTO(
             Instant startsAt,
             // from when the caller may confirm themselves; null for mensalistas. The server re-checks it
             Instant confirmOpensAt,
+            Instant diaristaOpensAt,
             // the caller's bump in this session not dismissed yet, or null
-            AttendanceBumpDTO bump) {
+            AttendanceBumpDTO bump,
+            List<PlayerIdentityDTO> confirmedPreview) {
     }
 
     /** Create/update responses: the caller is an admin (every such route requires it). */

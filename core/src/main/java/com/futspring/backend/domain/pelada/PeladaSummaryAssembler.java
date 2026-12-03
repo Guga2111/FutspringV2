@@ -13,6 +13,7 @@ import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
 import com.futspring.backend.domain.subscription.dto.SubscriptionSummaryDTO;
 import com.futspring.backend.domain.user.User;
+import com.futspring.backend.domain.user.dto.PlayerIdentityDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -72,6 +73,11 @@ public class PeladaSummaryAssembler {
         Map<Long, Integer> confirmedCounts = nextIds.isEmpty() ? Map.of()
                 : attendanceRepository.countConfirmedByIds(nextIds).stream()
                         .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).intValue()));
+        Map<Long, List<PlayerIdentityDTO>> confirmedPreviews = nextIds.isEmpty() ? Map.of()
+                : attendanceRepository.findConfirmedPreviews(nextIds).stream()
+                        .collect(Collectors.groupingBy(row -> (Long) row[0],
+                                Collectors.mapping(row -> new PlayerIdentityDTO((Long) row[1], (String) row[2],
+                                        (String) row[3]), Collectors.toList())));
         Set<Long> confirmedByCaller = nextIds.isEmpty() ? Set.of()
                 : new HashSet<>(attendanceRepository.findConfirmedDailyIds(nextIds, caller.getId()));
         Set<Long> mensalistaIn = new HashSet<>(mensalistaRepository.findPeladaIdsByUserAndPeladaIn(caller.getId(), ids));
@@ -93,8 +99,10 @@ public class PeladaSummaryAssembler {
                             .capacity(p.capacity())
                             .isConfirmed(confirmedByCaller.contains(next.getId()))
                             .startsAt(AttendanceWindow.startsAt(next))
+                            .diaristaOpensAt(AttendanceWindow.diaristaOpensAt(next))
                             .confirmOpensAt(mensalistaIn.contains(p.getId()) ? null : AttendanceWindow.diaristaOpensAt(next))
                             .bump(unseenBumps.get(next.getId()))
+                            .confirmedPreview(confirmedPreviews.getOrDefault(next.getId(), List.of()))
                             .build();
                     return PeladaResponseDTO.from(p, memberCounts.getOrDefault(p.getId(), 0),
                             administered.contains(p.getId()), financeManaged.contains(p.getId()), nextDaily,

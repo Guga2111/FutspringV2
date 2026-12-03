@@ -4,7 +4,7 @@ import type { UserResponseDTO } from "../src/types/auth"
 import type { DeletionBlocker, ProfileDTO, PublicUser } from "../src/types/user"
 import type { PeladaAwards, PeladaAttendanceDTO, PeladaDetail, PeladaMember, PeladaResponse } from "../src/types/pelada"
 import type { DailyDetail, DailyListItem, PlayerDTO, RankingDTO, TeamDTO } from "../src/types/daily"
-import type { StatsDTO, UserMatchHistoryDTO, UserStatsTimelineDTO } from "../src/types/stats"
+import type { HomeSessions, StatsDTO, UserMatchHistoryDTO, UserStatsTimelineDTO } from "../src/types/stats"
 import type { NotificationPreference, NotificationResponse } from "../src/types/notification"
 import type { VapidPublicKey } from "../src/types/push"
 import type { PeladaSubscription, SubscriptionSummary } from "../src/types/subscription"
@@ -65,7 +65,9 @@ const nextDaily = {
   isConfirmed: false,
   startsAt: "2026-11-06T00:00:00.000Z",
   confirmOpensAt: null,
+  diaristaOpensAt: "2026-11-05T00:00:00.000Z",
   bump: null,
+  confirmedPreview: members.slice(1, 4).map(({ id, username, image }) => ({ id, username, image })),
 }
 
 // a trial far from its end: no notice, every button enabled (the read-only screens override it)
@@ -397,6 +399,31 @@ export const matchHistory: UserMatchHistoryDTO = {
       wins: 2,
       result: i % 2 === 0 ? "W" : "L",
     })),
+}
+
+const recentHomeSessions = ["09-10", "09-17", "09-24", "10-01", "10-08", "10-15", "10-22", "10-29"].map((date, i) => ({
+  id: FINISHED_ID - 7 + i,
+  date: `2026-${date}`,
+  goals: [2, 4, 1, 3, 5, 2, 3, 2][i],
+  assists: [1, 2, 2, 1, 2, 1, 2, 1][i],
+}))
+
+export const homeSessions: HomeSessions = {
+  recent: recentHomeSessions,
+  last: {
+    ...recentHomeSessions[7],
+    peladaName: "Pelada do Fut",
+    championImage: "visual-home-champions.webp",
+    wonSession: true,
+    wins: 3,
+    matchesPlayed: 4,
+    awards: {
+      artilheiro: [members[1]],
+      garcom: [members[3]],
+      puskas: [members[2]],
+      bolaMurcha: [members[8]],
+    },
+  },
 }
 
 export const invitations: Invitation[] = [

@@ -101,6 +101,11 @@ Before building a component, look for a reference, then decide how it enters the
 3. **Paid ("Pro") component, or one that doesn't fit:** use it as a reference only and write the component from scratch, authored for the need at hand: its own anatomy, built from our primitives (Radix through `components/ui`) and tokens. Never paste paid source code.
 4. **Where it goes:** a primitive in `components/ui/` (owned code, backward compatible); a feature composition in `components/<feature>/`. Name the reference in the PR.
 
+## Home compositions
+
+- `StatValue` in `src/components/` composes secondary KPIs with a 28 px icon tile, a neutral 18 px Geist tabular value and a muted label. Group the values directly on the surface in a responsive grid.
+- The Home trend uses the shared Recharts tooltip and chart color slots. The transparent chart sits in the same band as the career KPIs, with the average in the legend. The ticket and champion photo share a 16:9 visual area. The Home pelada cover uses a 16:7 crop and the 24 px concave corner.
+
 ## Antipatterns
 
 Don't introduce these. Numbers are shared by the whole frontend ([index](conventions.md#antipatterns-by-topic)). "Found in" lists where one still exists: fix it when the change is small, otherwise tell the user.

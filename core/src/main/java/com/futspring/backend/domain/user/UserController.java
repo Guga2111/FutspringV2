@@ -3,6 +3,7 @@ package com.futspring.backend.domain.user;
 import com.futspring.backend.domain.pelada.PeladaService;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.stats.StatsService;
+import com.futspring.backend.domain.stats.dto.HomeSessionsDTO;
 import com.futspring.backend.domain.stats.dto.StatsDTO;
 import com.futspring.backend.domain.stats.dto.UserMatchHistoryDTO;
 import com.futspring.backend.domain.stats.dto.UserStatsTimelineDTO;
@@ -71,6 +72,11 @@ public class UserController {
                                               @AuthenticationPrincipal String callerEmail) {
         accountDeletionService.deleteAccount(request.password(), callerEmail);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/me/home-sessions")
+    public ResponseEntity<HomeSessionsDTO> getHomeSessions(@AuthenticationPrincipal String callerEmail) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(statsService.getHomeSessions(callerEmail));
     }
 
     @GetMapping("/search")

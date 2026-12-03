@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { NotificationItem } from "@/components/notifications/NotificationItem"
+import { cn } from "@/lib/utils"
 import type { NotificationFilter } from "@/context/notifications-context-value"
 import { useNotificationsContext } from "@/hooks/useNotificationsContext"
 import type { NotificationResponse } from "@/types/notification"
@@ -17,6 +18,7 @@ interface NotificationPanelProps {
   // the gear: closes the panel and goes to the e-mail preferences (the /notificacoes page has it in its header)
   onOpenPreferences?: () => void
   className?: string
+  asPage?: boolean
 }
 
 function ItemSkeleton() {
@@ -33,13 +35,13 @@ function ItemSkeleton() {
 }
 
 // Content of the bell's panel: header with the filter chips, the list and "Carregar mais"
-export function NotificationPanel({ title, onSelect, onOpenPreferences, className }: NotificationPanelProps) {
+export function NotificationPanel({ title, onSelect, onOpenPreferences, className, asPage }: NotificationPanelProps) {
   const { items, filter, loading, error, hasMore, loadingMore, unreadCount, setFilter, loadMore, markAllRead, refresh } =
     useNotificationsContext()
 
   return (
     <div className={className}>
-      <div className="flex flex-col gap-2.5 border-b px-4 pb-3 pt-3">
+      <div className={cn("flex flex-col gap-2.5 pb-3 pt-3", asPage ? "px-0" : "border-b px-4")}>
         <div className="flex items-center justify-between gap-2">
           {title}
           <div className="flex items-center gap-0.5">
@@ -80,7 +82,7 @@ export function NotificationPanel({ title, onSelect, onOpenPreferences, classNam
         </ToggleGroup>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <div className={cn("min-h-0 flex-1", asPage ? "p-0" : "overflow-y-auto p-1.5")}>
         {loading ? (
           Array.from({ length: 4 }, (_, i) => <ItemSkeleton key={i} />)
         ) : error ? (

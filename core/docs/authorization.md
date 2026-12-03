@@ -44,6 +44,7 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 | Update profile, avatar, background | self |
 | Change password, read deletion blockers, delete the account, export the account's data (`/users/me/*`) | self only: the caller comes from the token, the routes take no `{id}`; the current password is re-checked for the change and the deletion |
 | View a profile (`/users/{id}`) | self or a user sharing a pelada (403 otherwise); `email` only for self; a deleted account → 404 (also on `/stats*` and `/peladas`) |
+| Home sessions (`/users/me/home-sessions`) | caller from authenticated principal. Recent points are personal sporting totals. The full recap, awards and champion filename require current membership in the session's pelada. |
 | User stats, timeline, match history (`/users/{id}/stats…`) | self, or a user who shares a pelada (403 otherwise); non-self viewers only get sessions of the peladas they share |
 | Peladas in common (`/users/{id}/peladas`) | any; returns only peladas both users belong to |
 | The pelada's subscription (`GET /peladas/{id}/subscription`, `POST …/pix-claim`) | creator only (admins and members 403); the claim works in a read-only pelada, not in an exempt one (409) |

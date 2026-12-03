@@ -1,9 +1,15 @@
 import apiClient from "./client"
 import { WITH_SESSION_COOKIE } from "./auth"
-import type { StatsDTO, UserStatsTimelineDTO, UserMatchHistoryDTO } from "@/types/stats"
+import { homeSessionsSchema } from "@/schemas/home"
+import type { HomeSessions, StatsDTO, UserStatsTimelineDTO, UserMatchHistoryDTO } from "@/types/stats"
 import type { PeladaResponse } from "@/types/pelada"
 import type { AuthResponse } from "@/types/auth"
 import type { DeletionBlocker, ProfileDTO } from "@/types/user"
+
+export async function getHomeSessions(): Promise<HomeSessions> {
+  const response = await apiClient.get<unknown>("/api/v1/users/me/home-sessions")
+  return homeSessionsSchema.parse(response.data)
+}
 
 export async function getUserStats(userId: number): Promise<StatsDTO> {
   const response = await apiClient.get<StatsDTO>(`/api/v1/users/${userId}/stats`)
