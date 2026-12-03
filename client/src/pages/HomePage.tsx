@@ -5,7 +5,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { BumpAlert } from "@/components/BumpAlert"
-import { PendingInvitations } from "@/components/invitations/PendingInvitations"
 import { HomeBanner } from "@/components/home/HomeBanner"
 import { EnablePushCard } from "@/components/home/EnablePushCard"
 import { InstallAppCard } from "@/components/home/InstallAppCard"
@@ -42,8 +41,7 @@ export default function HomePage() {
   const { user } = useAuth()
   const { peladas, loading, error, reload, openCreatePelada } = useMyPeladasContext()
   const { stats, loading: statsLoading, error: statsError, reload: reloadStats } = useUserStats(user?.id ?? null)
-  const { reload: reloadInvitations, items: invitations, loading: invitationsLoading, error: invitationsError } = useMyInvitationsContext()
-  const showInvitations = invitationsLoading || invitationsError || invitations.length > 0
+  const { reload: reloadInvitations } = useMyInvitationsContext()
   // pull to refresh: the peladas (and their next sessions), the invitations and "Seus números"
   useRefresh(() => Promise.all([reload(), reloadInvitations(), reloadStats()]))
   const { pendingId, toggle, dismissBump } = useUpcomingAttendance()
@@ -54,7 +52,7 @@ export default function HomePage() {
 
   return (
     <div className="page-enter flex flex-1 flex-col">
-      <PageContainer className="gap-9">
+      <PageContainer>
         <HomeBanner
           username={user?.username ?? ""}
           pendingCount={pendingCount}
@@ -83,36 +81,32 @@ export default function HomePage() {
           </Alert>
         )}
 
-        <div className={cn("grid grid-cols-1 items-start gap-6", showInvitations && "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]")}>
-          <section className="flex min-w-0 flex-col gap-3.5" aria-label="Próximas sessões">
-            <SectionTitle title="Próximas sessões" extra={loading ? "" : upcoming.length} />
-            {loading ? (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
-                {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} className="h-[230px] rounded-tile" />
-                ))}
-              </div>
-            ) : upcoming.length === 0 ? (
-              <div className="rounded-tile border border-dashed border-input p-8 text-center text-sm text-subtle-foreground">
-                Nenhuma sessão agendada nas suas peladas.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
-                {upcoming.map((pelada) => (
-                  <UpcomingSessionCard
-                    key={pelada.id}
-                    pelada={pelada}
-                    next={pelada.nextDaily}
-                    pending={pendingId === pelada.nextDaily.id}
-                    onToggle={() => toggle(pelada.id, pelada.nextDaily)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <PendingInvitations />
-        </div>
+        <section className="flex min-w-0 flex-col gap-3.5" aria-label="Próximas sessões">
+          <SectionTitle title="Próximas sessões" extra={loading ? "" : upcoming.length} />
+          {loading ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-[230px] rounded-tile" />
+              ))}
+            </div>
+          ) : upcoming.length === 0 ? (
+            <div className="rounded-tile border border-dashed border-input p-8 text-center text-sm text-subtle-foreground">
+              Nenhuma sessão agendada nas suas peladas.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
+              {upcoming.map((pelada) => (
+                <UpcomingSessionCard
+                  key={pelada.id}
+                  pelada={pelada}
+                  next={pelada.nextDaily}
+                  pending={pendingId === pelada.nextDaily.id}
+                  onToggle={() => toggle(pelada.id, pelada.nextDaily)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className="flex flex-col gap-3.5">
           <SectionTitle

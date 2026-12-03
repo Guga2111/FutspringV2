@@ -17,7 +17,7 @@ import { isTabRoot, parentPath } from "@/utils/mobileNav"
 
 // The app's shell below md, like the apps people already use (Jakob's law): header with ←, bottom tabs with the "+",
 // swipe back from the edge (iPhone's installed app) and pull to refresh. From md only the page shows: the header and
-// the tabs are hidden and the sidebar takes over.
+// the tabs are hidden and AppHeader and AppSidebar take over.
 export function MobileShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -66,8 +66,8 @@ export function MobileShell({ children }: { children: ReactNode }) {
       {/* behind the page while it follows the finger back */}
       <div ref={veilRef} aria-hidden className="pointer-events-none fixed inset-0 bg-overlay/40 opacity-0 md:hidden" />
       {/* above the veil below md only: from md the page keeps the desktop's stacking (the sidebar over shadows) */}
-      <div ref={pageRef} className="flex min-w-0 flex-1 flex-col max-md:relative max-md:z-[1] max-md:bg-background">
-        <MobileHeader contentRef={contentRef} onActionsSlot={setActionsSlot} />
+      <div ref={pageRef} className="flex min-w-0 flex-1 flex-col max-md:relative max-md:z-[1]">
+        {isMobile && <MobileHeader contentRef={contentRef} onActionsSlot={setActionsSlot} />}
         <div ref={contentRef} className="flex min-w-0 flex-1 flex-col">
           <PullToRefresh handlers={refreshHandlers} enabled={isMobile}>
             {children}

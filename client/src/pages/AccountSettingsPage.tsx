@@ -72,7 +72,7 @@ export default function AccountSettingsPage() {
             </div>
           </div>
           <aside className="hidden lg:block">
-            <div className="sticky top-6">
+            <div className="sticky top-[calc(var(--app-header-h)+1.5rem)]">
               <SettingsNav sections={SECTIONS} />
             </div>
           </aside>

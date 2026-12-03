@@ -1,10 +1,9 @@
 import type { ReactNode } from "react"
+import { HeaderSlot } from "@/components/layout/header/HeaderSlot"
 import { PeladaBreadcrumb, type BreadcrumbEntry } from "@/components/pelada/PeladaBreadcrumb"
 
 interface PageHeaderProps {
-  breadcrumb: BreadcrumbEntry[]
-  // top right, next to the breadcrumb (the pelada's area selector)
-  aside?: ReactNode
+  breadcrumb?: BreadcrumbEntry[]
   // omitted when another element holds the page's h1 (the pelada overview's banner)
   title?: ReactNode
   description?: ReactNode
@@ -12,15 +11,15 @@ interface PageHeaderProps {
   actions?: ReactNode
 }
 
-// Breadcrumb (from md), page title (Barlow) and the page's actions: the same header on every private page
-export function PageHeader({ breadcrumb, aside, title, description, actions }: PageHeaderProps) {
+// Page title and actions, with the desktop breadcrumb rendered in AppHeader.
+export function PageHeader({ breadcrumb, title, description, actions }: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
-      {/* below md the mobile header says where you are, and the pelada's areas get their own strip */}
-      <div className="hidden gap-3 md:flex md:flex-row md:items-center md:justify-between">
-        <PeladaBreadcrumb items={breadcrumb} />
-        {aside}
-      </div>
+      {!!breadcrumb?.length && (
+        <HeaderSlot slot="context">
+          <PeladaBreadcrumb items={breadcrumb} />
+        </HeaderSlot>
+      )}
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {title && <h1 className="text-page font-medium md:text-page-lg">{title}</h1>}

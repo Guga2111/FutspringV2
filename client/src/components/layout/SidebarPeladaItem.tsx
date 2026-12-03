@@ -3,38 +3,30 @@ import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { PeladaAvatar } from "@/components/PeladaAvatar"
 import { formatNextSessionShort } from "@/utils/dates"
 import type { PeladaResponse } from "@/types/pelada"
-import { collapsedTile } from "@/components/layout/sidebarTile"
-import { cn } from "@/lib/utils"
 
-interface SidebarPeladaItemProps {
-  pelada: PeladaResponse
-  isActive: boolean
-}
-
-export function SidebarPeladaItem({ pelada, isActive }: SidebarPeladaItemProps) {
+export function SidebarPeladaItem({ pelada, isActive }: { pelada: PeladaResponse; isActive: boolean }) {
   const next = pelada.nextDaily
+  const day = next ? formatNextSessionShort(next) : "Sem sessão marcada"
+  const label = next ? `${pelada.name}, ${day}, ${next.confirmedCount} de ${next.capacity} vagas confirmadas` : `${pelada.name}, ${day}`
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        isActive={isActive}
-        tooltip={pelada.name}
-        className={cn("h-auto gap-2.5 rounded-[10px] p-2 font-normal hover:bg-sidebar-accent/70 data-[active=true]:font-normal", collapsedTile)}
-      >
-        <Link to={`/pelada/${pelada.id}`}>
-          <PeladaAvatar name={pelada.name} image={pelada.image} className="size-[34px] rounded-[9px] text-xs group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:rounded-lg" />
-          <span className="flex min-w-0 flex-col gap-0.5 group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-medium">{pelada.name}</span>
-            <span className="flex min-w-0 gap-1 text-xs text-subtle-foreground">
-              <span className="truncate">{formatNextSessionShort(pelada.nextDaily)}</span>
+      <SidebarMenuButton asChild isActive={isActive} tooltip={label} className="app-sidebar-link app-sidebar-pelada h-auto">
+        <Link to={`/pelada/${pelada.id}`} aria-label={label} aria-current={isActive ? "page" : undefined}>
+          <span className="app-sidebar-slot relative">
+            <PeladaAvatar name={pelada.name} image={pelada.image} className="app-sidebar-avatar size-full rounded-[9px] text-[11px]" />
+            {next && <span aria-hidden className="app-sidebar-session-dot absolute -right-0.5 -top-0.5 size-2 rounded-full bg-brand ring-2 ring-[hsl(var(--canvas-from))]" />}
+          </span>
+          <span className="app-sidebar-label flex min-w-0 flex-1 flex-col gap-px">
+            <span className="flex items-center justify-between gap-2">
+              <span className="truncate text-[13.5px] font-medium leading-[18px] text-foreground">{pelada.name}</span>
               {next && (
-                // the spots never truncate: the date gives way first
-                <span className="shrink-0 tabular-nums">
-                  <span aria-hidden>· {next.confirmedCount}/{next.capacity}</span>
-                  <span className="sr-only">, {next.confirmedCount} de {next.capacity} vagas confirmadas</span>
+                <span className="flex shrink-0 items-center gap-[5px] text-caption tabular-nums text-muted-foreground">
+                  <span aria-hidden className="size-[5px] rounded-full bg-brand" />
+                  {next.confirmedCount}/{next.capacity}
                 </span>
               )}
             </span>
+            <span className="truncate text-caption font-normal text-muted-foreground">{day}</span>
           </span>
         </Link>
       </SidebarMenuButton>

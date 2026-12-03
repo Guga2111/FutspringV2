@@ -14,6 +14,7 @@ import { usePeladaDetail } from "@/components/pelada/hooks/usePeladaDetail"
 import { usePeladaActions } from "@/components/pelada/hooks/usePeladaActions"
 import type { PeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
 import { PeladaChat } from "@/components/pelada/PeladaChat"
+import { HeaderAreaTabs } from "@/components/layout/header/HeaderAreaTabs"
 import { PeladaPageHeader } from "@/components/pelada/PeladaPageHeader"
 import { DetailSkeleton } from "@/components/pelada/DetailSkeleton"
 import { InvitePlayerDialog } from "@/components/pelada/members/InvitePlayerDialog"
@@ -73,6 +74,7 @@ export default function PeladaDetailPage() {
   const memberCount = pelada?.members.length ?? 0
   useMobileHeader({
     title: pelada?.name,
+    pelada: pelada ? { image: pelada.image } : undefined,
     subtitle: chat && pelada ? `${memberCount} ${memberCount === 1 ? "membro" : "membros"}` : undefined,
   })
   useRefresh(detail.refetch)
@@ -174,7 +176,8 @@ export default function PeladaDetailPage() {
       </MobileHeaderActions>
     )
     content = chat ? (
-      <main className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] min-h-0 flex-col md:mx-auto md:h-dvh md:w-full md:max-w-[720px] md:px-8 md:py-6">
+      <main className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] min-h-0 flex-col md:mx-auto md:h-[calc(100dvh-var(--app-header-h)-2*var(--app-frame-margin))] md:w-full md:max-w-[720px] md:px-8 md:py-6">
+        <HeaderAreaTabs peladaId={pelada.id} name={pelada.name} image={pelada.image} current={null} role={role} />
         {/* from md (a shared link) the page says whose chat it is; below md the mobile header does */}
         <div className="hidden items-center justify-between gap-3 pb-3 md:flex">
           <div className="flex min-w-0 flex-col">
@@ -198,7 +201,8 @@ export default function PeladaDetailPage() {
         <PeladaPageHeader
           peladaId={pelada.id}
           peladaName={pelada.name}
-          area={area}
+          peladaImage={pelada.image}
+          current={area}
           role={role}
           title={area === "overview" ? undefined : PELADA_AREAS[area].label}
           actions={headerAction}

@@ -7,13 +7,14 @@ export function useMobileShell() {
 }
 
 // The page's title, subtitle, parent and pelada for the mobile header; cleared when the page leaves
-export function useMobileHeader({ title, subtitle, parent, peladaId }: MobileHeaderConfig) {
+export function useMobileHeader({ title, subtitle, parent, peladaId, pelada }: MobileHeaderConfig) {
+  const image = pelada?.image
   const setHeader = useContext(MobileShellContext)?.setHeader
   useEffect(() => {
     if (!setHeader) return
-    setHeader({ title, subtitle, parent, peladaId })
+    setHeader({ title, subtitle, parent, peladaId, pelada: image === undefined ? undefined : { image } })
     return () => setHeader(null)
-  }, [setHeader, title, subtitle, parent, peladaId])
+  }, [setHeader, title, subtitle, parent, peladaId, image])
 }
 
 // Registers the page's reads for pull to refresh while it is mounted. The handler must return the promise of the
