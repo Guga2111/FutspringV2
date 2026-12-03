@@ -15,7 +15,7 @@
 |---|---|
 | `docs/` | this guide (index in [README.md](README.md)) |
 | `e2e/` | Playwright: visual regression (`visual.spec.ts`), flow specs, `mockApi.ts` (the mocked GETs), `fixtures.ts` (typed with `src/types`), `__screenshots__/`, `docker.sh`, its own `tsconfig.json` ([testing.md](testing.md)) |
-| `public/` | static files: PWA icons, the favicon and in-app logo (small WebP), the auth and home photos, `landing/` (the owner's pelada photos, with a README) |
+| `public/` | static files: PWA icons, the favicon and in-app logo (small WebP), the auth photo, `landing/` (the owner's pelada photos, with a README) |
 | `src/main.tsx` | fonts, `captureInstallPrompt()` and `installErrorReporting()` before the render, then `BrowserRouter` > `AuthProvider` > `App` + toaster + `PwaUpdater` |
 | `src/App.tsx` | the routes: lazy pages, one `<Suspense>`, an `<ErrorBoundary>` per route ([routing.md](routing.md)) |
 | `src/sw.ts` | the service worker, with its own `tsconfig.sw.json` ([pwa.md](pwa.md)) |
@@ -30,7 +30,7 @@
 | `src/pages/` | one `<Name>Page.tsx` per route, default export |
 | `src/components/ui/` | shadcn primitives: owned code, changed only backward compatible |
 | `src/components/*.tsx` | components shared by several features (table below) |
-| `src/components/<feature>/` | one folder per feature: `auth`, `account-settings`, `daily`, `finance`, `home`, `install`, `invitations`, `landing`, `layout` (+ `layout/header` and `layout/mobile`), `legal`, `notification-settings`, `notifications`, `pelada`, `pelada-settings`, `platform`, `profile`, `subscription`; sub-folders by part (`daily/teams`, `daily/live`, `finance/collection`, `pelada/ranking`…) |
+| `src/components/<feature>/` | one folder per feature: `auth`, `account-settings`, `daily`, `finance`, `home`, `install`, `invitations`, `landing`, `layout` (+ `layout/header` and `layout/mobile`), `legal`, `notification-settings`, `notifications`, `pelada`, `pelada-settings`, `platform`, `profile`, `subscription`; sub-folders by part (`home/session`, `daily/teams`, `daily/live`, `finance/collection`, `pelada/ranking`…) |
 
 ### Shared components (`src/components/`)
 
