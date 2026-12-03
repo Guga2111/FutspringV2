@@ -28,7 +28,7 @@ function PeladaRow({ pelada }: { pelada: PeladaResponse }) {
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate text-body-lg font-semibold">{pelada.name}</span>
             {pelada.isAdmin && (
-              <Badge variant="status" className="shrink-0 bg-brand-muted px-2 py-0.5 text-xs font-semibold text-brand-text">
+              <Badge variant="status" tone="brand" className="shrink-0 px-2 py-0.5 text-xs font-semibold">
                 Admin
               </Badge>
             )}

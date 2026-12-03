@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { invitationStatusLabel, invitationStatusStyle, type Invitation } from "@/types/invitation"
+import { invitationStatusLabel, invitationStatusTone, type Invitation } from "@/types/invitation"
 import { formatInvitationDate, invitationTimeLabel } from "@/utils/invitations"
 
 interface InvitationListProps {
@@ -23,7 +23,7 @@ interface InvitationListProps {
 
 function StatusBadge({ invitation }: { invitation: Invitation }) {
   return (
-    <Badge variant="status" className={invitationStatusStyle[invitation.status]}>
+    <Badge variant="status" tone={invitationStatusTone[invitation.status]}>
       {invitationStatusLabel[invitation.status]}
     </Badge>
   )

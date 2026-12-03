@@ -75,7 +75,7 @@ export function CreateMenu({ open, onOpenChange }: { open: boolean; onOpenChange
 
   return (
     <Drawer open={open} onOpenChange={handleOpenChange}>
-      <DrawerContent className="max-h-[calc(100dvh-24px)] rounded-t-[18px] bg-card pb-[env(safe-area-inset-bottom)]">
+      <DrawerContent className="max-h-[calc(100dvh-24px)] pb-[env(safe-area-inset-bottom)]">
         <DrawerHeader className="flex items-center gap-2 px-4 pb-2 pt-3 text-left">
           {picking && (
             <Button

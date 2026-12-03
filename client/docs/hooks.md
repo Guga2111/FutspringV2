@@ -78,7 +78,7 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 | `useSelection` | `src/hooks` | selection mode of a list (members, finance charges) |
 | `useNowUntil`, `useSelfConfirm` | `src/hooks` | the confirm button's state from `getSelfConfirmState` |
 | `usePushSubscription` (+ `syncPushSubscription`) | `src/hooks` | Web Push on this device |
-| `useReload`, `useImageUrl`, `useMobileShell`, `useEdgeSwipeBack`, `useVirtualKeyboard`, `usePwaInstall`, `useOnline`, `useTheme`, `useScrollToHash`, `useIsMobile`, `useAuth` | `src/hooks` | shell and platform helpers (see [navigation.md](navigation.md), [pwa.md](pwa.md), [data-layer.md](data-layer.md)) |
+| `useReload`, `useImageUrl`, `useMobileShell`, `useEdgeSwipeBack`, `useVirtualKeyboard`, `usePwaInstall`, `useOnline`, `useScrollToHash`, `useIsMobile`, `useAuth` | `src/hooks` | shell and platform helpers (see [navigation.md](navigation.md), [pwa.md](pwa.md), [data-layer.md](data-layer.md)) |
 
 ## Invariants you can't see from the hook alone
 

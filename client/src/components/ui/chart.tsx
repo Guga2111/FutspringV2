@@ -74,12 +74,14 @@ const ChartTooltipContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> &
     Partial<TooltipContentProps> & {
+      variant?: "default" | "pill"
+      avatar?: React.ReactNode
       hideLabel?: boolean
       nameKey?: string
       // the shown value of an item (money kept as an exact string); default: the number with locale separators
       formatValue?: (item: NonNullable<TooltipContentProps["payload"]>[number]) => React.ReactNode
     }
->(({ active, payload, label, className, hideLabel = false, nameKey, formatValue }, ref) => {
+>(({ active, payload, label, className, hideLabel = false, nameKey, formatValue, variant = "default", avatar }, ref) => {
   const { config } = useChart()
 
   if (!active || !payload?.length) {
@@ -90,12 +92,16 @@ const ChartTooltipContent = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
+        "grid min-w-[8rem] items-start gap-1.5 border border-border/50 px-2.5 py-1.5 text-caption shadow-menu",
+        variant === "pill" ? "rounded-full bg-popover text-popover-foreground" : "rounded-control bg-background",
         className
       )}
     >
-      {!hideLabel && label && (
-        <div className="font-medium">{String(label)}</div>
+      {(avatar || (!hideLabel && label)) && (
+        <div className="flex items-center gap-2 font-medium">
+          {avatar}
+          {!hideLabel && label && String(label)}
+        </div>
       )}
       <div className="grid gap-1.5">
         {payload.map((item, index) => {
@@ -117,7 +123,7 @@ const ChartTooltipContent = React.forwardRef<
                   {itemConfig?.label ?? item.name ?? key}
                 </span>
                 {item.value !== undefined && (
-                  <span className="font-mono font-medium tabular-nums text-foreground ml-2">
+                  <span className="ml-2 font-medium tabular-nums text-foreground">
                     {formatValue
                       ? formatValue(item)
                       : typeof item.value === "number"

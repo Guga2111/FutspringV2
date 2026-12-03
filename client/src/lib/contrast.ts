@@ -1,7 +1,7 @@
 // WCAG 2.x contrast of the design tokens in index.css (bare HSL triplets, see the spec in docs/plans)
 
 export type Rgb = [number, number, number]
-export type ThemeTokens = { light: Record<string, string>; dark: Record<string, string> }
+type ThemeTokens = Record<string, string>
 
 /** "197 94% 43.1%" → [r, g, b] in 0–255 */
 export function hslTripletToRgb(triplet: string): Rgb {
@@ -50,10 +50,15 @@ function block(css: string, selector: string): string {
   return css.slice(start, css.indexOf("}", start))
 }
 
-/** Reads the first `:root` and `.dark` blocks; dark inherits what it doesn't redefine. */
+/** Reads the single dark palette from the first :root rule. */
 export function parseThemeTokens(css: string): ThemeTokens {
-  const light = declarations(block(css, ":root"))
-  return { light, dark: { ...light, ...declarations(block(css, ".dark")) } }
+  return declarations(block(css, ":root"))
+}
+
+export function compositeOver([r, g, b]: Rgb, alpha: number, [backR, backG, backB]: Rgb): Rgb {
+  if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) throw new Error(`Invalid alpha: ${alpha}`)
+  const remaining = 1 - alpha
+  return [r * alpha + backR * remaining, g * alpha + backG * remaining, b * alpha + backB * remaining]
 }
 
 /** A token's HSL triplet, following var(--x) references. */
@@ -73,7 +78,7 @@ export function tokenContrast(tokens: Record<string, string>, foreground: string
 // [foreground, background, minimum]: 4.5 for text, 3 for non-text (borders, rings, icons)
 const TEXT = 4.5
 const UI = 3
-/** The text/background pairs index.css must keep in both themes. */
+/** The text/background pairs in the dark palette. */
 export const CONTRAST_PAIRS: [string, string, number][] = [
   ["foreground", "background", TEXT],
   ["card-foreground", "card", TEXT],
@@ -88,13 +93,13 @@ export const CONTRAST_PAIRS: [string, string, number][] = [
   ["primary-foreground", "primary", TEXT],
   ["secondary-foreground", "secondary", TEXT],
   ["accent-foreground", "accent", TEXT],
-  ["brand-foreground", "brand", TEXT],
+  ["brand-foreground", "brand", 7],
   ["brand-foreground", "brand-hover", TEXT],
   ["brand-text", "background", TEXT],
   ["brand-text", "card", TEXT],
   ["brand-text", "card-elevated", TEXT],
   ["brand-text", "brand-muted", TEXT],
-  ["highlight-foreground", "highlight", TEXT],
+  ["highlight-foreground", "highlight", 7],
   ["highlight-text", "background", TEXT],
   ["highlight-text", "card", TEXT],
   ["highlight-text", "highlight-muted", TEXT],
@@ -118,13 +123,15 @@ export const CONTRAST_PAIRS: [string, string, number][] = [
   ["sidebar-foreground", "sidebar-background", TEXT],
   ["sidebar-primary-foreground", "sidebar-primary", TEXT],
   ["sidebar-accent-foreground", "sidebar-accent", TEXT],
-  // initials on colored avatars are white in both themes
+  // initials on colored avatars are white
   ...[1, 2, 3, 4, 5, 6].map((n): [string, string, number] => ["p-white", `avatar-${n}`, TEXT]),
   ["input", "background", UI],
   ["input", "card", UI],
+  ["input", "card-elevated", UI],
+  ["destructive-foreground", "destructive", TEXT],
   ["ring", "background", UI],
   ["ring", "card", UI],
   ["brand", "card", UI],
-  // stars and medals; the Cantaloupe fill only carries text, so icons use highlight-text
+  // stars and medals; trophies use the brighter Amber text token
   ["gold", "card", UI],
 ]

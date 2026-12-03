@@ -1,6 +1,6 @@
 ---
 name: validar-ui
-description: Look at Futspring screens in a real browser with playwright-cli at 375 and 1280 px, light and dark, and check horizontal scroll, console errors, states, keyboard and design-system rules. Use after any change that alters what a screen shows, before saying it is done, or to reproduce a UI bug. Args - the route(s) to check and an optional task name, e.g. "/pelada/1/financeiro finance-receive".
+description: Look at Futspring screens in a real browser with playwright-cli at 375 and 1280 px, dark-only, and check horizontal scroll, console errors, states, keyboard and design-system rules. Use after any change that alters what a screen shows, before saying it is done, or to reproduce a UI bug. Args - the route(s) to check and an optional task name, e.g. "/pelada/1/financeiro finance-receive".
 ---
 
 # Validar UI
@@ -34,14 +34,13 @@ If the file is missing or the app sends you back to `/auth`, log in with the dev
 
 ## 3. The matrix
 
-For each route, the four combinations:
+For each route, the two viewport sizes:
 
 ```bash
 playwright-cli goto http://localhost:5173<route>
 playwright-cli resize 375 812          # then 1280 800
-playwright-cli set-color-scheme light  # then dark
 playwright-cli snapshot
-playwright-cli screenshot --filename=output/playwright/<task>/<screen>-<width>-<theme>.png
+playwright-cli screenshot --filename=output/playwright/<task>/<screen>-<width>-dark.png
 playwright-cli eval "document.documentElement.scrollWidth > document.documentElement.clientWidth"
 playwright-cli console error
 ```
@@ -62,7 +61,7 @@ Collect everything one round shows, fix it all, then run the matrix again for th
 
 ## 6. Report
 
-End with a short table, one row per route × width × theme: `ok` or what is wrong, plus the screenshot folder. Say plainly what was not checked (a state that could not be reached, a route that needs data the seed lacks).
+End with a short table, one row per route × width: `ok` or what is wrong, plus the screenshot folder. Say plainly what was not checked (a state that could not be reached, a route that needs data the seed lacks).
 
 Then, when the screen is in `client/e2e/visual.spec.ts`, remind that its snapshots must be updated in Docker: `bun run test:visual:update`, and the PNG diff reviewed.
 

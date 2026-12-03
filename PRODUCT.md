@@ -43,7 +43,7 @@ Competitors are "pretty spreadsheets" (list + draw + finance). Futspring's edge 
 ## Brand Commitments
 
 - Name: Futspring. Voice: Brazilian pelada talk, direct and informal, playful about the competition ("Bola fora", "Bola Murcha", "resenha"), serious and exact about money and permissions *(inferred from the shipped copy)*.
-- The Sport-Tech identity already exists (spec `docs/plans/2026-11-01-design-system-sport-tech-spec.md`); design work refines it unless the owner asks for a redesign.
+- The [Clean Glass identity](docs/plans/2026-12-02-clean-glass-redesign-design.md) uses neutral dark surfaces, Volt for main actions, Amber for achievements and Emerald for confirmation and finance. Geist is the text face, with Barlow Condensed for scores and large numbers.
 
 ## Evidence on Hand
 
@@ -60,4 +60,4 @@ Competitors are "pretty spreadsheets" (list + draw + finance). Futspring's edge 
 
 ## Accessibility & Inclusion
 
-WCAG AA contrast in both themes (checked by `client/src/lib/contrast.test.ts`), keyboard reachable controls, light and dark mode, 375 px without horizontal scroll.
+WCAG AA contrast in the dark theme (checked by `client/src/lib/contrast.test.ts`), keyboard reachable controls, 375 px without horizontal scroll.

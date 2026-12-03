@@ -90,9 +90,9 @@ export function BottomTabBar({ onCreate }: { onCreate: () => void }) {
           ) : null}
           {name === "notifications" && unread && (
             <Badge
-              variant="status"
+              variant="count"
               aria-hidden
-              className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center bg-brand px-1 py-0 text-[10px] font-bold leading-none text-brand-foreground"
+              className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center px-1 py-0 text-[10px] font-bold leading-none"
             >
               {unread}
             </Badge>

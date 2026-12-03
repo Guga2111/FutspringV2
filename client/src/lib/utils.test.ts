@@ -44,6 +44,7 @@ describe("cn", () => {
   it("keeps a named font size next to a text color", () => {
     expect(cn("font-display text-score", "text-highlight-text")).toBe("font-display text-score text-highlight-text")
     expect(cn("text-xs text-white", "text-display text-white/60")).toBe("text-display text-white/60")
+    expect(cn("text-stat text-muted-foreground", "text-page-lg text-foreground")).toBe("text-page-lg text-foreground")
   })
 })
 

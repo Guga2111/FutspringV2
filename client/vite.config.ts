@@ -14,14 +14,14 @@ function gitSha(): string {
   }
 }
 
-// Preloads the Latin Inter file (the text font of the first paint), so it starts downloading
+// Preloads the Latin Geist file (the text font of the first paint), so it starts downloading
 // with the HTML instead of after the CSS is parsed. Its name is hashed, so it is found in the bundle.
-function preloadInter(): Plugin {
+function preloadSans(): Plugin {
   return {
-    name: 'preload-inter',
+    name: 'preload-sans',
     apply: 'build',
     transformIndexHtml(_html, ctx) {
-      const file = Object.keys(ctx.bundle ?? {}).find((name) => /inter-latin-wght-normal-.*\.woff2$/.test(name))
+      const file = Object.keys(ctx.bundle ?? {}).find((name) => /geist-latin-wght-normal-.*\.woff2$/.test(name))
       if (!file) return []
       return [{ tag: 'link', attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }]
     },
@@ -32,8 +32,8 @@ function preloadInter(): Plugin {
 export default defineConfig({
   plugins: [
     react(),
-    preloadInter(),
-    // the Content-Security-Policy as a <meta> of dist/index.html, with the theme script's hash (src/lib/csp.ts)
+    preloadSans(),
+    // the Content-Security-Policy as a <meta> of dist/index.html (src/lib/csp.ts)
     contentSecurityPolicyMeta(),
     // Installable app: our own service worker (src/sw.ts) with the build in precache; registered by
     // PwaUpdater, which asks before activating a new version (no reload in the middle of a form)
@@ -53,9 +53,9 @@ export default defineConfig({
         description: 'Sua pelada organizada: presença, times, resultados, ranking e financeiro.',
         display: 'standalone',
         lang: 'pt-BR',
-        // the light page background (--p-offwhite-50); the theme-color meta follows the theme live
-        background_color: '#F7F7F9',
-        theme_color: '#F7F7F9',
+        // the dark canvas floor (--background), also used by index.html
+        background_color: '#09090C',
+        theme_color: '#09090C',
         icons: [
           { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -65,12 +65,12 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,woff2,webp,png,svg}'],
         // the landing photos are large and only used there; the 512 icons are only read at install time;
-        // the Inter subsets other than Latin are only fetched (unicode-range) for characters pt-BR doesn't use
+        // the Geist subsets other than Latin are only fetched (unicode-range) for characters pt-BR doesn't use
         globIgnores: [
           'landing/**',
           'pwa-512.png',
           'pwa-maskable-512.png',
-          'assets/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,latin-ext}-*.woff2',
+          'assets/geist-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,latin-ext}-*.woff2',
         ],
       },
     }),

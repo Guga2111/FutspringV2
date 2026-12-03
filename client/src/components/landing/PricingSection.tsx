@@ -144,7 +144,7 @@ function PlanTile({ name, price, unit, band, detail, badge }: PlanTileProps) {
         <p className="text-body text-muted-foreground">{unit}</p>
         {detail && <p className="mt-3 text-body font-medium">{detail}</p>}
         {badge && (
-          <Badge variant="status" className="mt-3 self-start whitespace-normal bg-brand-muted text-brand-text">
+          <Badge variant="status" tone="brand" className="mt-3 self-start whitespace-normal">
             {badge}
           </Badge>
         )}

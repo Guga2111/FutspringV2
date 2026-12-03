@@ -55,7 +55,7 @@ function ResponsiveDialogContent({ className, drawerClassName, bare = false, chi
   const drawer = React.useContext(ResponsiveDialogContext)
   if (drawer) {
     return (
-      <DrawerContent className={cn("max-h-[calc(100dvh-24px)] rounded-t-[18px] bg-card", drawerClassName)}>
+      <DrawerContent className={cn("max-h-[calc(100dvh-24px)]", drawerClassName)}>
         {bare ? (
           children
         ) : (

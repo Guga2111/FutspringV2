@@ -31,7 +31,7 @@ Details, and when *not* to use each skill: [docs/agent-workflow.md](docs/agent-w
 - **API contract changes are made on both sides in the same change:** backend DTO/endpoint, frontend `src/api/*` + `src/types/*` + zod schema, and the docs of both sides.
 - **Schema changes ship with a migration** (see [core/docs/migrations.md](core/docs/migrations.md)); never rely on `ddl-auto=update` to change an existing column.
 - **No secrets in tracked files** (passwords, DB URLs with credentials, JWT secrets). Use environment variables.
-- **Design system:** shadcn components and semantic tokens only; no hand-rolled modals/inputs or raw palette colors. Every screen works in light and dark mode and at 375 px wide.
+- **Design system:** shadcn components and semantic tokens only; no hand-rolled modals/inputs or raw palette colors. Every screen works in the dark theme and at 375 px wide.
 - User-facing text is Portuguese (pt-BR); code, identifiers and docs are English.
 - Before finishing: `./mvnw test` in `core/` for backend changes; `bun run lint && bun run build && bun run test` in `client/` for frontend changes.
 

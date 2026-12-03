@@ -30,7 +30,7 @@ export function PlatformPaymentsList({ payments, showPelada, onVoid }: PlatformP
                 </span>
                 <span className="text-sm text-muted-foreground">{subscriptionPlanLabel[payment.plan]}</span>
                 {voided && (
-                  <Badge variant="status" className="bg-destructive-muted text-destructive-soft">
+                  <Badge variant="status" tone="destructive">
                     Estornado
                   </Badge>
                 )}

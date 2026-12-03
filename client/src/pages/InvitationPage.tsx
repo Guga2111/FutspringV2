@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/hooks/useAuth"
 import { getErrorMessage, getErrorStatus } from "@/lib/errors"
-import { invitationStatusLabel, invitationStatusStyle, type InvitationStatus } from "@/types/invitation"
+import { invitationStatusLabel, invitationStatusTone, type InvitationStatus } from "@/types/invitation"
 import { formatInvitationDate, relativeToNow } from "@/utils/invitations"
 
 // What the page says under the pelada for each state of the invitation
@@ -63,7 +63,7 @@ export default function InvitationPage() {
       ) : (
         <Card className="flex flex-col gap-6 rounded-hero p-5 md:p-8">
           <div className="flex flex-col gap-3">
-            <Badge variant="status" className={`self-start ${invitationStatusStyle[status]}`}>
+            <Badge variant="status" className="self-start" tone={invitationStatusTone[status]}>
               {invitationStatusLabel[status]}
             </Badge>
             <h1 className="font-display text-display font-bold leading-none md:text-display-lg">
