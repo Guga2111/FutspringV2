@@ -94,6 +94,32 @@ async function settle(page: Page) {
 // (the config's absolute maxDiffPixels is lifted here, the ratio is the limit)
 const DIALOG_SHOT = { maxDiffPixelRatio: 0.04, maxDiffPixels: Number.MAX_SAFE_INTEGER }
 
+async function shot(page: Page, name: string, mask?: string) {
+  const options = { fullPage: true, mask: mask ? [page.locator(mask)] : [] }
+  const viewport = page.viewportSize()
+  const scroller = page.locator("[data-app-scroll]")
+  if (viewport && test.info().project.name.startsWith("desktop") && await scroller.count()) {
+    const { overflow, scrollTop } = await scroller.evaluate((element) => ({
+      overflow: element.scrollHeight - element.clientHeight,
+      scrollTop: element.scrollTop,
+    }))
+    if (overflow > 0) {
+      // Playwright expands the document for a full-page shot. The desktop frame scrolls inside it.
+      try {
+        await page.setViewportSize({ ...viewport, height: viewport.height + overflow })
+        await expect.poll(() => scroller.evaluate((element) => element.scrollHeight - element.clientHeight),
+          { message: "the desktop frame fits its entire content" }).toBe(0)
+        await expect(page).toHaveScreenshot(name, options)
+      } finally {
+        await page.setViewportSize(viewport)
+        await scroller.evaluate((element, top) => { element.scrollTop = top }, scrollTop)
+      }
+      return
+    }
+  }
+  await expect(page).toHaveScreenshot(name, options)
+}
+
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow, "horizontal scroll").toBeLessThanOrEqual(0)
@@ -108,7 +134,7 @@ for (const { name, path, auth, ready, mask } of pages) {
   test(`page ${name}`, async ({ page }) => {
     const unmatched = await open(page, path, auth, ready)
     await expectNoHorizontalScroll(page)
-    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: mask ? [page.locator(mask)] : [] })
+    await shot(page, `${name}.png`, mask)
     expect(unmatched, "requests without a fixture").toEqual([])
   })
 }
@@ -128,7 +154,7 @@ for (const [context, userAgent] of Object.entries(USER_AGENTS)) {
     test(`page install-${context}`, async ({ page }) => {
       const unmatched = await open(page, "/instalar", false, "h1")
       await expectNoHorizontalScroll(page)
-      await expect(page).toHaveScreenshot(`install-${context}.png`, { fullPage: true })
+      await shot(page, `install-${context}.png`)
       expect(unmatched, "requests without a fixture").toEqual([])
     })
   })
@@ -153,7 +179,7 @@ test("page pelada-chat", async ({ page }) => {
   const unmatched = await open(page, `${PELADA}/chat`, true, "form")
   await expect(page.getByText("Sem conexão com o chat")).toBeVisible({ timeout: 30_000 })
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("pelada-chat.png", { fullPage: true })
+  await shot(page, "pelada-chat.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -405,7 +431,7 @@ test("sessions gallery", async ({ page }) => {
   await page.getByRole("radio", { name: "Ver em galeria" }).click()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("pelada-sessions-gallery.png", { fullPage: true })
+  await shot(page, "pelada-sessions-gallery.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -418,7 +444,7 @@ test("subscription: read-only pelada, as its creator", async ({ page }) => {
   await expect(notice.getByRole("link", { name: "Assinar" })).toHaveAttribute("href", `${PELADA}/assinatura`)
   await expect(page.getByRole("button", { name: "Pelada em somente leitura" })).toBeDisabled()
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("subscription-read-only.png", { fullPage: true })
+  await shot(page, "subscription-read-only.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -439,7 +465,7 @@ test("subscription: read-only session, as an admin who isn't the creator", async
   await expect(page.getByRole("button", { name: "Confirmar sessão" })).toBeDisabled()
   await expect(page.getByRole("button", { name: "Importar mensagem" })).toBeDisabled()
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("subscription-read-only-session.png", { fullPage: true })
+  await shot(page, "subscription-read-only-session.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -520,7 +546,7 @@ test("invitations: history, no active link", async ({ page }) => {
   await page.getByRole("tab", { name: "Histórico" }).click()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("pelada-invitations-history.png", { fullPage: true })
+  await shot(page, "pelada-invitations-history.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -537,7 +563,7 @@ test("finance manager: collection with its Pix", async ({ page }) => {
     else window.scrollTo(0, 0)
   })
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-detail-manager.png", { fullPage: true })
+  await shot(page, "finance-detail-manager.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -549,7 +575,7 @@ test("finance manager: selecting charges to receive", async ({ page }) => {
   await expect(page.getByRole("toolbar", { name: "Ações em massa" })).toBeVisible()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("finance-detail-selection.png", { fullPage: true })
+  await shot(page, "finance-detail-selection.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -573,7 +599,7 @@ test("finance manager: cash with numbered pages", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("tab", { name: "Caixa" }).click()
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-cash.png", { fullPage: true })
+  await shot(page, "finance-cash.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -581,7 +607,7 @@ test("finance manager: settings", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("tab", { name: "Configurações" }).click()
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-settings.png", { fullPage: true })
+  await shot(page, "finance-settings.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -591,7 +617,7 @@ test("finance manager: history with filters", async ({ page }, testInfo) => {
   await expect(page.getByText("Chegou só no segundo tempo")).toBeVisible()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("finance-history.png", { fullPage: true })
+  await shot(page, "finance-history.png")
   await page.getByRole("radio", { name: "Pagamentos" }).click()
   await expect(page.getByText("Chegou só no segundo tempo")).toHaveCount(0)
   // the period popover: two months on desktop, one at 375 px
@@ -617,7 +643,7 @@ test("finance admin who isn't a responsável: member view, notice and the respon
   await page.goto(FINANCE)
   await expect(page.getByText("Você não é responsável financeiro")).toBeVisible({ timeout: READY_TIMEOUT })
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-admin-not-manager.png", { fullPage: true })
+  await shot(page, "finance-admin-not-manager.png")
   await page.getByRole("button", { name: "Escolher responsáveis" }).click()
   await expect(page.getByText("Responsáveis financeiros", { exact: true })).toBeVisible()
   await expect(page.getByText("Pix para receber")).toHaveCount(0)
@@ -634,10 +660,10 @@ test("finance member: my charges, Pix and report", async ({ page }) => {
   await page.goto(FINANCE)
   await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: READY_TIMEOUT })
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-member.png", { fullPage: true })
+  await shot(page, "finance-member.png")
   await page.getByRole("button", { name: /Mensalidade de novembro/ }).click()
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-member-detail.png", { fullPage: true })
+  await shot(page, "finance-member-detail.png")
   await page.getByRole("button", { name: "Informar pagamento" }).click()
   await settle(page)
   await expect(page.getByRole("dialog")).toHaveScreenshot("finance-member-report.png", DIALOG_SHOT)
