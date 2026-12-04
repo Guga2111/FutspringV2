@@ -1,6 +1,6 @@
 # Redesign "Clean Glass" do Futspring
 
-Status: aprovado pelo dono em 2026-12-02 e atualizado após o design discovery de Início, Ranking, shell e paleta (**Dark-only + Volt**), auditado com `unslop` e `impeccable`. As 13 fatias iniciais foram implementadas. As fatias 14 e 15 registram as revisões do dono sobre a landing pública. Esta spec registra as decisões da migração. A fatia 13 removeu o protótipo de referência, preservado no histórico do Git (seção 2.1.1).
+Status: aprovado pelo dono em 2026-12-02 e atualizado após o design discovery de Início, Ranking, shell e paleta (**Dark-only + Volt**), auditado com `unslop` e `impeccable`. As 13 fatias iniciais foram implementadas. As fatias 14 e 15 registram as revisões do dono sobre a landing pública. Esta spec registra as decisões da migração. O protótipo de referência é mantido fora do repositório.
 
 Origem: task Oriens #189. O app hoje parece genérico (componentes, paddings, tipografia, organização das páginas). Este documento define a direção visual nova, as decisões de fundação e a ordem de migração em fatias, uma PR por fatia.
 
@@ -29,11 +29,11 @@ A direção foi fixada pelo dono (referência + decisões abaixo); por isso a sk
 
 ### 2.1.1 Protótipo de referência e regra de fidelidade (dois níveis)
 
-O protótipo interativo aprovado no discovery ficava em `docs/plans/clean-glass-prototype/index.html` (desktop `1280 px` + celular `375 px`, tela **Início** com formatos `2 × 5` / `4 × 5` / `6 × 5` e tela **Ranking**, mais shell, sidebar, header flutuante, popover de Convites e animações). A **fatia 13 (Limpeza)** removeu o protótipo. O commit `717db4b770e4e59886d5220f0a1fbb21c3cfb530`, que o adicionou, preserva a pasta e seus arquivos no histórico do Git.
+O protótipo interativo aprovado no discovery fica fora do repositório (desktop `1280 px` + celular `375 px`, tela **Início** com formatos `2 × 5` / `4 × 5` / `6 × 5` e tela **Ranking**, mais shell, sidebar, header flutuante, popover de Convites e animações). Ele serve de referência para a migração em `feat/clean-glass`.
 
 A implementação segue **dois níveis de fidelidade**:
 
-1. **Pixel-perfect — superfícies montadas no protótipo:** reproduzir fielmente o visual, proporções, tokens, espaçamentos, estados, breakpoints (`1280 px` / `375 px`) e animações (seção 7.1) do protótipo histórico:
+1. **Pixel-perfect — superfícies montadas no protótipo:** reproduzir fielmente o visual, proporções, tokens, espaçamentos, estados, breakpoints (`1280 px` / `375 px`) e animações (seção 7.1) do protótipo de referência.
    - **Fundação e primitives demonstrados (fatia 1):** tokens Dark-only + Volt/Âmbar/Esmeralda, `Card`, `Button` (`brand` Volt e `ghost` sublinhado), `Badge` (pílula neutra com borda `1 px` e cor só no ícone/ponto), `Tabs` sublinhadas, `Table` estilo SofaScore, overlays `--pop` e curvas/durações de movimento.
    - **App shell desktop e mobile (fatia 2):** canvas neutro, sidebar integrada recolhível (`248 / 48 px`), moldura fixa `md:h-dvh` com `clip-path` + rolagem interna, header sticky em cápsula de vidro flutuante, `MobileHeader` sem círculos, `PeladaAreaTabs` e `BottomTabBar` com ícone de campinho (`FootballPitchIcon`).
    - **Popover de Convites (fatias 2/3):** padrão *Decision Inbox* no desktop e no mobile.
@@ -285,7 +285,7 @@ Composição compartilhada em `components/` (não em `ui`): `StatValue` (ícone 
 
 ### 10.1 Composições fechadas no design discovery (Início e Ranking)
 
-Fonte **pixel-perfect**: protótipo histórico (seção 2.1.1) (desktop `1280 px` + celular `375 px`, auditado por `unslop` e `impeccable`):
+A referência **pixel-perfect** é o protótipo mantido fora do repositório (desktop `1280 px` + celular `375 px`, auditado por `unslop` e `impeccable`).
 
 - **Início (`/home`, fatia 3):**
   1. **Faixa de números (sem card, alinhada pelo topo):** à esquerda, hero KPI **Vezes campeão em todas as peladas** (`StatsDTO.wins` em Barlow + média por sessão `wins / sessionsPlayed`) e 4 stats secundários sem divisórias (**Gols**, **Assistências**, **Vitórias**, **Aproveitamento**); à direita, gráfico de linha dupla das últimas 8 sessões (**Gols** em Âmbar, **Assistências** em Volt), sem título acima — só legenda com médias e valores nos pontos.
@@ -327,7 +327,7 @@ Todas as rotas de `App.tsx` (ver [routing.md](../../client/docs/routing.md)). Um
 | 10 | Auth e fluxos públicos | `/auth` (`AuthLayout`, painel do app), `/forgot-password`, `/reset-password`, `/verification-email`, `/verify-email`, `/notifications/unsubscribe`, `/join/:token`, `/invitations/:id`, 404 | Design system | design-taste-frontend |
 | 11 | Instalar e legal | `/instalar`, `/termos`, `/privacidade` | Design system | design-taste-frontend |
 | 12 | **Landing** | `/`: mesmas seções e ordem (hero, dia de jogo, sorteio, vitrine, galeria, preços, FAQ, fechamento, rodapé); os capítulos chapados (`bg-brand`, `bg-highlight`, `bg-night`) viram superfícies calmas sobre o canvas, cor só onde tem significado; títulos em Geist, numerais em Barlow; fotos reais e conteúdo atuais, sem inventar números ou depoimentos ([PRODUCT.md](../../PRODUCT.md)); medição de performance. A fatia 14 revisa a cor, a tipografia de exibição e o movimento da landing. | Design system | design-taste-frontend |
-| 13 | Limpeza | remove `rounded-tile` / `rounded-hero`, `overline`, `chapter` / `poster`, sombras antigas, variantes sem uso e a pasta temporária `docs/plans/clean-glass-prototype/`; nenhum pixel do app deve mudar | — | — |
+| 13 | Limpeza | remove `rounded-tile` / `rounded-hero`, `overline`, `chapter` / `poster`, sombras antigas e variantes sem uso. O visual do app deve permanecer igual. Protótipo mantido fora do repositório. | — | — |
 | 14 | Landing: retomar conceitos da versão anterior | `/`: capítulos em Volt, Âmbar e noite, títulos de exibição, abertura do hero e revelação em cascata. Mantém o conteúdo, a navegação e os refinamentos de acessibilidade da fatia 12. | Referência `211c5fa` e decisão de 2026-12-03 (seção 7.1) | design-taste-frontend |
 | 15 | Landing no formato da versão do dev | `/`: círculo do hero recortado pela viewport, quatro etapas de dia de jogo, galeria no capítulo Âmbar, fechamento Volt e rodapé de ponta a ponta. Mantém Geist no texto corrido, acessibilidade, fotos, preços e FAQ da Clean Glass. | `32d0691` com a paleta Clean Glass (2026-12-03) | design-taste-frontend |
 | — | Integração | PR `feat/clean-glass` → `dev` | — | — |
@@ -382,7 +382,7 @@ Regras de negócio, busca global, trilho só de ícones sem opção expandida, m
 
 ## 17. Perguntas em aberto
 
-- **Início, Ranking, shell, popover de Convites, paleta (Dark-only + Volt) e movimento:** fechados no protótipo histórico (implementação **pixel-perfect**, seção 2.1.1).
+- **Início, Ranking, shell, popover de Convites, paleta (Dark-only + Volt) e movimento:** fechados no protótipo mantido fora do repositório (implementação **pixel-perfect**, seção 2.1.1).
 - As demais telas e dialogs do app (fatias 4, 6–9) derivam diretamente do design system dessas telas (seções 4–11), sem necessidade de protótipo prévio.
 - **Landing:** composição definida pelo dono na fatia 15, com referência na versão do dev (`32d0691`) e paleta Clean Glass.
 - Valores finais de alfa, blur e sombras são calibrados na fatia 1 com o `/validar-ui` e o `contrast.test.ts`; os números desta spec são o ponto de partida.
