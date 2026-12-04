@@ -13,6 +13,8 @@ policies:
       # Watchdog only: ping Healthchecks.io every 5 minutes and never notify Telegram from here.
       - receiver: healthchecks
         object_matchers:
+          - ["alertname", "=", "Watchdog"]
+          - ["grafana_folder", "=", "Observability"]
           - ["heartbeat", "=", "true"]
         group_by: [alertname]
         group_wait: 0s

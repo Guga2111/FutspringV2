@@ -16,8 +16,7 @@ contactPoints:
           bottoken: $TELEGRAM_BOT_TOKEN
           chatid: "__TELEGRAM_CHAT_ID__"
 
-  # Heartbeat receiver (D71): the Watchdog rule pings the Healthchecks.io check URL (HEALTHCHECKS_PING_URL,
-  # a string, written to .env by deploy-observability.yml). Resolved messages are off: only the ping matters.
+  # The relay holds the ping URL. Grafana exposes webhook URLs to readers, so use only the internal URL here.
   - orgId: 1
     name: healthchecks
     receivers:
@@ -25,5 +24,5 @@ contactPoints:
         type: webhook
         disableResolveMessage: true
         settings:
-          url: $HEALTHCHECKS_PING_URL
+          url: http://heartbeat-relay:8080/ping
           httpMethod: POST

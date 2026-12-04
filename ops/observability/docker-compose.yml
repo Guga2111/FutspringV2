@@ -37,7 +37,6 @@ services:
       GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:8088}
       # read by provisioning/alerting/contact-points.yml (the Telegram contact point; the chat id is in that file)
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}
-      HEALTHCHECKS_PING_URL: ${HEALTHCHECKS_PING_URL:?HEALTHCHECKS_PING_URL is required}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
@@ -50,8 +49,24 @@ services:
       - grafana_data:/var/lib/grafana
     # ~160 MiB idle; headroom for the larger community dashboards
     mem_limit: 384m
-    depends_on: [prometheus, loki]
-    networks: [observability]
+    depends_on: [prometheus, loki, heartbeat-relay]
+    networks: [observability, heartbeat]
+    logging: *logging
+
+  heartbeat-relay:
+    image: python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    restart: unless-stopped
+    command: [python3, -B, /app/heartbeat-relay.py]
+    environment:
+      HEALTHCHECKS_PING_URL: ${HEALTHCHECKS_PING_URL:?HEALTHCHECKS_PING_URL is required}
+    volumes:
+      - ./heartbeat-relay.py:/app/heartbeat-relay.py:ro
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 32m
+    networks: [heartbeat]
     logging: *logging
 
   node-exporter:
@@ -157,3 +172,5 @@ networks:
   docker-proxy:
     # Alloy ↔ docker-proxy only; no route out
     internal: true
+  heartbeat: {}
+    # Grafana and the relay only. The relay needs HTTPS egress to Healthchecks.io.

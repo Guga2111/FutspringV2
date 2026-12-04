@@ -443,7 +443,7 @@ groups:
         labels:
           project: oriens
         annotations:
-          summary: "A API do Oriens não responde ao Prometheus há 2 minutos (container oriens-api parado, travado ou fora da rede observability). Runbook: Guga2111/Oriens docs/runbook.md (Oriens #157)."
+          summary: "A API do Oriens não responde ao Prometheus há 2 minutos (container oriens-api parado, travado ou fora da rede observability). Runbook: Guga2111/Oriens docs/runbook.md (Oriens #158)."
       - uid: oriens-http-5xx
         title: Oriens erros 5xx
         condition: C
@@ -453,7 +453,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "(sum(rate(http_server_requests_seconds_count{application=\"oriens-api\", outcome=\"SERVER_ERROR\"}[5m])) or vector(0)) / sum(rate(http_server_requests_seconds_count{application=\"oriens-api\"}[5m])) and on() sum(rate(http_server_requests_seconds_count{application=\"oriens-api\"}[5m])) > 0.05"
+                expr: "(sum(rate(http_server_requests_seconds_count{job=\"oriens-api\", application=\"oriens-api\", outcome=\"SERVER_ERROR\"}[5m])) or vector(0)) / sum(rate(http_server_requests_seconds_count{job=\"oriens-api\", application=\"oriens-api\"}[5m])) and on() sum(rate(http_server_requests_seconds_count{job=\"oriens-api\", application=\"oriens-api\"}[5m])) >= 0.05"
                 instant: true
                 range: false
           - refId: C
