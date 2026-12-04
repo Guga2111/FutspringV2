@@ -170,6 +170,14 @@ the UI: change the YAML and redeploy (the workflow restarts Grafana, which reads
 **Oriens** (folder **Oriens**, same Telegram policy): *Oriens API fora* (`up{job="oriens-api"} < 1`, no data
 counts as down, 2 min) and *Oriens erros 5xx* (`application="oriens-api"`, > 2% over 5 min with ≥ 0.05 req/s,
 5 min). The Oriens disk (`/opt/oriens-uploads`, images) is on the host filesystems covered by *Disco*.
+Its daily backup (group `oriens-backup`, textfile metrics `oriens_backup_*` from the Oriens repository's
+`ops/backup`) is kept only on the VPS in `/var/backups/oriens`; the weekly Hostinger snapshot is the only
+off-VPS copy. It alerts on a failed run, no success for 26 h, missing metrics or textfile errors, a write refused
+for space, a VPS disk under twice `min_free_bytes` (node-exporter), backups over 80% of `max_total_bytes` and no isolated
+restore drill for 31 days (or none yet). Publish it only after the job is installed
+and the first drill has run on the VPS. Before that, the missing-metrics and drill rules fire.
+Backup metrics are scoped to the `node-exporter` scrape job. See the
+[PromQL cases](../backup/tests/oriens-alerts.cases.json).
 
 ### Heartbeat (Healthchecks.io)
 
