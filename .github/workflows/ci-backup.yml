@@ -35,4 +35,6 @@ jobs:
           python3 -m pip install -r ops/backup/tests/requirements.txt
           docker pull prom/prometheus:v3.15.1
           python3 ops/backup/tests/check-alerts.py
+      - name: Heartbeat relay validation
+        run: python3 -m unittest discover -s ops/observability/tests -v
       # No database dumps/logs are uploaded as CI artifacts.

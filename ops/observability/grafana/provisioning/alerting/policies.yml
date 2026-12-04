@@ -1,4 +1,4 @@
-# Every alert goes to Telegram. Provisioning replaces the whole policy tree (there is no other one).
+# Every alert goes to Telegram, except the heartbeat. Provisioning replaces the whole policy tree.
 apiVersion: 1
 
 policies:
@@ -9,3 +9,15 @@ policies:
     group_interval: 5m
     # a problem that keeps firing is repeated every 4 hours
     repeat_interval: 4h
+    routes:
+      # Watchdog only: ping Healthchecks.io every 5 minutes and never notify Telegram from here.
+      - receiver: healthchecks
+        object_matchers:
+          - ["alertname", "=", "Watchdog"]
+          - ["grafana_folder", "=", "Observability"]
+          - ["heartbeat", "=", "true"]
+        group_by: [alertname]
+        group_wait: 0s
+        group_interval: 1m
+        repeat_interval: 5m
+        continue: false
