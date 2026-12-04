@@ -65,6 +65,17 @@ Steps 2 and 4 are skipped for bug fixes, refactors without a behavior change, do
 - **How:** `/validar-ui <routes> [task]`, the project skill in [.claude/skills/validar-ui](../.claude/skills/validar-ui/SKILL.md), runs the loop of [Validating UI in the browser](../client/docs/testing.md#validating-ui-in-the-browser): checks the app is up, reuses the saved dev-seed session, goes through 375 / 1280 in the dark theme, checks scroll and console, then states, keyboard and design rules, and ends with a table. playwright-cli directly for anything else (a bug repro, one interaction).
 - **Not to be confused** with the Playwright test suite (`client/e2e/`): `playwright-cli` is the agent looking at the running app; the suite is the committed regression check, run only in Docker.
 
+### Design discovery prototypes
+
+- Read [the current design system](../client/docs/design-system.md) for the default direction. When the user requests another style, explore it in the prototype and record the approved scope in the design spec.
+- Build interactive flows as separate React + Vite projects under the repository's Git-ignored `.design-discovery/<topic>/`. Each project has its own Bun dependencies and local server with hot reload. Reuse app tokens and components when they suit the direction. Use synthetic fixtures typed against the app's DTOs and simulate writes locally.
+- Use HTML for quick composition studies. Use React for navigation, state and React-specific animation libraries. Check the prototype in Chromium at 375 and 1280 px and check reduced motion if the design uses animation.
+- Record the approved design in `docs/plans/` before implementing it in the app.
+
+### Storybook — inspecting components
+
+- For component work, check the existing catalog and use its controls and viewports to compare variants, states and interactions. Open it with `bun run storybook` from `client/`. See the [frontend testing guide](../client/docs/testing.md#storybook) for the location of stories.
+
 ### differential-review and security-audit — the security gate
 
 - **When:** **differential-review** (Trail of Bits) before a PR with security impact is opened or marked ready, and again before it merges: authentication, authorization and tenant scoping, inputs and uploads, financial writes, CSP/CORS/service worker, secrets, dependencies, Docker and CI. If the impact is uncertain, review. **security-audit** (Cloudflare) only when the user explicitly asks for a broader audit; it complements the per-PR review and never replaces it.

@@ -41,6 +41,8 @@ bun run dev          # Vite dev server on http://localhost:5173 (proxies /ws to 
 bun run build        # tsc -b && vite build
 bun run lint         # ESLint 9 (flat config)
 bun run test         # vitest run
+bun run storybook    # component catalog on http://127.0.0.1:6006
+bun run build-storybook      # static catalog in storybook-static/
 bun run test:visual:docker   # Playwright visual regression in the official image (needs Docker)
 bun run test:visual:update   # same, rewriting the snapshots (review the PNG diff before committing)
 bunx shadcn@latest add <component>   # add a shadcn component to src/components/ui
