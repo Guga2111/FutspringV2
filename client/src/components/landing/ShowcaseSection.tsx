@@ -9,29 +9,42 @@ import { cn } from "@/lib/utils"
 export function ShowcaseSection() {
   const ref = useReveal<HTMLElement>()
   return (
-    <section ref={ref} aria-labelledby="gestao-title" className="rounded-frame bg-night p-4 text-night-foreground md:p-8">
-      <h2 id="gestao-title" data-reveal className="mb-6 font-display text-chapter font-extrabold uppercase">
-        Quem vai, quem pagou
-      </h2>
-      <div className="grid gap-8 md:grid-cols-2">
-        <article data-reveal style={revealAt(1)} className="flex flex-col gap-4">
-          <PanelHeading name="Lista de presença" fact="Mensalistas garantem a vaga. Diaristas confirmam a partir de 24 horas antes." />
+    <section ref={ref} aria-labelledby="gestao-title" className="grid grid-cols-1 md:grid-cols-2">
+      <div className="flex min-w-0 flex-col bg-card-elevated text-foreground md:min-h-[92svh]">
+        <h2 id="gestao-title" data-reveal className="px-4 pt-8 font-display text-chapter font-extrabold uppercase md:px-8">
+          Quem vai,
+          <br />
+          quem pagou
+        </h2>
+        <div data-reveal style={revealAt(1)} className="flex flex-1 items-start justify-end px-4 pt-8 md:pl-[22%] md:pr-0">
           <AttendanceFragment />
-        </article>
-        <article data-reveal style={revealAt(2)} className="flex flex-col gap-4">
-          <PanelHeading name="Financeiro" fact="Cobranças com a chave Pix da pelada, quem já pagou e o caixa do grupo." />
+        </div>
+        <PanelFoot
+          name="Lista de presença"
+          fact="Mensalistas garantem a vaga. Diaristas confirmam a partir de 24 horas antes."
+          factClassName="text-muted-foreground"
+        />
+      </div>
+
+      <div className="flex min-w-0 flex-col bg-night text-night-foreground md:min-h-[92svh]">
+        <div data-reveal style={revealAt(2)} className="flex flex-1 items-start justify-center px-4 pt-12 md:pt-[22svh]">
           <PixFragment />
-        </article>
+        </div>
+        <PanelFoot
+          name="Financeiro"
+          fact="Cobranças com a chave Pix da pelada, quem já pagou e o caixa do grupo."
+          factClassName="text-night-muted"
+        />
       </div>
     </section>
   )
 }
 
-function PanelHeading({ name, fact }: { name: string; fact: string }) {
+function PanelFoot({ name, fact, factClassName }: { name: string; fact: string; factClassName: string }) {
   return (
-    <div>
+    <div data-reveal style={revealAt(3)} className="px-4 pb-8 pt-6 md:px-8">
       <h3 className="text-heading font-medium">{name}</h3>
-      <p className="mt-1 max-w-[44ch] text-body-lg text-night-muted">{fact}</p>
+      <p className={cn("mt-1 max-w-[44ch] text-body-lg", factClassName)}>{fact}</p>
     </div>
   )
 }
@@ -42,7 +55,7 @@ function AttendanceFragment() {
       data-ui
       role="img"
       aria-label="Lista de presença com 5 confirmados em ordem de confirmação, mensalistas e diaristas"
-      className="p-4 md:p-6"
+      className="w-full max-w-[460px] p-4 md:rounded-r-none md:p-6"
     >
       <div className="flex items-center justify-between">
         <p className="text-title">Confirmados</p>
@@ -71,7 +84,7 @@ function PixFragment() {
       data-ui
       role="img"
       aria-label="Cobrança de novembro: R$ 60,00 por pessoa, 9 de 14 pagos, chave Pix da pelada"
-      className="p-4 md:p-6"
+      className="w-full max-w-[380px] p-4 md:p-6"
     >
       <p className="text-title">Mensalidade de novembro</p>
       <p className="mt-1 text-body-sm text-muted-foreground">Vence 10/11 · R$ 60,00 por pessoa</p>

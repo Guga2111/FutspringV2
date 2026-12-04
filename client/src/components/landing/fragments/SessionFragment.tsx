@@ -49,7 +49,7 @@ export function SessionFragment({ stage, className }: { stage: SessionStage; cla
             ))}
             <span className="flex size-8 items-center justify-center rounded-full border-2 border-card bg-avatar-fallback text-caption font-semibold">+9</span>
           </div>
-          <span className={cn(buttonVariants({ variant: "outline" }), "mt-5 w-full")}>Confirmar presença</span>
+          <span className={cn(buttonVariants({ variant: "brand" }), "mt-5 w-full")}>Confirmar presença</span>
         </div>
       )}
 
