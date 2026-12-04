@@ -30,9 +30,8 @@ old report disagrees with them, inspect the implementation before acting.
 - [Clean Glass redesign](plans/2026-12-02-clean-glass-redesign-design.md): approved
   visual direction (Dark-only + Volt/Amber, Geist, glass surfaces, integrated sidebar,
   header area tabs and Home/Ranking discovery) and its migration slices on
-  `feat/clean-glass`, with temporary pixel-perfect reference prototype at
-  [clean-glass-prototype](plans/clean-glass-prototype/index.html) (scheduled for
-  removal in Slice 13); not implemented yet.
+  `feat/clean-glass`. The pixel-perfect reference prototype is kept outside the
+  repository. The redesign is pending integration into `dev`.
 
 ## Design rationale and release evidence
 
