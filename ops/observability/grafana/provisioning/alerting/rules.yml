@@ -278,7 +278,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(oriens_backup_success == bool 0)"
+                expr: "max(oriens_backup_success{job=\"node-exporter\"} == bool 0)"
                 instant: true
                 range: false
           - refId: C
@@ -305,7 +305,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(time() - oriens_backup_last_success_timestamp_seconds > bool 93600)"
+                expr: "max(time() - oriens_backup_last_success_timestamp_seconds{job=\"node-exporter\"} > bool 93600)"
                 instant: true
                 range: false
           - refId: C
@@ -332,7 +332,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(absent(oriens_backup_success{kind=\"database\"}) or absent(oriens_backup_success{kind=\"uploads\"}) or (up{job=\"node-exporter\"} == bool 0) or node_textfile_scrape_error)"
+                expr: "max(absent(oriens_backup_success{job=\"node-exporter\",kind=\"database\"}) or absent(oriens_backup_success{job=\"node-exporter\",kind=\"uploads\"}) or (up{job=\"node-exporter\"} == bool 0) or node_textfile_scrape_error{job=\"node-exporter\"})"
                 instant: true
                 range: false
           - refId: C
@@ -359,7 +359,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(oriens_backup_space_blocked)"
+                expr: "max(oriens_backup_space_blocked{job=\"node-exporter\"})"
                 instant: true
                 range: false
           - refId: C
@@ -386,7 +386,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "min(node_filesystem_avail_bytes{job=\"node-exporter\", fstype=~\"ext4|xfs|btrfs\", mountpoint!~\"/boot.*\"}) < bool (2 * max(oriens_backup_min_free_bytes))"
+                expr: "min(node_filesystem_avail_bytes{job=\"node-exporter\", fstype=~\"ext4|xfs|btrfs\", mountpoint!~\"/boot.*\"}) < bool (2 * max(oriens_backup_min_free_bytes{job=\"node-exporter\"}))"
                 instant: true
                 range: false
           - refId: C
@@ -413,7 +413,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(oriens_backup_stored_bytes / oriens_backup_max_total_bytes > bool 0.8)"
+                expr: "max(oriens_backup_stored_bytes{job=\"node-exporter\"} / oriens_backup_max_total_bytes{job=\"node-exporter\"} > bool 0.8)"
                 instant: true
                 range: false
           - refId: C
@@ -440,7 +440,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "max(time() - oriens_backup_restore_timestamp_seconds > bool 2678400 or on() absent(oriens_backup_restore_timestamp_seconds))"
+                expr: "max(time() - oriens_backup_restore_timestamp_seconds{job=\"node-exporter\"} > bool 2678400 or on() absent(oriens_backup_restore_timestamp_seconds{job=\"node-exporter\"}))"
                 instant: true
                 range: false
           - refId: C
