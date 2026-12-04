@@ -67,6 +67,7 @@ Steps 2 and 4 are skipped for bug fixes, refactors without a behavior change, do
 
 ### Design discovery prototypes
 
+- For a live design exploration before implementation, use [`/futspring-design-discovery`](../.claude/skills/futspring-design-discovery/SKILL.md). In Orca, start an implementation-bound exploration from the current target branch, normally `origin/dev`, and keep the prototype and implementation in the same workspace for easy comparison.
 - Read [the current design system](../client/docs/design-system.md) for the default direction. When the user requests another style, explore it in the prototype and record the approved scope in the design spec.
 - Build interactive flows as separate React + Vite projects under the repository's Git-ignored `.design-discovery/<topic>/`. Each project has its own Bun dependencies and local server with hot reload. Reuse app tokens and components when they suit the direction. Use synthetic fixtures typed against the app's DTOs and simulate writes locally.
 - Use HTML for quick composition studies. Use React for navigation, state and React-specific animation libraries. Check the prototype in Chromium at 375 and 1280 px and check reduced motion if the design uses animation.
