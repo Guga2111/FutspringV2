@@ -27,6 +27,11 @@ old report disagrees with them, inspect the implementation before acting.
 - [Database backup to Cloudflare R2](plans/2026-11-19-r2-database-backup-spec.md): the timer is
   active; the deploy transition and the ongoing budget checks are still pending. The
   operational guide is [ops/backup](../ops/backup/README.md).
+- [Clean Glass redesign](plans/2026-12-02-clean-glass-redesign-design.md): approved
+  visual direction (Dark-only + Volt/Amber, Geist, glass surfaces, integrated sidebar,
+  header area tabs and Home/Ranking discovery) and its migration slices on
+  `feat/clean-glass`. The pixel-perfect reference prototype is kept outside the
+  repository. The redesign is pending integration into `dev`.
 
 ## Design rationale and release evidence
 
