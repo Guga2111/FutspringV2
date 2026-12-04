@@ -80,7 +80,7 @@ Reference: `utils/parseSessionMessage.ts`, `utils/matchStats.ts`.
 
 ### 8. Theme-aware styling
 
-Tokens and `dark:` only where an asset differs per theme. Reference: shadcn components in `components/ui`, `Button variant="brand"`.
+Use semantic tokens for the single dark theme. Reference: shadcn components in `components/ui`, `Button variant="brand"`.
 
 ## Antipatterns
 
@@ -103,7 +103,7 @@ Every antipattern of the frontend, by number. Older records cite these numbers.
 |---|---|---|
 | 1 | Hand-rolled modals (`fixed inset-0 bg-black/50`): no focus trap, Esc or aria | [design-system.md](design-system.md#antipatterns) |
 | 2 | Raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<label>` | [design-system.md](design-system.md#antipatterns) |
-| 3 | Raw palette colors, hex values, `text-white`/`bg-black` on surfaces, screens hardcoded to one theme | [design-system.md](design-system.md#antipatterns) |
+| 3 | Raw palette colors, hex values, `text-white`/`bg-black` on surfaces | [design-system.md](design-system.md#antipatterns) |
 | 4 | Retyping the brand color, or `text-white` on a brand fill (3.2:1, fails AA) | [design-system.md](design-system.md#antipatterns) |
 | 5 | Forms with `useState` per field and hand-written validation | [forms.md](forms.md#antipatterns) |
 | 6 | Casting errors inline (`err as { response?: { data?: { message?: string } } }`) or copying an `extractErrorMessage` per file | [data-layer.md](data-layer.md#antipatterns) |

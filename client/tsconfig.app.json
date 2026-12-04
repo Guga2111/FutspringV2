@@ -28,7 +28,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"],
+  "include": ["src", ".storybook/preview.ts", ".storybook/stories"],
   // the service worker has its own tsconfig (WebWorker lib, no DOM)
   "exclude": ["src/sw.ts"]
 }

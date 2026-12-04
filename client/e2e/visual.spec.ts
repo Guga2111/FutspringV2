@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
+import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
-import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, readOnlySubscription, scheduledDaily } from "./fixtures"
+import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
 
 const PELADA = `/pelada/${PELADA_ID}`
 
@@ -8,8 +9,8 @@ const PELADA = `/pelada/${PELADA_ID}`
 // mask: elements painted over in the shot
 const pages: { name: string; path: string; auth?: boolean; ready?: string; mask?: string }[] = [
   // the rotated photo prints: a photo resampled under a rotation differs by a few hundred scattered
-  // pixels between arm64 (local) and amd64 (CI); their paper frames stay in the shot
-  { name: "landing", path: "/", auth: false, ready: "h1", mask: '[aria-labelledby="campeoes-title"] figure[data-reveal] img' },
+  // pixels between arm64 (local) and amd64 (CI); their frames stay in the shot
+  { name: "landing", path: "/", auth: false, ready: "h1", mask: '[aria-labelledby="campeoes-title"] figure[data-champion-print] img' },
   { name: "auth", path: "/auth", auth: false, ready: "form" },
   { name: "auth-register", path: "/auth?tab=register", auth: false, ready: "form" },
   { name: "join-link", path: "/join/Mw.8f3a9c2e7b1d4f60a5c8e2b7d9f1a3c5", auth: false },
@@ -70,18 +71,25 @@ async function settle(page: Page) {
   await page.mouse.move(0, 0)
   await page.waitForLoadState("networkidle")
   await expect(page.locator(".animate-pulse")).toHaveCount(0)
-  const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }))
   await page.evaluate(async () => {
-    for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
-      window.scrollTo(0, y)
+    const scroller = (matchMedia("(min-width: 768px)").matches && document.querySelector<HTMLElement>("[data-app-scroll]")) || document.scrollingElement
+    if (!scroller) return
+    const scroll = scroller.scrollTop
+    for (let y = 0; y < scroller.scrollHeight; y += scroller.clientHeight) {
+      scroller.scrollTop = y
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }
+    scroller.scrollTop = scroll
   })
-  await page.evaluate(({ x, y }) => window.scrollTo(x, y), scroll)
   await page.waitForLoadState("networkidle")
   await page.evaluate(async () => {
     const images = Array.from(document.images)
-    for (const image of images) image.loading = "eager"
+    for (const image of images) {
+      image.loading = "eager"
+      // Full-page capture can rasterize offscreen images after decode() resolves.
+      // Ask Chromium to paint them with the rest of the frame.
+      if (image.decoding === "async") image.decoding = "sync"
+    }
     await Promise.all(images.map((image) => image.decode().catch(() => undefined)))
     await document.fonts.ready
   })
@@ -91,6 +99,32 @@ async function settle(page: Page) {
 // runs; a token change still alters nearly every pixel
 // (the config's absolute maxDiffPixels is lifted here, the ratio is the limit)
 const DIALOG_SHOT = { maxDiffPixelRatio: 0.04, maxDiffPixels: Number.MAX_SAFE_INTEGER }
+
+async function shot(page: Page, name: string, mask?: string) {
+  const options = { fullPage: true, mask: mask ? [page.locator(mask)] : [] }
+  const viewport = page.viewportSize()
+  const scroller = page.locator("[data-app-scroll]")
+  if (viewport && test.info().project.name.startsWith("desktop") && await scroller.count()) {
+    const { overflow, scrollTop } = await scroller.evaluate((element) => ({
+      overflow: element.scrollHeight - element.clientHeight,
+      scrollTop: element.scrollTop,
+    }))
+    if (overflow > 0) {
+      // Playwright expands the document for a full-page shot. The desktop frame scrolls inside it.
+      try {
+        await page.setViewportSize({ ...viewport, height: viewport.height + overflow })
+        await expect.poll(() => scroller.evaluate((element) => element.scrollHeight - element.clientHeight),
+          { message: "the desktop frame fits its entire content" }).toBe(0)
+        await expect(page).toHaveScreenshot(name, options)
+      } finally {
+        await page.setViewportSize(viewport)
+        await scroller.evaluate((element, top) => { element.scrollTop = top }, scrollTop)
+      }
+      return
+    }
+  }
+  await expect(page).toHaveScreenshot(name, options)
+}
 
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
@@ -106,7 +140,7 @@ for (const { name, path, auth, ready, mask } of pages) {
   test(`page ${name}`, async ({ page }) => {
     const unmatched = await open(page, path, auth, ready)
     await expectNoHorizontalScroll(page)
-    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: mask ? [page.locator(mask)] : [] })
+    await shot(page, `${name}.png`, mask)
     expect(unmatched, "requests without a fixture").toEqual([])
   })
 }
@@ -126,13 +160,61 @@ for (const [context, userAgent] of Object.entries(USER_AGENTS)) {
     test(`page install-${context}`, async ({ page }) => {
       const unmatched = await open(page, "/instalar", false, "h1")
       await expectNoHorizontalScroll(page)
-      await expect(page).toHaveScreenshot(`install-${context}.png`, { fullPage: true })
+      await shot(page, `install-${context}.png`)
       expect(unmatched, "requests without a fixture").toEqual([])
     })
   })
 }
 
 // On a phone's browser, Home offers the install (the default user agent is a desktop, so the card is hidden there)
+test("home ticket stays in place when attendance changes and the trophy expands on focus", async ({ page }) => {
+  let confirmed = false
+  const unmatched = await open(page, "/home", true, "h1", async (p) => {
+    await p.route(/\/api\/v1\/dailies\/\d+\/confirm$/, async (route) => {
+      confirmed = route.request().method() === "POST"
+      await route.fulfill({ json: { confirmedPlayerCount: confirmed ? 8 : 7, isConfirmed: confirmed } })
+    })
+    await p.route("**/api/v1/peladas/my", (route) => route.fulfill({
+      json: myPeladas.map((pelada) => ({
+        ...pelada,
+        nextDaily: pelada.nextDaily && { ...pelada.nextDaily, confirmedCount: confirmed ? 8 : 7, isConfirmed: confirmed },
+      })),
+    }))
+  })
+  const ticket = page.getByRole("region", { name: "Próxima sessão" })
+  const confirm = ticket.getByRole("button", { name: "Confirmar presença", exact: true })
+  const withdraw = ticket.getByRole("button", { name: "Desistir", exact: true })
+  await confirm.scrollIntoViewIfNeeded()
+  const actionSize = () => ticket.getByRole("button").evaluate((el) => ({
+    height: el.clientHeight,
+    offset: el.getBoundingClientRect().top - el.closest("[aria-labelledby]")!.getBoundingClientRect().top,
+  }))
+  const before = await actionSize()
+  await confirm.click()
+  await expect(ticket.getByText("Você vai")).toBeVisible()
+  await expect(withdraw).toBeEnabled()
+  expect(await actionSize()).toEqual(before)
+  expect(before.height).toBe(40)
+  await withdraw.click()
+  await expect(confirm).toBeEnabled()
+  expect(await actionSize()).toEqual(before)
+
+  const trophy = page.getByRole("img", { name: "Seu time foi campeão" })
+  const size = () => trophy.evaluate((el) => el.getBoundingClientRect().width)
+  expect(await size()).toBe(32)
+  await trophy.hover()
+  await expect.poll(size).toBeGreaterThan(32)
+  await page.mouse.move(0, 0)
+  await expect.poll(size).toBe(32)
+  await trophy.focus()
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Shift+Tab")
+  await expect(trophy).toBeFocused()
+  await expect.poll(size).toBeGreaterThan(32)
+  await expectNoHorizontalScroll(page)
+  expect(unmatched).toEqual([])
+})
+
 test.describe("home on an iPhone", () => {
   test.use({ userAgent: USER_AGENTS.ios })
 
@@ -145,13 +227,35 @@ test.describe("home on an iPhone", () => {
   })
 })
 
-// The chat as a page (the mobile header's icon opens it). The tests abort the realtime connection: the shot waits for
-// the chat's last state after the retries, so it is the same on every run
+const chatMessages: MessageDTO[] = [
+  { id: 1, sender: { id: 2, username: "Bruno", image: null, isDeleted: false }, content: "Quem leva a bola amanhã?", sentAt: "2026-11-04T17:42:00Z" },
+  { id: 2, sender: { id: 1, username: "Leal", image: null, isDeleted: false }, content: "Eu levo. Até amanhã!", sentAt: "2026-11-04T17:50:00Z" },
+]
+const mockChatHistory = (page: Page) =>
+  page.route(/\/peladas\/\d+\/messages(?:\?|$)/, (route) => route.fulfill({ json: chatMessages }))
+
+// The mocked realtime connection is offline; wait for the error after retries before taking the shot.
 test("page pelada-chat", async ({ page }) => {
-  const unmatched = await open(page, `${PELADA}/chat`, true, "form")
+  const unmatched = await open(page, `${PELADA}/chat`, true, "form", mockChatHistory)
   await expect(page.getByText("Sem conexão com o chat")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(chatMessages[1].content)).toBeVisible()
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("pelada-chat.png", { fullPage: true })
+  await shot(page, "pelada-chat.png")
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+test("pelada-chat popover", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("desktop"), "the popover lives from md")
+  const unmatched = await open(page, PELADA, true, "h1", mockChatHistory)
+  const trigger = page.getByRole("button", { name: "Abrir chat" })
+  await trigger.click()
+  const popover = page.getByRole("dialog", { name: "Chat da pelada" })
+  await expect(popover.getByText("Sem conexão com o chat")).toBeVisible({ timeout: 30_000 })
+  await expect(popover.getByText(chatMessages[1].content)).toBeVisible()
+  await expect(popover).toHaveScreenshot("pelada-chat-popover.png")
+  await page.keyboard.press("Escape")
+  await expect(popover).not.toBeVisible()
+  await expect(trigger).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -174,35 +278,179 @@ for (const role of ["admin", "player"] as const) {
   })
 }
 
-// Collapsed sidebar: every row is one 40 px square at the same x (icons and avatars on one axis)
+// Collapsed sidebar: icons, the logo toggle, the add action and avatars share the 48 px rail’s axis.
 test("sidebar collapsed", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("desktop"), "the sidebar lives from md")
   await page.addInitScript(() => localStorage.setItem("sidebar_open", "false"))
   await open(page, PELADA)
   const sidebar = page.locator('[data-sidebar="sidebar"]')
-  const left = (await sidebar.boundingBox())?.x ?? 0
+  const rail = await sidebar.boundingBox()
+  expect(rail?.width).toBe(48)
   const tiles = sidebar.locator('[data-sidebar="header"] button, [data-sidebar="menu-button"], [aria-label="Nova pelada"]')
-  expect(await tiles.count()).toBeGreaterThanOrEqual(6)
+  await expect(tiles).toHaveCount(myPeladas.length + 3)
   for (const box of await tiles.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
-    expect({ x: box.x - left, width: box.width, height: box.height }).toEqual({ x: 12, width: 40, height: 40 })
+    expect(box.x + box.width / 2).toBe((rail?.x ?? 0) + 24)
+    expect(box.width).toBe(box.height)
   }
   await expect(sidebar).toHaveScreenshot("sidebar-collapsed.png")
 })
 
+test("shell: invitations open, close with Escape and use the existing decline action", async ({ page }) => {
+  let declined = false
+  const unmatched = await open(page, "/home", true, "h1, h2", async (p) => {
+    await p.route(/\/api\/v1\/invitations\/900\/decline$/, async (route) => {
+      expect(route.request().method()).toBe("POST")
+      declined = true
+      await route.fulfill({ status: 204 })
+    })
+    await p.route(/\/api\/v1\/invitations(?:\?|$)/, async (route) => {
+      if (declined) await route.fulfill({ json: [] })
+      else await route.fallback()
+    })
+  })
+  const trigger = page.getByRole("button", { name: "Convites, 1 pendente" })
+  const dialog = page.getByRole("dialog", { name: "Convites" })
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole("link", { name: "Ver detalhes do convite para Racha da Firma" })).toHaveAttribute("href", "/invitations/900")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await dialog.getByRole("button", { name: "Recusar", exact: true }).click()
+  await expect(dialog.getByText("Nenhum convite pendente")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Convites", exact: true })).toBeVisible()
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+test("shell: accepting an invitation opens the pelada returned by the API", async ({ page }) => {
+  const unmatched = await open(page, "/home", true, "h1, h2", (p) =>
+    p.route(/\/api\/v1\/invitations\/900\/accept$/, async (route) => {
+      expect(route.request().method()).toBe("POST")
+      await route.fulfill({ json: { peladaId: PELADA_ID } })
+    }),
+  )
+  await page.getByRole("button", { name: "Convites, 1 pendente" }).click()
+  const dialog = page.getByRole("dialog", { name: "Convites" })
+  await dialog.getByRole("button", { name: "Aceitar", exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`${PELADA}$`))
+  await expect(dialog).toBeHidden()
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+test("shell: desktop keeps the frame while settings hashes and route changes scroll their intended surface", async ({ page }) => {
+  await open(page, "/settings#notificacoes", true, "#notificacoes")
+  const card = page.locator("#notificacoes")
+  const scroll = page.locator("[data-app-scroll]")
+  const desktop = page.viewportSize()?.width === 1280
+  await expect.poll(async () => desktop ? scroll.evaluate((el) => el.scrollTop) : page.evaluate(() => scrollY)).toBeGreaterThan(8)
+  if (desktop) {
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    const header = page.locator(".desktop-app-header")
+    await expect(header).toHaveAttribute("data-scrolled", "")
+    expect((await card.boundingBox())?.y).toBeGreaterThanOrEqual(68)
+    const scrollTop = await scroll.evaluate((el) => el.scrollTop)
+    await header.getByRole("button", { name: /^Convites/ }).focus()
+    expect(await scroll.evaluate((el) => el.scrollTop)).toBe(scrollTop)
+  }
+  await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Início" }).click()
+  await expect(page).toHaveURL(/\/home$/)
+  await expect.poll(async () => desktop ? scroll.evaluate((el) => el.scrollTop) : page.evaluate(() => scrollY)).toBe(0)
+})
+
+test("shell: area links fit at the desktop breakpoint", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("desktop"), "this check exercises the md layout")
+  await page.setViewportSize({ width: 768, height: 800 })
+  await open(page, `${PELADA}/ranking`)
+  const header = page.locator(".desktop-app-header")
+  const areas = header.getByRole("navigation", { name: "Áreas da pelada" })
+  await expect(areas.getByRole("link", { name: "Ranking" })).toHaveAttribute("aria-current", "page")
+  expect(await header.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await expectNoHorizontalScroll(page)
+})
+
+// The ranking's three actions: direct pills below md, the "Ações" menu from md. Returns the control that opened
+// the dialog, where the focus goes back when it closes
+async function openRankingAction(page: Page, pill: "Comparar" | "Histórico" | "Presença", item: string): Promise<Locator> {
+  if (test.info().project.name.startsWith("desktop")) {
+    const trigger = page.getByRole("button", { name: "Ações", exact: true })
+    await trigger.click()
+    await page.getByRole("menuitem", { name: item }).click()
+    return trigger
+  }
+  const trigger = page.getByRole("button", { name: pill, exact: true })
+  await trigger.click()
+  return trigger
+}
+
+async function pickOption(page: Page, combobox: Locator, name: string) {
+  await combobox.click()
+  await page.getByRole("option", { name, exact: true }).click()
+}
+
+test("ranking: sorting from the keyboard keeps the column label in place", async ({ page }) => {
+  await open(page, `${PELADA}/ranking`)
+  const button = page.getByRole("button", { name: "Ordenar por assistências" })
+  const header = page.getByRole("columnheader", { name: "Ordenar por assistências" })
+  const label = button.getByText("A", { exact: true })
+  // the sorted label turns semibold (a wider glyph), so its centre is what stays in place
+  const centre = async () => {
+    const box = await label.boundingBox()
+    return box ? box.x + box.width / 2 : Number.NaN
+  }
+  const before = await centre()
+  await expect(header).toHaveAttribute("aria-sort", "none")
+  await button.focus()
+  await page.keyboard.press("Enter")
+  await expect(header).toHaveAttribute("aria-sort", "descending")
+  await expect(page.getByText("12 classificados, ordenados por assistências", { exact: true })).toBeVisible()
+  expect(await centre(), "the label does not move when the arrow appears").toBeCloseTo(before, 0)
+  await page.keyboard.press("Enter")
+  await expect(header).toHaveAttribute("aria-sort", "ascending")
+  await expect(page.getByRole("columnheader", { name: "Ordenar por gols" })).toHaveAttribute("aria-sort", "none")
+  await expect(page.getByText("ordenados por assistências, do menor para o maior")).toBeVisible()
+})
+
 test("dialog compare players", async ({ page }) => {
   await open(page, `${PELADA}/ranking`)
-  await page.getByRole("button", { name: "Ações", exact: true }).click()
-  await page.getByRole("option", { name: /Comparar Jogadores/ }).click()
+  const trigger = await openRankingAction(page, "Comparar", "Comparar jogadores")
+  const dialog = page.getByRole("dialog", { name: "Comparar jogadores" })
+  await expect(dialog).toBeVisible()
+  await pickOption(page, dialog.getByRole("combobox", { name: "Jogador A" }), "Leal")
+  await pickOption(page, dialog.getByRole("combobox", { name: "Jogador B" }), "Bruno")
+  await expect(dialog.getByText("Contribuições")).toBeVisible()
   await settle(page)
-  await expect(page.getByRole("dialog")).toHaveScreenshot("dialog-compare-players.png", DIALOG_SHOT)
+  await expect(dialog).toHaveScreenshot("dialog-compare-players.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test("dialog player history", async ({ page }) => {
+  await open(page, `${PELADA}/ranking`)
+  const trigger = await openRankingAction(page, "Histórico", "Histórico do jogador")
+  const dialog = page.getByRole("dialog", { name: "Histórico do jogador" })
+  await expect(dialog).toBeVisible()
+  await pickOption(page, dialog.getByRole("combobox", { name: "Selecionar jogador" }), "Leal")
+  await expect(dialog.getByText("Últimas 5 de 10 sessões")).toBeVisible()
+  await settle(page)
+  await expect(dialog).toHaveScreenshot("dialog-player-history.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
 })
 
 test("dialog attendance ranking", async ({ page }) => {
   await open(page, `${PELADA}/ranking`)
-  await page.getByRole("button", { name: "Ações", exact: true }).click()
-  await page.getByRole("option", { name: /Ranking de Presença/ }).click()
+  const trigger = await openRankingAction(page, "Presença", "Ranking de presença")
+  const dialog = page.getByRole("dialog", { name: "Ranking de presença" })
+  await expect(dialog).toBeVisible()
   await settle(page)
-  await expect(page.getByRole("dialog")).toHaveScreenshot("dialog-attendance-ranking.png", DIALOG_SHOT)
+  await expect(dialog).toHaveScreenshot("dialog-attendance-ranking.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
 })
 
 test("dialog results", async ({ page }) => {
@@ -247,7 +495,12 @@ test("sheet create pelada", async ({ page }) => {
     await p.route(/\/api\/v1\/peladas\/\d+\/image$/, (route) =>
       route.fulfill({ status: 500, json: { status: 500, message: "Ocorreu um erro inesperado", timestamp: NOW } }))
   })
-  await page.getByRole("button", { name: "Nova pelada", exact: true }).last().click()
+  if (page.viewportSize()!.width < 768) {
+    await page.getByRole("button", { name: "Criar", exact: true }).click()
+    await page.getByRole("dialog", { name: "Criar", exact: true }).getByText("Criar pelada", { exact: true }).click()
+  } else {
+    await page.getByRole("main").getByRole("button", { name: "Nova pelada", exact: true }).click()
+  }
   const sheet = page.getByRole("dialog", { name: "Criar Pelada" })
   await expect(sheet).toBeVisible()
   await settle(page)
@@ -322,11 +575,15 @@ test("teams editor", async ({ page }, testInfo) => {
 })
 
 test("sessions gallery", async ({ page }) => {
-  const unmatched = await open(page, `${PELADA}/sessoes`)
+  const unmatched = await open(page, `${PELADA}/sessoes`, true, "h1, h2", (p) =>
+    p.route(/\/peladas\/\d+\/dailies$/, (route) => route.fulfill({
+      json: dailies.map((daily) => daily.id === FINISHED_ID ? { ...daily, championImage: "visual-home-champions.webp" } : daily),
+    })))
   await page.getByRole("radio", { name: "Ver em galeria" }).click()
+  await expect(page.getByRole("img", { name: /^Campeões de/ })).toBeVisible()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("pelada-sessions-gallery.png", { fullPage: true })
+  await shot(page, "pelada-sessions-gallery.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -339,7 +596,7 @@ test("subscription: read-only pelada, as its creator", async ({ page }) => {
   await expect(notice.getByRole("link", { name: "Assinar" })).toHaveAttribute("href", `${PELADA}/assinatura`)
   await expect(page.getByRole("button", { name: "Pelada em somente leitura" })).toBeDisabled()
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("subscription-read-only.png", { fullPage: true })
+  await shot(page, "subscription-read-only.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -360,7 +617,7 @@ test("subscription: read-only session, as an admin who isn't the creator", async
   await expect(page.getByRole("button", { name: "Confirmar sessão" })).toBeDisabled()
   await expect(page.getByRole("button", { name: "Importar mensagem" })).toBeDisabled()
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("subscription-read-only-session.png", { fullPage: true })
+  await shot(page, "subscription-read-only-session.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -375,8 +632,14 @@ test("account settings: pending items block the deletion", async ({ page }) => {
 
 test("account settings: delete account dialog", async ({ page }) => {
   await open(page, "/settings")
-  await page.locator("#excluir-conta").getByRole("button", { name: "Excluir conta" }).click()
-  await expect(page.getByRole("alertdialog")).toHaveScreenshot("dialog-delete-account.png", DIALOG_SHOT)
+  const trigger = page.locator("#excluir-conta").getByRole("button", { name: "Excluir conta" })
+  await trigger.click()
+  await page.mouse.move(0, 0)
+  const dialog = page.getByRole("alertdialog")
+  await expect(dialog).toHaveScreenshot("dialog-delete-account.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
 })
 
 // The "Notificações" card per Web Push state of this device. The Push switches show the saved value but only
@@ -440,9 +703,57 @@ test("invitations: history, no active link", async ({ page }) => {
   await page.getByRole("tab", { name: "Histórico" }).click()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("pelada-invitations-history.png", { fullPage: true })
+  await shot(page, "pelada-invitations-history.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
+
+test("pelada dialog create session", async ({ page }) => {
+  await open(page, `${PELADA}/sessoes`)
+  const trigger = page.getByRole("button", { name: "Nova sessão" })
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Criar sessão" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveScreenshot("pelada-create-session.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+})
+
+test("pelada dialog invite player", async ({ page }) => {
+  const unmatched = await open(page, `${PELADA}/membros`, true, "h1, h2", (p) =>
+    p.route(/\/users\/search\?/, (route) => route.fulfill({ json: [peladaInvitationsPending[0].recipient] })))
+  const trigger = page.getByRole("button", { name: "Convidar jogador" })
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Convidar jogador" })
+  await dialog.getByRole("searchbox", { name: "Buscar jogador" }).fill(peladaInvitationsPending[0].recipient.username)
+  await expect(dialog.getByRole("button", { name: "Convidar", exact: true })).toBeVisible()
+  await expect(dialog).toHaveScreenshot("pelada-invite-player.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).not.toBeVisible()
+  await expect(trigger).toBeFocused()
+  expect(unmatched, "requests without a fixture").toEqual([])
+})
+
+for (const action of [
+  { area: "membros", menu: "Ações de Bruno", item: "Definir estrelas", title: "Definir estrelas", image: "pelada-member-stars" },
+  { area: "membros", menu: "Ações de Bruno", item: "Remover", title: "Remover jogador", image: "pelada-member-remove" },
+  { area: "convites", menu: `Ações do convite de ${peladaInvitationsPending[0].recipient.username}`, item: "Cancelar convite", title: "Cancelar convite?", image: "pelada-invitation-cancel" },
+  { area: "convites", menu: "Mais ações do link", item: "Revogar link", title: "Revogar o link?", image: "pelada-invite-link-revoke" },
+]) {
+  test(`pelada dialog ${action.image}`, async ({ page }) => {
+    const unmatched = await open(page, `${PELADA}/${action.area}`)
+    await page.getByRole("button", { name: action.menu, exact: true }).click()
+    await page.getByRole("menuitem", { name: action.item, exact: true }).click()
+    const dialog = page.getByRole(action.area === "convites" || action.item === "Remover" ? "alertdialog" : "dialog", { name: action.title })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveScreenshot(`${action.image}.png`, DIALOG_SHOT)
+    await page.keyboard.press("Escape")
+    await expect(dialog).not.toBeVisible()
+    expect(unmatched, "requests without a fixture").toEqual([])
+  })
+}
 
 const FINANCE = `${PELADA}/financeiro`
 
@@ -450,10 +761,14 @@ test("finance manager: collection with its Pix", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("button", { name: /Mensalidade de novembro/ }).click()
   await page.getByRole("button", { name: "Informações da cobrança e Pix" }).click()
-  // the click scrolls the trigger into view, and a full-page shot draws the fixed sidebar at that scroll offset
-  await page.evaluate(() => window.scrollTo(0, 0))
+  // The click scrolls the trigger into view. Restore the top of the shell for the page shot.
+  await page.evaluate(() => {
+    const scroller = matchMedia("(min-width: 768px)").matches && document.querySelector("[data-app-scroll]")
+    if (scroller) scroller.scrollTo(0, 0)
+    else window.scrollTo(0, 0)
+  })
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-detail-manager.png", { fullPage: true })
+  await shot(page, "finance-detail-manager.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -465,7 +780,7 @@ test("finance manager: selecting charges to receive", async ({ page }) => {
   await expect(page.getByRole("toolbar", { name: "Ações em massa" })).toBeVisible()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("finance-detail-selection.png", { fullPage: true })
+  await shot(page, "finance-detail-selection.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -476,12 +791,17 @@ test("finance manager: deep link and WhatsApp message", async ({ page }) => {
   // the link of the message opens the collection directly
   await page.goto(`${FINANCE}/${financeDetail.collection.id}`)
   await expect(page.getByRole("heading", { name: financeDetail.collection.name })).toBeVisible({ timeout: READY_TIMEOUT })
-  await page.getByRole("button", { name: "Opções da cobrança" }).click()
+  const options = page.getByRole("button", { name: "Opções da cobrança" })
+  await options.click()
   await page.getByRole("menuitem", { name: "Compartilhar no WhatsApp" }).click()
   const dialog = page.getByRole("dialog", { name: "Compartilhar no WhatsApp" })
   await expect(dialog.getByLabel("Mensagem")).toHaveValue(new RegExp(`financeiro/${financeDetail.collection.id}/paguei$`))
   await settle(page)
   await expect(page).toHaveScreenshot("finance-whatsapp.png", DIALOG_SHOT)
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(options).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -489,7 +809,7 @@ test("finance manager: cash with numbered pages", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("tab", { name: "Caixa" }).click()
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-cash.png", { fullPage: true })
+  await shot(page, "finance-cash.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -497,26 +817,30 @@ test("finance manager: settings", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("tab", { name: "Configurações" }).click()
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-settings.png", { fullPage: true })
+  await shot(page, "finance-settings.png")
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
-test("finance manager: history with filters", async ({ page }, testInfo) => {
+test("finance manager: history with filters", async ({ page }) => {
   const unmatched = await open(page, FINANCE)
   await page.getByRole("tab", { name: "Histórico" }).click()
   await expect(page.getByText("Chegou só no segundo tempo")).toBeVisible()
   await settle(page)
   await expectNoHorizontalScroll(page)
-  await expect(page).toHaveScreenshot("finance-history.png", { fullPage: true })
+  await shot(page, "finance-history.png")
   await page.getByRole("radio", { name: "Pagamentos" }).click()
   await expect(page.getByText("Chegou só no segundo tempo")).toHaveCount(0)
   // the period popover: two months on desktop, one at 375 px
-  if (testInfo.project.name.startsWith("desktop")) {
-    await page.getByRole("button", { name: "Todo o período" }).click()
-    await expect(page.getByRole("dialog")).toBeVisible()
-    await settle(page)
-    await expect(page).toHaveScreenshot("finance-history-period.png", DIALOG_SHOT)
-  }
+  const period = page.getByRole("button", { name: "Todo o período" })
+  await period.click()
+  const calendar = page.getByRole("dialog")
+  await expect(calendar).toBeVisible()
+  await settle(page)
+  await expectNoHorizontalScroll(page)
+  await expect(page).toHaveScreenshot("finance-history-period.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(calendar).toBeHidden()
+  await expect(period).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -533,7 +857,7 @@ test("finance admin who isn't a responsável: member view, notice and the respon
   await page.goto(FINANCE)
   await expect(page.getByText("Você não é responsável financeiro")).toBeVisible({ timeout: READY_TIMEOUT })
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-admin-not-manager.png", { fullPage: true })
+  await shot(page, "finance-admin-not-manager.png")
   await page.getByRole("button", { name: "Escolher responsáveis" }).click()
   await expect(page.getByText("Responsáveis financeiros", { exact: true })).toBeVisible()
   await expect(page.getByText("Pix para receber")).toHaveCount(0)
@@ -548,12 +872,14 @@ test("finance member: my charges, Pix and report", async ({ page }) => {
   await page.route(/\/finance\/lists\/\d+$/, (route) => route.fulfill({ json: financeMemberDetail }))
   await login(page)
   await page.goto(FINANCE)
-  await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: READY_TIMEOUT })
+  await expect(page.getByRole("heading", { name: "Minhas cobranças" })).toBeVisible({ timeout: READY_TIMEOUT })
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-member.png", { fullPage: true })
+  await shot(page, "finance-member.png")
   await page.getByRole("button", { name: /Mensalidade de novembro/ }).click()
+  await expect(page.getByRole("heading", { name: financeMemberDetail.collection.name })).toBeVisible({ timeout: READY_TIMEOUT })
+  await expect(page.getByRole("img", { name: "QR Code Pix", exact: true })).toBeVisible()
   await settle(page)
-  await expect(page).toHaveScreenshot("finance-member-detail.png", { fullPage: true })
+  await shot(page, "finance-member-detail.png")
   await page.getByRole("button", { name: "Informar pagamento" }).click()
   await settle(page)
   await expect(page.getByRole("dialog")).toHaveScreenshot("finance-member-report.png", DIALOG_SHOT)
@@ -590,12 +916,16 @@ test("finance tour on the first visit", async ({ page }) => {
 
 test("admin: record a payment", async ({ page }) => {
   const unmatched = await open(page, "/admin/peladas/13")
-  await page.getByRole("button", { name: "Registrar pagamento" }).click()
+  const trigger = page.getByRole("button", { name: "Registrar pagamento" })
+  await trigger.click()
   const sheet = page.getByRole("dialog", { name: "Registrar pagamento" })
   // the plan the creator claimed, with its list price
   await expect(sheet.getByLabel("Valor cobrado (R$)")).toHaveValue("299,00")
   await settle(page)
   await expect(page).toHaveScreenshot("admin-record-payment.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(sheet).toBeHidden()
+  await expect(trigger).toBeFocused()
   expect(unmatched, "requests without a fixture").toEqual([])
 })
 
@@ -604,5 +934,43 @@ test("admin: someone who isn't a platform admin gets the 404", async ({ page }) 
     p.route(/\/api\/v1\/platform\/overview$/, (route) =>
       route.fulfill({ status: 404, json: { status: 404, message: "Recurso não encontrado", timestamp: NOW.toISOString() } })))
   await expect(page.getByRole("heading", { name: "Bola fora" })).toBeVisible()
-  await expect(page).toHaveURL(/\/404$/)
+  await expect(page.getByRole("navigation", { name: "Áreas do painel" })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/admin$/)
+})
+
+test("admin: a pending payment response stays on its own pelada", async ({ page }) => {
+  let releasePayment = () => {}
+  const pendingPayment = new Promise<void>((resolve) => { releasePayment = resolve })
+  await open(page, "/admin/peladas/13", true, "h1", async (p) => {
+    await p.route("**/api/v1/platform/peladas/13/payments", async (route) => {
+      await pendingPayment
+      await route.fulfill({ json: platformPelada })
+    })
+    await p.route("**/api/v1/platform/peladas/14", (route) => route.fulfill({
+      json: { ...platformPelada, pelada: { ...platformPelada.pelada, id: 14, name: "Pelada do bairro" } },
+    }))
+  })
+
+  await page.getByRole("button", { name: "Registrar pagamento" }).click()
+  const request = page.waitForRequest("**/api/v1/platform/peladas/13/payments")
+  const sheet = page.getByRole("dialog", { name: "Registrar pagamento" })
+  await sheet.getByRole("button", { name: "Registrar pagamento" }).click()
+  await request
+
+  // A same-document history navigation must discard the first route's in-flight UI state.
+  try {
+    await page.evaluate(() => {
+      history.pushState(null, "", "/admin/peladas/14")
+      window.dispatchEvent(new PopStateEvent("popstate"))
+    })
+    await expect(page.getByRole("heading", { name: "Pelada do bairro" })).toBeVisible()
+    const response = page.waitForResponse("**/api/v1/platform/peladas/13/payments")
+    releasePayment()
+    await response
+    await page.waitForLoadState("networkidle")
+    await expect(page.getByRole("heading", { name: "Pelada do bairro" })).toBeVisible()
+    await expect(sheet).toBeHidden()
+  } finally {
+    releasePayment()
+  }
 })

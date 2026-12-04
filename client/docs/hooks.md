@@ -53,23 +53,23 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 
 | Hook | Where | Owns |
 |---|---|---|
-| `usePeladaDetail` | `pelada/hooks` | pelada, sessions, ranking and awards of the pelada layout; `merge*` / `drop*` helpers |
+| `usePeladaDetail` | `pelada/hooks` | pelada, sessions, ranking and awards of the pelada layout; `merge*` / `drop*` helpers; `rankingFailed` / `awardsFailed` (the first read failed, a failed reload keeps the data) with `refetchRanking` / `refetchAwards` |
 | `usePeladaActions` | `pelada/hooks` | member commands (single and bulk) and the caller's attendance in the next session |
 | `usePeladaWorkspace` | `pelada/hooks` | what the pelada layout passes to its areas through `<Outlet context>` |
 | `usePeladaChat` | `pelada/hooks` | chat history, the pelada topic and the error queue |
-| `usePeladaAttendance`, `usePlayerPeladaHistory`, `useComparePlayers` | `pelada/hooks` | the ranking dialogs' data |
+| `usePeladaAttendance`, `usePlayerPeladaHistory`, `useComparePlayers` | `pelada/hooks` | the ranking dialogs' data (`useComparePlayers` reports `error` for a pair that failed) |
 | `useUserSearch` | `pelada/hooks` | debounced user search (`tooShort` below 3 characters) |
 | `useCreatePeladaForm` | `pelada/hooks` | the "Criar Pelada" Sheet |
 | `useSessionsView` | `pelada/hooks` | Lista / Galeria choice in `localStorage.sessions_view` |
 | `useDailyDetail`, `useDailyActions`, `useDailyModals` | `daily/hooks` | session detail, its commands and its dialogs |
-| `useTeamsEditor`, `useResultsForm`, `useFinalizeForm`, `useImportFromMessage` | `daily/hooks` | the session's forms |
+| `useTeamsEditor`, `useResultsForm`, `useFinalizeForm`, `useImportFromMessage`, `useDeleteDailyForm` | `daily/hooks` | the session's forms |
 | `useProfile` | `profile/hooks` | profile page (`loading \| ready \| forbidden \| notFound \| error`) |
-| `useUserStats`, `useUpcomingAttendance` | `home/hooks` | "Seus números" and the Home cards' confirm / withdraw |
+| `useHomeData`, `useUpcomingAttendance` | `home/hooks` | Account-keyed totals and Home session summary in parallel. Confirm / withdraw merges the server count and caller state into the shared list, then reloads the three-player preview. |
 | `usePeladaSettings`, `useSettingsSubmit` | `pelada-settings/hooks` | the settings page's pelada and each card's submit |
 | `useProfileSettings`, `useChangePassword`, `useDeletionBlockers`, `useAccountExport`, `useDeleteAccount` | `account-settings/hooks` | the `/settings` cards |
 | `useNotificationPreferences`, `useEmailUnsubscribe` | `notification-settings/hooks` | notification preferences and the unsubscribe page |
 | `useLoginForm`, `useRegisterForm`, `useForgotPasswordForm`, `useResetPasswordForm` | `auth/hooks` | the auth forms |
-| `useInvitation`, `useInvitations`, `useInvitePreview`, `useInvitationResponse`, `useInviteLink` | `invitations/hooks` | invitation screens and the share link |
+| `useInvitation`, `useInvitations`, `useInvitePreview`, `useInvitationResponse`, `useInviteLink` | `invitations/hooks` | invitation screens, share link and shell popover responses |
 | `usePeladaSubscription` | `subscription/hooks` | the creator's Assinatura area (idle for anyone else) |
 | `usePlatformRequest` (+ `usePageOf`, `useDebouncedValue`), `usePlatformPeladaActions` | `platform/hooks` | the platform admin panel |
 | `useFinance` and the other finance hooks | `finance/hooks` | see [finance.md](finance.md) |
@@ -78,7 +78,7 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 | `useSelection` | `src/hooks` | selection mode of a list (members, finance charges) |
 | `useNowUntil`, `useSelfConfirm` | `src/hooks` | the confirm button's state from `getSelfConfirmState` |
 | `usePushSubscription` (+ `syncPushSubscription`) | `src/hooks` | Web Push on this device |
-| `useReload`, `useImageUrl`, `useMobileShell`, `useEdgeSwipeBack`, `useVirtualKeyboard`, `usePwaInstall`, `useOnline`, `useTheme`, `useScrollToHash`, `useIsMobile`, `useAuth` | `src/hooks` | shell and platform helpers (see [navigation.md](navigation.md), [pwa.md](pwa.md), [data-layer.md](data-layer.md)) |
+| `useReload`, `useImageUrl`, `useMobileShell`, `useEdgeSwipeBack`, `useVirtualKeyboard`, `usePwaInstall`, `useOnline`, `useScrollToHash`, `useIsMobile`, `useAuth` | `src/hooks` | shell and platform helpers (see [navigation.md](navigation.md), [pwa.md](pwa.md), [data-layer.md](data-layer.md)) |
 
 ## Invariants you can't see from the hook alone
 

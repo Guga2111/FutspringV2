@@ -1,40 +1,14 @@
-import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { Award01Icon, Calendar03Icon, FootballIcon, ShoesIcon } from "@hugeicons/core-free-icons"
+import { StatValue } from "@/components/StatValue"
 import type { StatsDTO } from "@/types/stats"
 
-interface ProfileKpiStripProps {
-  stats: StatsDTO
-}
-
-// The four career numbers in one card split by dividers: 2×2 on a phone, one row from md
-export function ProfileKpiStrip({ stats }: ProfileKpiStripProps) {
-  const items = [
-    { label: "Sessões", value: stats.sessionsPlayed ?? 0, tone: "text-foreground" },
-    { label: "Títulos", value: stats.wins, tone: "text-highlight-text" },
-    { label: "Gols", value: stats.goals, tone: "text-highlight-text" },
-    { label: "Assistências", value: stats.assists, tone: "text-brand-text" },
-  ]
-
+export function ProfileKpiStrip({ stats }: { stats: StatsDTO }) {
   return (
-    <Card className="overflow-hidden">
-      <dl className="grid grid-cols-2 md:grid-cols-4">
-        {items.map((item, index) => (
-          <div
-            key={item.label}
-            className={cn(
-              "flex flex-col gap-1 px-4 py-3.5 md:px-5 md:py-4",
-              index % 2 === 1 && "border-l",
-              index >= 2 && "border-t md:border-t-0",
-              index === 2 && "md:border-l",
-            )}
-          >
-            <dt className="text-body-sm text-muted-foreground">{item.label}</dt>
-            <dd className={cn("font-display text-score font-bold tabular-nums md:text-score-lg", item.tone)}>
-              {item.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
+    <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+      <StatValue icon={Calendar03Icon} label="Sessões" value={stats.sessionsPlayed ?? 0} />
+      <StatValue icon={Award01Icon} label="Títulos" value={<span className="text-highlight-text">{stats.wins}</span>} />
+      <StatValue icon={FootballIcon} label="Gols" value={<span className="text-highlight-text">{stats.goals}</span>} />
+      <StatValue icon={ShoesIcon} label="Assistências" value={<span className="text-brand-text">{stats.assists}</span>} />
+    </div>
   )
 }

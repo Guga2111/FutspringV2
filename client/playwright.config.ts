@@ -32,13 +32,10 @@ export default defineConfig({
     // the PWA's service worker would answer navigations from its precache and fetch outside page.route
     serviceWorkers: "block",
   },
-  // the theme comes from the OS preference (nothing saved in localStorage.theme)
-  projects: (["light", "dark"] as const).flatMap((colorScheme) =>
-    (Object.keys(viewports) as (keyof typeof viewports)[]).map((size) => ({
-      name: `${size}-${colorScheme}`,
-      use: { ...devices["Desktop Chrome"], viewport: viewports[size], colorScheme },
-    })),
-  ),
+  projects: Object.entries(viewports).map(([size, viewport]) => ({
+    name: `${size}-dark`,
+    use: { ...devices["Desktop Chrome"], viewport, colorScheme: "dark" },
+  })),
   webServer: {
     command: `bun run build && bunx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,

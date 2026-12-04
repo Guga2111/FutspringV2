@@ -165,3 +165,11 @@ export function toPopulateInput(parsed: ParsedSession, values: ImportResolutionV
     matches: parsed.matches.map((match) => ({ ...match })),
   }
 }
+
+// Client-only typed confirmation before DELETE /dailies/{id}
+export function makeDeleteDailySchema(phrase: string) {
+  return z.object({
+    confirmation: z.string().refine((value) => value === phrase, "Digite exatamente a frase de confirmação"),
+  })
+}
+export type DeleteDailyValues = z.infer<ReturnType<typeof makeDeleteDailySchema>>

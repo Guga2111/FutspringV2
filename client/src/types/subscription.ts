@@ -1,3 +1,4 @@
+import type { BadgeTone } from "@/components/ui/badge-variants"
 // mirrors SubscriptionStatus: the effective state of a pelada's subscription, computed by the server
 export type SubscriptionStatus = "TRIAL" | "ACTIVE" | "PAST_DUE" | "READ_ONLY" | "PENDING" | "EXEMPT"
 
@@ -25,15 +26,13 @@ export const subscriptionStatusLabel: Record<SubscriptionStatus, string> = {
   EXEMPT: "Isenta",
 }
 
-// Badge colors (Badge variant="status")
-export const subscriptionStatusStyle: Record<SubscriptionStatus, string> = {
-  TRIAL: "bg-brand-muted text-brand-text",
-  ACTIVE: "bg-success-muted text-success-soft",
-  // its own card fill: warning text only reaches 4.5:1 on card
-  PAST_DUE: "border-border bg-card text-warning",
-  READ_ONLY: "bg-destructive-muted text-destructive-soft",
-  PENDING: "border-border bg-transparent text-muted-foreground",
-  EXEMPT: "bg-secondary text-secondary-foreground",
+export const subscriptionStatusTone: Record<SubscriptionStatus, BadgeTone> = {
+  TRIAL: "brand",
+  ACTIVE: "success",
+  PAST_DUE: "warning",
+  READ_ONLY: "destructive",
+  PENDING: "neutral",
+  EXEMPT: "neutral",
 }
 
 export const subscriptionKindLabel: Record<SubscriptionKind, string> = {

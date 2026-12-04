@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, type RefObject } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
@@ -6,7 +6,6 @@ import { transferPelada } from "@/api/peladas"
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -20,9 +19,10 @@ import { makeTransferPeladaSchema, type TransferPeladaValues } from "@/schemas/p
 import type { PeladaDetail, PeladaMember } from "@/types/pelada"
 import { ConfirmNameField } from "@/components/pelada-settings/ConfirmNameField"
 import { detailFields } from "@/components/pelada-settings/hooks/usePeladaSettings"
-import { SettingsRootError } from "@/components/SettingsCard"
+import { SettingsAlertContent, SettingsRootError } from "@/components/SettingsCard"
 
 interface TransferPeladaDialogProps {
+  triggerRef: RefObject<HTMLButtonElement | null>
   pelada: PeladaDetail
   // the admins who can receive the pelada (the creator excluded)
   admins: PeladaMember[]
@@ -30,7 +30,7 @@ interface TransferPeladaDialogProps {
   onTransferred: (patch: Partial<PeladaDetail>) => void
 }
 
-export function TransferPeladaDialog({ pelada, admins, onClose, onTransferred }: TransferPeladaDialogProps) {
+export function TransferPeladaDialog({ triggerRef, pelada, admins, onClose, onTransferred }: TransferPeladaDialogProps) {
   const schema = useMemo(() => makeTransferPeladaSchema(pelada.name), [pelada.name])
   const form = useForm<TransferPeladaValues>({
     resolver: zodResolver(schema),
@@ -53,7 +53,7 @@ export function TransferPeladaDialog({ pelada, admins, onClose, onTransferred }:
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && !submitting && onClose()}>
-      <AlertDialogContent className="max-w-md">
+      <SettingsAlertContent triggerRef={triggerRef}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
           <AlertDialogHeader>
             <AlertDialogTitle>Transferir pelada</AlertDialogTitle>
@@ -89,8 +89,8 @@ export function TransferPeladaDialog({ pelada, admins, onClose, onTransferred }:
             <ConfirmNameField control={form.control} name="confirmation" peladaName={pelada.name} />
           </FieldGroup>
           <SettingsRootError message={form.formState.errors.root?.message} />
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel type="button" disabled={submitting}>
+          <AlertDialogFooter className="gap-2 sm:space-x-0">
+            <AlertDialogCancel className="mt-0" type="button" disabled={submitting}>
               Cancelar
             </AlertDialogCancel>
             <Button type="submit" variant="destructive" disabled={submitting}>
@@ -98,7 +98,7 @@ export function TransferPeladaDialog({ pelada, admins, onClose, onTransferred }:
             </Button>
           </AlertDialogFooter>
         </form>
-      </AlertDialogContent>
+      </SettingsAlertContent>
     </AlertDialog>
   )
 }

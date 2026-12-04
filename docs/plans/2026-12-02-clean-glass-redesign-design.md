@@ -1,6 +1,6 @@
 # Redesign "Clean Glass" do Futspring
 
-Status: aprovado pelo dono em 2026-12-02 e atualizado após o design discovery de Início, Ranking, shell e paleta (**Dark-only + Volt**), auditado com `unslop` e `impeccable`. Esta PR contém a especificação. O protótipo de referência é mantido fora do repositório.
+Status: aprovado pelo dono em 2026-12-02 e atualizado após o design discovery de Início, Ranking, shell e paleta (**Dark-only + Volt**), auditado com `unslop` e `impeccable`. As 13 fatias iniciais foram implementadas. As fatias 14 e 15 registram as revisões do dono sobre a landing pública. Esta spec registra as decisões da migração. O protótipo de referência é mantido fora do repositório.
 
 Origem: task Oriens #189. O app hoje parece genérico (componentes, paddings, tipografia, organização das páginas). Este documento define a direção visual nova, as decisões de fundação e a ordem de migração em fatias, uma PR por fatia.
 
@@ -101,7 +101,7 @@ Escolhida a abordagem A entre três:
 | KPIs secundários | Barlow ou Inter | **Geist 500** `tabular-nums` (`text-stat`) |
 | Título de card, rótulos, botões, corpo | Inter | **Geist** |
 
-Regra nova (substitui a regra 3 do design system): **Barlow Condensed só para números e placares, a partir de 24 px**. Abaixo disso a condensada briga com a Geist. Títulos de texto sempre na Geist.
+No app, **Barlow Condensed só para números e placares, a partir de 24 px**. Títulos de texto usam Geist. A fatia 14 reintroduz Barlow Condensed nos títulos de exibição da landing.
 
 ### 4.3 Escala
 
@@ -125,7 +125,7 @@ Tamanhos fixos em px, razão de ~1.2 (tela de trabalho: escala fixa, não fluida
 | `hero` | 56, lh 1 | 800 | Barlow | número-herói (campeão, landing) |
 
 - `title` muda de 17 para 16 px e `heading` / `heading-lg` mudam de valor e de família de propósito (abordagem A); `display-lg` vai de 44 para 48.
-- `overline` (11 px, caixa alta), `chapter` e `poster` (landing) são retirados na fatia 13; `wordmark` fica a critério da fatia 12.
+- A fatia 13 retirou `overline` (11 px, caixa alta) e os tamanhos da landing. A fatia 14 repõe `chapter`, `poster` e `wordmark` para uso exclusivo na landing.
 - `PageHeader` passa a renderizar o h1 em `text-page md:text-page-lg font-medium` (Geist).
 
 ## 5. Superfícies e cores (Dark-only + Volt)
@@ -183,9 +183,11 @@ Transição: na fatia 1, `tile` passa a valer 18 px e `hero` 24 px, para o app t
 - No máximo **3 camadas de blur visíveis ao mesmo tempo**: desktop = header flutuante + um overlay; mobile = `MobileHeader` + cápsula de abas + uma folha aberta.
 - **Nunca** blur em card, painel principal inteiro, linha de lista, avatar ou item repetido.
 - Raio do blur ≤ 24 px no desktop e ≤ 16 px abaixo de md.
-- **Como medir (fatia 2, repetido na fatia 12 para a landing):** trace com playwright-cli a 375 px, CPU 4× mais lenta, rolando `/home` e `/pelada/1/ranking` do começo ao fim, comparado com a mesma medição em `dev`. Aceite: nenhum long animation frame novo acima de 50 ms e tempo médio de frame no máximo 10% pior. O resultado vai na descrição da PR.
+- **Como medir (fatia 2, repetido nas fatias 12, 14 e 15 para a landing):** trace com playwright-cli a 375 px, CPU 4× mais lenta, rolando `/home` e `/pelada/1/ranking` do começo ao fim, comparado com a mesma medição em `dev`. Aceite: nenhum long animation frame novo acima de 50 ms e tempo médio de frame no máximo 10% pior. O resultado vai na descrição da PR.
 
 ### 7.1 Movimento
+
+**Decisão do dono em 2026-12-03 (fatia 15, revisão da fatia 14).** A landing pública segue o formato da versão do dev (`32d0691`), com capítulos em largura cheia, a paleta Clean Glass e os títulos de exibição em Barlow Condensed. O círculo Volt do hero abre com o *shutter* pela direita, o texto e o card sobem e as seções se revelam em cascata ao rolar. Cada entrada acontece uma vez. Com `prefers-reduced-motion: reduce`, o conteúdo aparece de imediato, sem movimento decorativo. As regras da seção 7.1 continuam valendo no restante do app.
 
 Regra geral para interface operacional: movimento serve para **confirmar ação, explicar continuidade de estado ou marcar um momento assinatura** — nunca atrasar o uso em quadra. Curva única de desaceleração natural **`cubic-bezier(0.16, 1, 0.3, 1)`** (sem *bounce* ou mola elástica), **saída mais rápida que entrada**, sem adicionar biblioteca de animação extra (CSS transitions/keyframes nativos).
 
@@ -324,13 +326,15 @@ Todas as rotas de `App.tsx` (ver [routing.md](../../client/docs/routing.md)). Um
 | 9 | Admin | `/admin`, `/admin/peladas`, `/admin/peladas/:id`, `/admin/pagamentos`, `/admin/usuarios` | Design system | impeccable |
 | 10 | Auth e fluxos públicos | `/auth` (`AuthLayout`, painel do app), `/forgot-password`, `/reset-password`, `/verification-email`, `/verify-email`, `/notifications/unsubscribe`, `/join/:token`, `/invitations/:id`, 404 | Design system | design-taste-frontend |
 | 11 | Instalar e legal | `/instalar`, `/termos`, `/privacidade` | Design system | design-taste-frontend |
-| 12 | **Landing** | `/`: mesmas seções e ordem (hero, dia de jogo, sorteio, vitrine, galeria, preços, FAQ, fechamento, rodapé); os capítulos chapados (`bg-brand`, `bg-highlight`, `bg-night`) viram superfícies calmas sobre o canvas, cor só onde tem significado; títulos em Geist, numerais em Barlow; fotos reais e conteúdo atuais, sem inventar números ou depoimentos ([PRODUCT.md](../../PRODUCT.md)); medição de performance | Design system | design-taste-frontend |
+| 12 | **Landing** | `/`: mesmas seções e ordem (hero, dia de jogo, sorteio, vitrine, galeria, preços, FAQ, fechamento, rodapé); os capítulos chapados (`bg-brand`, `bg-highlight`, `bg-night`) viram superfícies calmas sobre o canvas, cor só onde tem significado; títulos em Geist, numerais em Barlow; fotos reais e conteúdo atuais, sem inventar números ou depoimentos ([PRODUCT.md](../../PRODUCT.md)); medição de performance. A fatia 14 revisa a cor, a tipografia de exibição e o movimento da landing. | Design system | design-taste-frontend |
 | 13 | Limpeza | remove `rounded-tile` / `rounded-hero`, `overline`, `chapter` / `poster`, sombras antigas e variantes sem uso. O visual do app deve permanecer igual. Protótipo mantido fora do repositório. | — | — |
+| 14 | Landing: retomar conceitos da versão anterior | `/`: capítulos em Volt, Âmbar e noite, títulos de exibição, abertura do hero e revelação em cascata. Mantém o conteúdo, a navegação e os refinamentos de acessibilidade da fatia 12. | Referência `211c5fa` e decisão de 2026-12-03 (seção 7.1) | design-taste-frontend |
+| 15 | Landing no formato da versão do dev | `/`: círculo do hero recortado pela viewport, quatro etapas de dia de jogo, galeria no capítulo Âmbar, fechamento Volt e rodapé de ponta a ponta. Mantém Geist no texto corrido, acessibilidade, fotos, preços e FAQ da Clean Glass. | `32d0691` com a paleta Clean Glass (2026-12-03) | design-taste-frontend |
 | — | Integração | PR `feat/clean-glass` → `dev` | — | — |
 
-Ordem: 1 e 2 primeiro (nessa ordem); 3 a 12 podem vir em qualquer ordem depois da 2, mas 10–12 não dependem do shell e podem andar em paralelo à 3–9; a 13 por último.
+Ordem: 1 e 2 primeiro (nessa ordem); 3 a 12 podem vir em qualquer ordem depois da 2, mas 10–12 não dependem do shell e podem andar em paralelo à 3–9; a 13 encerra a migração inicial e as fatias 14 e 15 aplicam as revisões do dono à landing.
 
-Cada fatia de tela também troca os títulos de Barlow por Geist, os `rounded-tile` / `rounded-hero` pelos nomes novos, os cards de KPI pela linha de KPIs e as listas com divisória pelo `Item`.
+Nas fatias da migração inicial, as telas trocam os títulos de Barlow por Geist, os `rounded-tile` / `rounded-hero` pelos nomes novos, os cards de KPI pela linha de KPIs e as listas com divisória pelo `Item`.
 
 ## 13. Snapshots visuais (Playwright)
 
@@ -340,6 +344,7 @@ Cada fatia de tela também troca os títulos de Barlow por Geist, os `rounded-ti
 | 2 | todas as páginas privadas, "sidebar collapsed", o menu "+" e o chat |
 | 3–12 | só os PNGs das rotas da fatia (os listados no `pages` de `visual.spec.ts` para elas, mais dialogs da fatia) |
 | 13 | nenhum (se mudar, a limpeza alterou algo que não devia) |
+| 15 | apenas `landing.png` nos dois projetos |
 
 - Snapshots regenerados só no Docker (`e2e/docker.sh`, `bun run test:visual:update`), revisados no diff da PR.
 - O `threshold` 0.02 e `maxDiffPixels` 50 continuam; o blur é determinístico no Chromium do container.
@@ -354,6 +359,8 @@ Cada fatia de tela também troca os títulos de Barlow por Geist, os `rounded-ti
 | 2 | [navigation.md](../../client/docs/navigation.md): regra 2 (abas de área no header a partir de md, `PeladaAreaTabs` abaixo), `PeladaPageHeader` sem seletor, sino e usuário no header, glass do mobile shell; [routing.md](../../client/docs/routing.md): "App shell" (moldura, `AppHeader`, sidebar sem sino e sem `UserMenu`); [performance.md](../../client/docs/performance.md): orçamento de blur |
 | 3–11 | o que a fatia mudar nos documentos da tela (por exemplo, [finance.md](../../client/docs/finance.md) na 7) |
 | 12 | design-system.md (tokens `night` / `paper` e tamanhos da landing, se mudarem) |
+| 14 | design-system.md (tokens `night` / `paper`, tamanhos e movimento exclusivos da landing) |
+| 15 | design-system.md (composição em largura cheia) e performance.md (recorte, movimento e medição da landing) |
 | 13 | design-system.md sem os nomes retirados; remover a exceção à regra 4; mover esta spec para "Design rationale" no `docs/README.md` |
 
 ## 15. Fora de escopo
@@ -377,5 +384,5 @@ Regras de negócio, busca global, trilho só de ícones sem opção expandida, m
 
 - **Início, Ranking, shell, popover de Convites, paleta (Dark-only + Volt) e movimento:** fechados no protótipo mantido fora do repositório (implementação **pixel-perfect**, seção 2.1.1).
 - As demais telas e dialogs do app (fatias 4, 6–9) derivam diretamente do design system dessas telas (seções 4–11), sem necessidade de protótipo prévio.
-- A direção exata da landing (composição das seções e uso das fotos sobre o dark-only + Volt) sai da rodada da `design-taste-frontend` na fatia 12, dentro das regras desta spec.
+- **Landing:** composição definida pelo dono na fatia 15, com referência na versão do dev (`32d0691`) e paleta Clean Glass.
 - Valores finais de alfa, blur e sombras são calibrados na fatia 1 com o `/validar-ui` e o `contrast.test.ts`; os números desta spec são o ponto de partida.

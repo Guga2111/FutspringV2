@@ -1,6 +1,6 @@
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { DailyStatusBadge } from "@/components/daily/DailyStatusBadge"
-import { TeamColorDot } from "@/components/daily/teams/TeamColorDot"
+import { Card } from "@/components/ui/card"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { Progress } from "@/components/ui/progress"
 import { StarCount } from "@/components/landing/fragments/StarCount"
@@ -19,22 +19,20 @@ const STAGE: Record<SessionStage, { status: DailyStatus; label: string }> = {
   final: { status: "FINISHED", label: "Sessão finalizada: Time Azul campeão, Leal artilheiro com 4 gols" },
 }
 
-const BLUE = "#1D6FE0"
-const ORANGE = "#F07A2B"
 const CONFIRMED = [1, 2, 3, 4, 5]
 
 export function SessionFragment({ stage, className }: { stage: SessionStage; className?: string }) {
   const { status, label } = STAGE[stage]
   return (
-    <div
+    <Card
       data-ui
       role="img"
       aria-label={label}
-      className={cn("rounded-hero border bg-card p-5 text-left text-card-foreground", className)}
+      className={cn("p-4 text-left", className)}
     >
-      <div className="flex items-center justify-between gap-3">
-        <p className="truncate text-title">Pelada de Quinta</p>
-        <DailyStatusBadge status={status} size="sm" />
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <p className="text-title">Pelada de Quinta</p>
+        <DailyStatusBadge status={status} />
       </div>
       <p className="mt-1 text-body-sm text-muted-foreground">Qui, 06/11 · 20:00 · Society do Zé</p>
 
@@ -47,24 +45,20 @@ export function SessionFragment({ stage, className }: { stage: SessionStage; cla
           <Progress value={70} className="mt-2 h-2" indicatorClassName="bg-brand" />
           <div className="mt-4 flex -space-x-2">
             {CONFIRMED.map((id, i) => (
-              <PlayerAvatar key={id} userId={id} username={["Leal", "Guga", "Rafa", "Bruno", "Tiago"][i]} image={null} className="size-8 border-2 border-card text-[11px]" />
+              <PlayerAvatar key={id} userId={id} username={["Leal", "Guga", "Rafa", "Bruno", "Tiago"][i]} image={null} className="size-8 border-2 border-card text-caption" />
             ))}
-            <span className="flex size-8 items-center justify-center rounded-full border-2 border-card bg-avatar-fallback text-[11px] font-semibold">+9</span>
+            <span className="flex size-8 items-center justify-center rounded-full border-2 border-card bg-avatar-fallback text-caption font-semibold">+9</span>
           </div>
           <span className={cn(buttonVariants({ variant: "brand" }), "mt-5 w-full")}>Confirmar presença</span>
         </div>
       )}
 
       {stage === "draw" && (
-        <ul className="mt-5 space-y-2">
-          {[
-            { name: "Time Azul", color: BLUE },
-            { name: "Time Laranja", color: ORANGE },
-          ].map((team) => (
-            <li key={team.name} className="flex items-center justify-between rounded-tile bg-card-elevated px-3 py-2.5">
-              <span className="flex items-center gap-2 text-body font-medium">
-                <TeamColorDot color={team.color} />
-                {team.name}
+        <ul className="mt-5 flex flex-col gap-2">
+          {["Time Azul", "Time Laranja"].map((name) => (
+            <li key={name} className="flex items-center justify-between rounded-inset bg-card-elevated px-3 py-2.5">
+              <span className="text-body font-medium">
+                {name}
               </span>
               <StarCount stars={17} className="text-body font-semibold" />
             </li>
@@ -74,27 +68,27 @@ export function SessionFragment({ stage, className }: { stage: SessionStage; cla
 
       {stage === "live" && (
         <div className="mt-5">
-          <div className="flex items-center justify-between rounded-tile bg-card-elevated px-4 py-3">
-            <span className="flex items-center gap-2 text-body font-medium"><TeamColorDot color={BLUE} />Azul</span>
-            <span className="font-display text-score font-bold tabular-nums">3 × 2</span>
-            <span className="flex items-center gap-2 text-body font-medium">Laranja<TeamColorDot color={ORANGE} /></span>
+          <div className="flex items-center justify-between gap-1 rounded-inset bg-card-elevated px-2.5 py-3">
+            <span className="text-body font-medium">Azul</span>
+            <span className="whitespace-nowrap font-display text-score font-bold tabular-nums">3 × 2</span>
+            <span className="text-body font-medium">Laranja</span>
           </div>
           <p className="mt-3 text-body-sm text-muted-foreground">Gols: Leal 2, Rafa · Bruno, Vini</p>
         </div>
       )}
 
       {stage === "final" && (
-        <div className="mt-5 space-y-2">
-          <div className="flex items-center justify-between rounded-tile bg-highlight-muted px-3 py-2.5">
+        <div className="mt-5 flex flex-col gap-2">
+          <div className="flex items-center justify-between rounded-inset bg-highlight-muted px-3 py-2.5">
             <span className="text-body font-medium">Campeão</span>
-            <span className="flex items-center gap-2 text-body font-semibold"><TeamColorDot color={BLUE} />Time Azul</span>
+            <span className="text-body font-semibold">Time Azul</span>
           </div>
-          <div className="flex items-center justify-between rounded-tile bg-card-elevated px-3 py-2.5">
+          <div className="flex items-center justify-between rounded-inset bg-card-elevated px-3 py-2.5">
             <span className="text-body font-medium">Artilheiro</span>
             <span className="text-body font-semibold text-highlight-text">Leal · 4 gols</span>
           </div>
         </div>
       )}
-    </div>
+    </Card>
   )
 }

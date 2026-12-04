@@ -48,14 +48,31 @@ interface ResponsiveDialogContentProps {
   drawerClassName?: string
   // the content lays itself out (its own scroll area and padding): the sheet adds none
   bare?: boolean
+  // A ref is useful when a dialog opens from a menu item that unmounts.
+  restoreFocus?: boolean | React.RefObject<HTMLElement | null>
   children: React.ReactNode
 }
 
-function ResponsiveDialogContent({ className, drawerClassName, bare = false, children }: ResponsiveDialogContentProps) {
+function ResponsiveDialogContent({ className, drawerClassName, bare = false, restoreFocus = false, children }: ResponsiveDialogContentProps) {
   const drawer = React.useContext(ResponsiveDialogContext)
+  const previousFocus = React.useRef<HTMLElement | null>(null)
+  const focusEvents = restoreFocus ? {
+    onOpenAutoFocus(event: Event) {
+      const active = document.activeElement
+      previousFocus.current = active instanceof HTMLElement ? active : null
+      // Focus the sheet without summoning the phone keyboard on entry.
+      if (drawer && event.target instanceof HTMLElement) event.target.focus({ preventScroll: true })
+    },
+    onCloseAutoFocus(event: Event) {
+      const target = typeof restoreFocus === "object" ? restoreFocus.current : previousFocus.current
+      if (!target?.isConnected) return
+      event.preventDefault()
+      target.focus({ preventScroll: true })
+    },
+  } : {}
   if (drawer) {
     return (
-      <DrawerContent className={cn("max-h-[calc(100dvh-24px)] rounded-t-[18px] bg-card", drawerClassName)}>
+      <DrawerContent className={cn("max-h-[calc(100dvh-24px)]", restoreFocus && "outline-none", drawerClassName)} {...focusEvents}>
         {bare ? (
           children
         ) : (
@@ -66,7 +83,7 @@ function ResponsiveDialogContent({ className, drawerClassName, bare = false, chi
       </DrawerContent>
     )
   }
-  return <DialogContent className={className}>{children}</DialogContent>
+  return <DialogContent className={className} {...focusEvents}>{children}</DialogContent>
 }
 
 function ResponsiveDialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

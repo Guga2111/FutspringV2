@@ -24,6 +24,7 @@
     "isConfirmed" : true,
     "startsAt" : "2026-10-31T23:00:00Z",
     "confirmOpensAt" : "2026-10-31T23:00:00Z",
+    "diaristaOpensAt" : "2026-10-31T23:00:00Z",
     "bump" : {
       "user" : {
         "id" : 356,
@@ -40,7 +41,12 @@
         "isDeleted" : true
       },
       "bumpedAt" : "2026-10-31T23:00:00Z"
-    }
+    },
+    "confirmedPreview" : [ {
+      "id" : 356,
+      "username" : "username",
+      "image" : "image"
+    } ]
   },
   "subscription" : {
     "status" : "TRIAL",

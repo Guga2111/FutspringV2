@@ -34,24 +34,24 @@ export function ResultsDialog({ daily, mode, onClose, onSaved }: ResultsDialogPr
 
   const body = (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className={cn("flex items-start gap-3", isMobile ? "pb-3 pl-4 pr-3 pt-4" : "px-5 pb-3.5 pt-5")}>
+      <div className={cn("flex items-start gap-3", isMobile ? "pb-3 pl-4 pr-3 pt-4" : "px-6 pb-4 pt-6")}>
         <div className="flex flex-1 flex-col gap-1">
-          <ResponsiveDialogTitle className="text-lg font-bold">{title}</ResponsiveDialogTitle>
-          <ResponsiveDialogDescription className="text-[13px] text-muted-foreground">{DESCRIPTION}</ResponsiveDialogDescription>
+          <ResponsiveDialogTitle className="text-heading font-medium">{title}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription className="text-body-sm text-muted-foreground">{DESCRIPTION}</ResponsiveDialogDescription>
         </div>
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           aria-label="Fechar"
           onClick={close}
-          className="size-8 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[18px]"
+          className="shrink-0 text-muted-foreground hover:bg-row-hover hover:text-foreground hover:no-underline [&_svg]:size-[18px]"
         >
-          <HugeiconsIcon icon={Cancel01Icon} />
+          <HugeiconsIcon icon={Cancel01Icon} aria-hidden />
         </Button>
       </div>
 
-      <div className={cn("flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto", isMobile ? "px-3 pb-3" : "px-5 pb-4")}>
+      <div className={cn("flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto", isMobile ? "px-4 pb-4" : "px-6 pb-5")}>
         {fieldArray.fields.map((field, index) => (
           <ResultsMatchCard
             key={field.id}
@@ -69,9 +69,9 @@ export function ResultsDialog({ daily, mode, onClose, onSaved }: ResultsDialogPr
           type="button"
           variant="outline"
           onClick={addMatch}
-          className="h-11 shrink-0 gap-2 rounded-xl border-dashed border-star-off bg-transparent text-secondary-foreground hover:bg-accent hover:text-foreground"
+          className="h-11 shrink-0 gap-2 rounded-inset border-dashed border-border bg-transparent text-muted-foreground hover:bg-row-hover hover:text-foreground"
         >
-          <HugeiconsIcon icon={PlusSignIcon} className="size-[15px]" strokeWidth={2.2} />
+          <HugeiconsIcon icon={PlusSignIcon} className="size-4" strokeWidth={2.2} aria-hidden />
           Adicionar partida
         </Button>
         {form.formState.errors.root && (
@@ -86,21 +86,21 @@ export function ResultsDialog({ daily, mode, onClose, onSaved }: ResultsDialogPr
         )}
       </div>
 
-      <div className={cn("flex items-center justify-end gap-2 border-t", isMobile ? "p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]" : "px-5 py-3.5")}>
+      <div
+        className={cn(
+          "flex items-center justify-end gap-2 border-t border-border/60",
+          isMobile ? "p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" : "px-6 py-4",
+        )}
+      >
         {!isMobile && (
-          <span className="mr-auto text-[13px] text-subtle-foreground">
+          <span className="mr-auto text-body-sm tabular-nums text-muted-foreground">
             {count} {count === 1 ? "partida" : "partidas"}
           </span>
         )}
-        <Button type="button" variant="outline" onClick={close} className={cn("h-[42px] bg-transparent px-4 hover:bg-accent", isMobile && "flex-1")}>
+        <Button type="button" variant="ghost" onClick={close} className={cn(isMobile && "flex-1")}>
           Cancelar
         </Button>
-        <Button
-          type="submit"
-          variant="brand"
-          disabled={submitting}
-          className={cn("h-[42px] whitespace-nowrap px-[18px] font-semibold", isMobile && "flex-1")}
-        >
+        <Button type="submit" variant="brand" disabled={submitting} className={cn("whitespace-nowrap", isMobile && "flex-1")}>
           {submitting ? "Salvando…" : "Salvar resultados"}
         </Button>
       </div>
@@ -110,9 +110,9 @@ export function ResultsDialog({ daily, mode, onClose, onSaved }: ResultsDialogPr
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && close()}>
       <ResponsiveDialogContent
+        restoreFocus
         bare
-        drawerClassName="bg-popover shadow-dialog"
-        className="flex max-h-[calc(100vh-32px)] w-[min(720px,calc(100%-24px))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl border-input bg-popover p-0 shadow-dialog sm:rounded-2xl [&>button:last-child]:hidden"
+        className="flex max-h-[calc(100vh-32px)] w-[min(720px,calc(100%-24px))] max-w-none flex-col gap-0 overflow-hidden p-0 [&>button:last-child]:hidden"
       >
         {body}
       </ResponsiveDialogContent>

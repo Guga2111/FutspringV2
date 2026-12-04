@@ -1,3 +1,5 @@
+import type { PlayerIdentity } from "@/types/user"
+
 export interface StatsDTO {
   userId: number
   username: string
@@ -39,4 +41,25 @@ export interface MatchHistoryRow {
 
 export interface UserMatchHistoryDTO {
   rows: MatchHistoryRow[]
+}
+
+export interface HomeSessionPoint {
+  id: number
+  date: string
+  goals: number
+  assists: number
+}
+
+export interface HomeLastSession extends HomeSessionPoint {
+  peladaName: string
+  championImage: string | null
+  wonSession: boolean
+  wins: number
+  matchesPlayed: number
+  awards: Record<"artilheiro" | "garcom" | "puskas" | "bolaMurcha", PlayerIdentity[]>
+}
+
+export interface HomeSessions {
+  recent: HomeSessionPoint[]
+  last: HomeLastSession | null
 }

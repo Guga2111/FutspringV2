@@ -14,6 +14,7 @@ import { usePeladaDetail } from "@/components/pelada/hooks/usePeladaDetail"
 import { usePeladaActions } from "@/components/pelada/hooks/usePeladaActions"
 import type { PeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
 import { PeladaChat } from "@/components/pelada/PeladaChat"
+import { HeaderAreaTabs } from "@/components/layout/header/HeaderAreaTabs"
 import { PeladaPageHeader } from "@/components/pelada/PeladaPageHeader"
 import { DetailSkeleton } from "@/components/pelada/DetailSkeleton"
 import { InvitePlayerDialog } from "@/components/pelada/members/InvitePlayerDialog"
@@ -42,6 +43,8 @@ export default function PeladaDetailPage() {
   const { pathname } = location
   const chat = isChatPath(pathname)
   const area = areaFromPath(pathname) ?? "overview"
+  // these areas write their own header into the layout's slot (the overview's banner holds its own h1)
+  const ownHeader = area === "ranking" || area === "awards"
   const { user: currentUser } = useAuth()
   const isMobile = useIsMobile()
 
@@ -57,6 +60,7 @@ export default function PeladaDetailPage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyMounted, setHistoryMounted] = useState(false)
   const [historyUserId, setHistoryUserId] = useState<number | null>(null)
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
 
   const openHistory = (userId: number | null) => {
     setHistoryUserId(userId)
@@ -73,6 +77,7 @@ export default function PeladaDetailPage() {
   const memberCount = pelada?.members.length ?? 0
   useMobileHeader({
     title: pelada?.name,
+    pelada: pelada ? { image: pelada.image } : undefined,
     subtitle: chat && pelada ? `${memberCount} ${memberCount === 1 ? "membro" : "membros"}` : undefined,
   })
   useRefresh(detail.refetch)
@@ -145,6 +150,7 @@ export default function PeladaDetailPage() {
       openStars: setStarsMember,
       openHistory,
       runBulkAction,
+      headerSlot: ownHeader ? headerSlot : null,
     }
     // the area's main action sits in the header, at the right of the title (admins only)
     const headerAction =
@@ -174,19 +180,20 @@ export default function PeladaDetailPage() {
       </MobileHeaderActions>
     )
     content = chat ? (
-      <main className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] min-h-0 flex-col md:mx-auto md:h-dvh md:w-full md:max-w-[720px] md:px-8 md:py-6">
+      <main className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] min-h-0 flex-col md:mx-auto md:h-[calc(100dvh-var(--app-header-h)-2*var(--app-frame-margin))] md:w-full md:max-w-[720px] md:px-8 md:py-6">
+        <HeaderAreaTabs peladaId={pelada.id} name={pelada.name} image={pelada.image} current={null} role={role} />
         {/* from md (a shared link) the page says whose chat it is; below md the mobile header does */}
         <div className="hidden items-center justify-between gap-3 pb-3 md:flex">
           <div className="flex min-w-0 flex-col">
-            <h1 className="truncate font-display text-heading font-bold">Chat · {pelada.name}</h1>
+            <h1 className="truncate text-page font-medium md:text-page-lg">Chat · {pelada.name}</h1>
             <span className="text-body-sm text-muted-foreground">{memberCount} membros</span>
           </div>
-          <Button asChild variant="outline">
+          <Button asChild variant="ghost">
             <Link to={areaPath(pelada.id, "overview")}>Voltar para a pelada</Link>
           </Button>
         </div>
         <h1 className="sr-only md:hidden">Chat · {pelada.name}</h1>
-        <div className="flex min-h-0 flex-1 flex-col md:overflow-hidden md:rounded-tile md:border md:bg-card">
+        <div className="flex min-h-0 flex-1 flex-col md:overflow-hidden md:rounded-card md:bg-card md:shadow-card">
           <Suspense fallback={<DetailSkeleton />}>
             <Outlet context={workspace} />
           </Suspense>
@@ -198,10 +205,12 @@ export default function PeladaDetailPage() {
         <PeladaPageHeader
           peladaId={pelada.id}
           peladaName={pelada.name}
-          area={area}
+          peladaImage={pelada.image}
+          current={area}
           role={role}
-          title={area === "overview" ? undefined : PELADA_AREAS[area].label}
+          title={area === "overview" || ownHeader ? undefined : PELADA_AREAS[area].label}
           actions={headerAction}
+          headerSlot={ownHeader ? setHeaderSlot : undefined}
         />
         {/* the Assinatura area shows the state itself */}
         {area !== "subscription" && (

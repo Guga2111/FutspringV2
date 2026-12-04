@@ -27,11 +27,6 @@ old report disagrees with them, inspect the implementation before acting.
 - [Database backup to Cloudflare R2](plans/2026-11-19-r2-database-backup-spec.md): the timer is
   active; the deploy transition and the ongoing budget checks are still pending. The
   operational guide is [ops/backup](../ops/backup/README.md).
-- [Clean Glass redesign](plans/2026-12-02-clean-glass-redesign-design.md): approved
-  visual direction (Dark-only + Volt/Amber, Geist, glass surfaces, integrated sidebar,
-  header area tabs and Home/Ranking discovery) and its migration slices on
-  `feat/clean-glass`. The pixel-perfect reference prototype is kept outside the
-  repository. The redesign is pending integration into `dev`.
 
 ## Design rationale and release evidence
 
@@ -43,6 +38,7 @@ migration V19 reference them.
 
 | Record | Reason retained |
 | --- | --- |
+| [Clean Glass redesign](plans/2026-12-02-clean-glass-redesign-design.md) | Approved visual direction and implementation across 15 slices. Slices 14 and 15 restore the public landing's full-width chapters, display typography and motion. The pixel-perfect reference prototype is kept outside the repository. |
 | [Sport-Tech design](plans/2026-11-01-design-system-sport-tech-spec.md) | Token rationale still referenced by the client styles and contrast utilities |
 | [Subscriptions](plans/2026-11-07-subscriptions-platform-admin-spec.md) | Business-rule rationale referenced by migration V19 and the backend guide |
 | [Mobile redesign (Jakob's law)](plans/2026-11-16-mobile-jakob-redesign-spec.md) | Implemented; rationale for the mobile shell, referenced by the frontend [navigation guide](../client/docs/navigation.md) |

@@ -202,7 +202,7 @@ export const PRIVACY: LegalDocument = {
       id: "navegador",
       title: "O que fica no seu navegador",
       blocks: [
-        "Usamos o armazenamento local do navegador (localStorage) só para manter você conectado e lembrar preferências de tela, como o tema e a barra lateral. Não usamos cookies de rastreamento.",
+        "Usamos o armazenamento local do navegador (localStorage) só para manter você conectado e lembrar preferências de tela, como o estado da barra lateral. Não usamos cookies de rastreamento.",
       ],
     },
     {

@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 interface SelectionBarProps {
   count: number
@@ -14,19 +15,20 @@ interface SelectionBarProps {
   // a bulk request is running
   pending: boolean
   onExit: () => void
+  className?: string
   // the actions, between the count and ✕
   children: ReactNode
 }
 
 // Sticky bar at the bottom of a list in selection mode: the count, the screen's actions and ✕ (Esc is handled by
 // useSelection). Shared by the members grid and the finance charges
-export function SelectionBar({ count, outsideFilter, summary, note, pending, onExit, children }: SelectionBarProps) {
+export function SelectionBar({ count, outsideFilter, summary, note, pending, onExit, className, children }: SelectionBarProps) {
   return (
     <div
       role="toolbar"
       aria-label="Ações em massa"
       aria-busy={pending}
-      className="sticky bottom-[calc(1rem+var(--mobile-tabbar-h))] z-10 flex items-center gap-2 rounded-hero border bg-card p-2 pl-4 shadow-panel"
+      className={cn("sticky bottom-[calc(1rem+var(--mobile-tabbar-h))] z-10 flex items-center gap-2 rounded-[24px] border bg-card p-2 pl-4 shadow-selection", className)}
     >
       <span className="flex min-w-0 flex-col text-sm">
         <span className="font-semibold">

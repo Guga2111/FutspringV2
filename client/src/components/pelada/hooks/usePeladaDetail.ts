@@ -12,6 +12,8 @@ import type { DailyListItem, RankingDTO } from "@/types/daily"
 interface Keyed<T> {
   peladaId: number
   data: T
+  // the first read for this pelada failed: data is the fallback, not the server's answer
+  failed?: boolean
 }
 
 interface MainState {
@@ -70,7 +72,7 @@ export function usePeladaDetail(id: string | undefined) {
       } catch {
         if (currentId.current !== peladaId) return
         // a failed reload keeps the data already on screen
-        setter((prev) => (prev?.peladaId === peladaId ? prev : { peladaId, data: fallback }))
+        setter((prev) => (prev?.peladaId === peladaId ? prev : { peladaId, data: fallback, failed: true }))
         toast.error(errorMessage)
       }
     },
@@ -183,11 +185,16 @@ export function usePeladaDetail(id: string | undefined) {
     rankingLoading: rankingState === null,
     dailiesLoading: dailiesState === null,
     awardsLoading: awardsState === null,
+    // nothing to show because the read failed (a failed reload keeps the previous data and reports nothing here)
+    rankingFailed: rankingState?.failed ?? false,
+    awardsFailed: awardsState?.failed ?? false,
     accessDenied: mainState?.accessDenied ?? false,
     error: mainState?.error ?? null,
     refetch,
     refetchPelada: fetchPelada,
     refetchDailies: fetchDailies,
+    refetchRanking: fetchRanking,
+    refetchAwards: fetchAwards,
     mergeDaily,
     mergeMembers,
     dropMembers,

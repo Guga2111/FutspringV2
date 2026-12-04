@@ -11,7 +11,7 @@ How a coding agent goes from a request to a merged change in this repository, an
 | 3. Research | Read external pages (shadcn.io, library docs, references); look for an existing shadcn component before building one | **agent-reach**; **shadcn** |
 | 4. Design (UI only) | Pick the skill by the kind of screen (table below); keep the project's design system | **impeccable** / **design-taste-frontend** |
 | 5. Implement | Follow the topic documents; add or adapt components | **shadcn** |
-| 6. Validate | Every UI change is looked at in a real browser: 375 px and 1280 px, light and dark | **`/validar-ui`** (playwright-cli) |
+| 6. Validate | Every UI change is looked at in a real browser: 375 px and 1280 px, dark-only | **`/validar-ui`** (playwright-cli) |
 | 7. Finish | Tests, lint, build, docs updated in the same change, security review when it applies | project commands; **differential-review** ([workflow](SECURITY_REVIEW.md)) |
 
 Steps 2 and 4 are skipped for bug fixes, refactors without a behavior change, documentation-only changes and dependency bumps, unless the user asks for them. Step 6 is never skipped for a change that alters what a screen shows.
@@ -52,18 +52,30 @@ Steps 2 and 4 are skipped for bug fixes, refactors without a behavior change, do
 ### impeccable — app screens and design review
 
 - **When:** screens people work in (Operate mode): pelada areas, the session page, settings, finance, the admin panel, dialogs and forms; and any audit, critique, polish or hardening of an existing screen.
-- **How:** run its context step once per session; it reads [PRODUCT.md](../PRODUCT.md) (users, purpose, terminology, principles; product truth only) and looks for `DESIGN.md`. There is no `DESIGN.md` on purpose: the visual authority is [client/docs/design-system.md](../client/docs/design-system.md) and `src/index.css`, so treat them as `DESIGN.md` and don't generate a second token file that would drift. When the product changes (a new audience, a new paid feature), update `PRODUCT.md` in the same change. Work is refinement of the incumbent Sport-Tech identity unless the user asks for a redesign.
+- **How:** run its context step once per session; it reads [PRODUCT.md](../PRODUCT.md) (users, purpose, terminology, principles; product truth only) and looks for `DESIGN.md`. There is no `DESIGN.md` on purpose: the visual authority is [client/docs/design-system.md](../client/docs/design-system.md) and `src/index.css`, so treat them as `DESIGN.md` and don't generate a second token file that would drift. When the product changes (a new audience, a new paid feature), update `PRODUCT.md` in the same change. Work is implementation of the Clean Glass identity unless the user asks for a redesign.
 
 ### design-taste-frontend — public pages
 
 - **When:** pages that persuade (Persuade mode): the landing page and its sections, auth pages, `/instalar`, the legal pages; and when a page "looks generic / AI-made".
-- **How:** its scripts deal directions and inspect the page in a real browser (artifacts go to `.taste-skill/`, ignored by git). Directions are chosen inside the brand: Electric Blue, Cantaloupe, Midnight, Inter + Barlow Condensed. It does not replace the tokens.
+- **How:** its scripts deal directions and inspect the page in a real browser (artifacts go to `.taste-skill/`, ignored by git). Directions are chosen inside the brand: Volt, Amber, the dark canvas, Geist + Barlow Condensed. It does not replace the tokens.
 
 ### playwright-cli and `/validar-ui` — seeing the result
 
 - **When:** after every change that alters a screen, before saying it is done; also to reproduce a UI bug.
-- **How:** `/validar-ui <routes> [task]`, the project skill in [.claude/skills/validar-ui](../.claude/skills/validar-ui/SKILL.md), runs the loop of [Validating UI in the browser](../client/docs/testing.md#validating-ui-in-the-browser): checks the app is up, reuses the saved dev-seed session, goes through 375 / 1280 × light / dark, checks scroll and console, then states, keyboard and design rules, and ends with a table. playwright-cli directly for anything else (a bug repro, one interaction).
+- **How:** `/validar-ui <routes> [task]`, the project skill in [.claude/skills/validar-ui](../.claude/skills/validar-ui/SKILL.md), runs the loop of [Validating UI in the browser](../client/docs/testing.md#validating-ui-in-the-browser): checks the app is up, reuses the saved dev-seed session, goes through 375 / 1280 in the dark theme, checks scroll and console, then states, keyboard and design rules, and ends with a table. playwright-cli directly for anything else (a bug repro, one interaction).
 - **Not to be confused** with the Playwright test suite (`client/e2e/`): `playwright-cli` is the agent looking at the running app; the suite is the committed regression check, run only in Docker.
+
+### Design discovery prototypes
+
+- For a live design exploration before implementation, use [`/futspring-design-discovery`](../.claude/skills/futspring-design-discovery/SKILL.md). In Orca, start an implementation-bound exploration from the current target branch, normally `origin/dev`, and keep the prototype and implementation in the same workspace for easy comparison.
+- Read [the current design system](../client/docs/design-system.md) for the default direction. When the user requests another style, explore it in the prototype and record the approved scope in the design spec.
+- Build interactive flows as separate React + Vite projects under the repository's Git-ignored `.design-discovery/<topic>/`. Each project has its own Bun dependencies and local server with hot reload. Reuse app tokens and components when they suit the direction. Use synthetic fixtures typed against the app's DTOs and simulate writes locally.
+- Use HTML for quick composition studies. Use React for navigation, state and React-specific animation libraries. Check the prototype in Chromium at 375 and 1280 px and check reduced motion if the design uses animation.
+- Record the approved design in `docs/plans/` before implementing it in the app.
+
+### Storybook — inspecting components
+
+- For component work, check the existing catalog and use its controls and viewports to compare variants, states and interactions. Open it with `bun run storybook` from `client/`. See the [frontend testing guide](../client/docs/testing.md#storybook) for the location of stories.
 
 ### differential-review and security-audit — the security gate
 
@@ -82,4 +94,4 @@ Steps 2 and 4 are skipped for bug fixes, refactors without a behavior change, do
 | A new component | shadcn (registry first) | shadcn.io references, impeccable for its states |
 | "Make it look less generic" / a redesign the user asked for | design-taste-frontend or impeccable by the surface | their own reference libraries |
 
-Use **one** primary design skill per surface; running several on the same screen produces mixed directions. When a skill's house style conflicts with the project (tokens, Barlow only for display, pill buttons, shadcn only, light and dark, 375 px), the project wins.
+Use **one** primary design skill per surface; running several on the same screen produces mixed directions. When a skill's house style conflicts with the project (tokens, Barlow only for display, pill buttons, shadcn only, dark-only, 375 px), the project wins.

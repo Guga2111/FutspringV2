@@ -1,150 +1,102 @@
+import { Card } from "@/components/ui/card"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { PositionBadge } from "@/components/PositionBadge"
-import type { ProfileDTO } from "@/types/user";
-import type { PlayerPeladaStatsDTO } from "@/types/pelada";
+import { StarRow } from "@/components/StarRow"
+import { cn } from "@/lib/utils"
+import type { ProfileDTO } from "@/types/user"
+import type { PlayerPeladaStatsDTO } from "@/types/pelada"
 
 export interface PlayerCompareData {
-  profile: ProfileDTO;
-  stats: PlayerPeladaStatsDTO;
+  profile: ProfileDTO
+  stats: PlayerPeladaStatsDTO
 }
 
 interface ComparablePlayerStatsCardProps {
-  playerA: PlayerCompareData;
-  playerB: PlayerCompareData;
-}
-
-function Stars({ count }: { count: number }) {
-  const clamped = Math.min(Math.max(Math.round(count), 0), 5);
-  return (
-    <span className="text-gold text-xs tracking-tight">
-      {"★".repeat(clamped)}
-      <span className="text-star-off">{"★".repeat(5 - clamped)}</span>
-    </span>
-  );
+  playerA: PlayerCompareData
+  playerB: PlayerCompareData
 }
 
 interface StatRow {
-  label: string;
-  valueA: number;
-  valueB: number;
+  label: string
+  valueA: number
+  valueB: number
 }
 
+// Player A in Volt, player B in Amber: the two chart colours; the higher value of a row takes its player's colour
 function StatBar({ valueA, valueB, label }: StatRow) {
-  const total = valueA + valueB;
-  const pctA = total === 0 ? 50 : (valueA / total) * 100;
-  const pctB = total === 0 ? 50 : (valueB / total) * 100;
+  const total = valueA + valueB
+  const pctA = total === 0 ? 0 : (valueA / total) * 100
+  const pctB = total === 0 ? 0 : (valueB / total) * 100
 
   return (
-    <div className="grid grid-cols-[1fr_120px_1fr] gap-x-3 items-center py-1.5">
-      {/* Player A value + bar */}
+    <div className="grid grid-cols-[1fr_96px_1fr] items-center gap-x-3 py-1.5 sm:grid-cols-[1fr_120px_1fr]">
       <div className="flex items-center justify-end gap-2">
-        <span className={`text-sm font-semibold tabular-nums ${valueA >= valueB ? "text-brand-text" : "text-muted-foreground"}`}>
+        <span className={cn("text-body font-semibold tabular-nums", valueA >= valueB && total > 0 ? "text-brand-text" : "text-muted-foreground")}>
           {valueA}
         </span>
-        <div className="h-1.5 w-20 bg-border rounded-full overflow-hidden flex justify-end">
-          <div
-            className="h-full bg-brand rounded-full transition-all duration-500"
-            style={{ width: `${pctA}%` }}
-          />
+        <div className="flex h-1.5 w-full max-w-20 justify-end overflow-hidden rounded-full bg-card">
+          <div className="h-full rounded-full bg-brand" style={{ width: `${pctA}%` }} />
         </div>
       </div>
-
-      {/* Center label */}
-      <span className="text-caption font-semibold text-muted-foreground whitespace-nowrap text-center">
-        {label}
-      </span>
-
-      {/* Player B bar + value */}
+      <span className="truncate text-center text-caption text-muted-foreground">{label}</span>
       <div className="flex items-center gap-2">
-        <div className="h-1.5 w-20 bg-border rounded-full overflow-hidden">
-          <div
-            className="h-full bg-highlight rounded-full transition-all duration-500"
-            style={{ width: `${pctB}%` }}
-          />
+        <div className="h-1.5 w-full max-w-20 overflow-hidden rounded-full bg-card">
+          <div className="h-full rounded-full bg-highlight" style={{ width: `${pctB}%` }} />
         </div>
-        <span className={`text-sm font-semibold tabular-nums ${valueB >= valueA ? "text-highlight-text" : "text-muted-foreground"}`}>
+        <span className={cn("text-body font-semibold tabular-nums", valueB >= valueA && total > 0 ? "text-highlight-text" : "text-muted-foreground")}>
           {valueB}
         </span>
       </div>
     </div>
-  );
+  )
 }
 
-function PlayerColumn({
-  data,
-  stats,
-  side,
-}: {
-  data: PlayerCompareData;
-  stats: PlayerPeladaStatsDTO;
-  side: "A" | "B";
-}) {
-  const ringColor = side === "A" ? "ring-brand/40" : "ring-highlight/40";
-
+function PlayerColumn({ data, side }: { data: PlayerCompareData; side: "A" | "B" }) {
+  const matches = data.stats.matchesPlayed
   return (
-    <div className="flex flex-col items-center gap-2 min-w-0">
+    <div className="flex min-w-0 flex-col items-center gap-2 text-center">
       <PlayerAvatar
         userId={data.profile.id}
         username={data.profile.username}
         image={data.profile.image}
-        className={`size-16 text-lg ring-2 ${ringColor}`}
+        className={cn("size-16 text-lg ring-2", side === "A" ? "ring-brand/50" : "ring-highlight/50")}
       />
-
-      <div className="flex flex-col items-center gap-1">
-        <span className="font-semibold text-sm text-foreground truncate max-w-[120px] text-center">
-          {data.profile.username}
-        </span>
-        <PositionBadge position={data.profile.position} className="px-1.5 py-0 text-[10px]" />
-        <Stars count={stats.stars} />
-        <span className="text-[10px] text-muted-foreground tabular-nums">
-          {stats.matchesPlayed} jogos
-        </span>
-      </div>
+      <span className="max-w-full truncate text-body font-semibold">{data.profile.username}</span>
+      <PositionBadge position={data.profile.position} />
+      <StarRow stars={data.stats.stars} />
+      <span className="text-caption tabular-nums text-muted-foreground">
+        {matches} {matches === 1 ? "jogo" : "jogos"}
+      </span>
     </div>
-  );
+  )
 }
 
-export function ComparablePlayerStatsCard({
-  playerA,
-  playerB,
-}: ComparablePlayerStatsCardProps) {
+export function ComparablePlayerStatsCard({ playerA, playerB }: ComparablePlayerStatsCardProps) {
+  const a = playerA.stats
+  const b = playerB.stats
   const stats: StatRow[] = [
-    { label: "Gols", valueA: playerA.stats.goals, valueB: playerB.stats.goals },
-    { label: "Assistências", valueA: playerA.stats.assists, valueB: playerB.stats.assists },
-    {
-      label: "Contribuições",
-      valueA: playerA.stats.goals + playerA.stats.assists,
-      valueB: playerB.stats.goals + playerB.stats.assists,
-    },
-    { label: "Campeão", valueA: playerA.stats.wins, valueB: playerB.stats.wins },
-    { label: "Vitórias", valueA: playerA.stats.matchWins, valueB: playerB.stats.matchWins },
-    { label: "Artilheiro", valueA: playerA.stats.artilheiroWins, valueB: playerB.stats.artilheiroWins },
-    { label: "Garçom", valueA: playerA.stats.garcomWins, valueB: playerB.stats.garcomWins },
-    { label: "Puskás", valueA: playerA.stats.puskasWins, valueB: playerB.stats.puskasWins },
-  ];
+    { label: "Gols", valueA: a.goals, valueB: b.goals },
+    { label: "Assistências", valueA: a.assists, valueB: b.assists },
+    { label: "Contribuições", valueA: a.goals + a.assists, valueB: b.goals + b.assists },
+    { label: "Campeão", valueA: a.wins, valueB: b.wins },
+    { label: "Vitórias", valueA: a.matchWins, valueB: b.matchWins },
+    { label: "Artilheiro", valueA: a.artilheiroWins, valueB: b.artilheiroWins },
+    { label: "Garçom", valueA: a.garcomWins, valueB: b.garcomWins },
+    { label: "Puskás", valueA: a.puskasWins, valueB: b.puskasWins },
+  ]
 
   return (
-    <div className="rounded-xl border bg-card-elevated p-4 space-y-4">
-      {/* Player headers */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <PlayerColumn data={playerA} stats={playerA.stats} side="A" />
-
-        <div className="flex flex-col items-center">
-          <span className="font-display text-heading font-extrabold text-faint-foreground">VS</span>
-        </div>
-
-        <PlayerColumn data={playerB} stats={playerB.stats} side="B" />
+    <Card variant="inset" className="flex flex-col gap-5 p-4">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-4">
+        <PlayerColumn data={playerA} side="A" />
+        <span className="mt-6 text-label text-muted-foreground">vs</span>
+        <PlayerColumn data={playerB} side="B" />
       </div>
-
-      {/* Divider */}
-      <div className="border-t" />
-
-      {/* Stat rows */}
-      <div className="space-y-0.5">
+      <div className="flex flex-col">
         {stats.map((row) => (
           <StatBar key={row.label} {...row} />
         ))}
       </div>
-    </div>
-  );
+    </Card>
+  )
 }

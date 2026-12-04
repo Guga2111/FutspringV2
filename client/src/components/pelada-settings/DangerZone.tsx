@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowDataTransferHorizontalIcon, Delete02Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,8 @@ interface DangerZoneProps {
 
 // Creator-only actions; other admins see them disabled so they know who to ask
 export function DangerZone({ pelada, isCreator, onTransferred }: DangerZoneProps) {
+  const transferButton = useRef<HTMLButtonElement>(null)
+  const deleteButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState<"transfer" | "delete" | null>(null)
   const admins = pelada.members.filter((m) => m.isAdmin && m.id !== pelada.creatorId)
 
@@ -34,7 +36,7 @@ export function DangerZone({ pelada, isCreator, onTransferred }: DangerZoneProps
       >
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <p className="text-sm text-muted-foreground">{transferHint ?? `${admins.length} ${admins.length === 1 ? "admin pode" : "admins podem"} receber a pelada.`}</p>
-          <Button variant="outline" disabled={transferHint !== null} onClick={() => setOpen("transfer")}>
+          <Button ref={transferButton} variant="outline" disabled={transferHint !== null} onClick={() => setOpen("transfer")}>
             <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} data-icon="inline-start" className="size-4" />
             Transferir pelada
           </Button>
@@ -51,7 +53,7 @@ export function DangerZone({ pelada, isCreator, onTransferred }: DangerZoneProps
           <p className="text-sm text-muted-foreground">
             {isCreator ? "Essa ação não pode ser desfeita." : "Apenas o criador pode excluir a pelada."}
           </p>
-          <Button variant="destructive" disabled={!isCreator} onClick={() => setOpen("delete")}>
+          <Button ref={deleteButton} variant="destructive" disabled={!isCreator} onClick={() => setOpen("delete")}>
             <HugeiconsIcon icon={Delete02Icon} data-icon="inline-start" className="size-4" />
             Excluir pelada
           </Button>
@@ -59,9 +61,9 @@ export function DangerZone({ pelada, isCreator, onTransferred }: DangerZoneProps
       </SettingsCard>
 
       {open === "transfer" && (
-        <TransferPeladaDialog pelada={pelada} admins={admins} onClose={() => setOpen(null)} onTransferred={onTransferred} />
+        <TransferPeladaDialog triggerRef={transferButton} pelada={pelada} admins={admins} onClose={() => setOpen(null)} onTransferred={onTransferred} />
       )}
-      {open === "delete" && <DeletePeladaDialog pelada={pelada} onClose={() => setOpen(null)} />}
+      {open === "delete" && <DeletePeladaDialog triggerRef={deleteButton} pelada={pelada} onClose={() => setOpen(null)} />}
     </>
   )
 }

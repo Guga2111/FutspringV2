@@ -11,12 +11,14 @@
     "test": "vitest run",
     "test:visual": "playwright test",
     "test:visual:docker": "e2e/docker.sh",
-    "test:visual:update": "e2e/docker.sh --update-snapshots"
+    "test:visual:update": "e2e/docker.sh --update-snapshots",
+    "storybook": "storybook dev --host 127.0.0.1 --port 6006 --exact-port",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@ark-ui/react": "^5.40.0",
     "@dnd-kit/core": "6.3.1",
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/geist": "5.3.0",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@hookform/resolvers": "^5.9.1",
     "@hugeicons/core-free-icons": "^4.4.0",
@@ -68,6 +70,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@playwright/test": "^1.64.1",
+    "@storybook/react-vite": "11.0.1",
     "@types/node": "^24.12.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
@@ -77,14 +80,18 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
-    "postcss": "^8.5.8",
+    "postcss": "^8.5.34",
+    "storybook": "11.0.1",
     "tailwindcss": "^3.4.19",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
-    "vite": "^8.0.1",
+    "vite": "^8.4.1",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "^2.0.0",
     "workbox-precaching": "7.4.1",
     "workbox-routing": "7.4.1"
+  },
+  "overrides": {
+    "postcss": "8.5.34"
   }
 }

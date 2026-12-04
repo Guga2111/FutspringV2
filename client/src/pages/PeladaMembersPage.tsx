@@ -1,10 +1,10 @@
-import { MembersGrid } from "@/components/pelada/members/MembersGrid"
+import { MembersList } from "@/components/pelada/members/MembersList"
 import { usePeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
 
 export default function PeladaMembersPage() {
   const w = usePeladaWorkspace()
   return (
-    <MembersGrid
+    <MembersList
       members={w.pelada.members}
       ranking={w.ranking}
       creatorId={w.pelada.creatorId}

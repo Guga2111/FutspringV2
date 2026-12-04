@@ -28,7 +28,7 @@ export function TourContent({ showCloseButton = true, className, children, ...re
   return (
     <Portal>
       <ArkTour.Backdrop data-slot="tour-overlay" className="fixed inset-0 z-50 bg-overlay/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-      <ArkTour.Spotlight data-slot="tour-spotlight" className="z-50 rounded-tile border-2 border-brand" />
+      <ArkTour.Spotlight data-slot="tour-spotlight" className="z-50 rounded-inset border-2 border-brand" />
       <ArkTour.Positioner
         data-slot="tour-positioner"
         className={cn(
@@ -40,7 +40,7 @@ export function TourContent({ showCloseButton = true, className, children, ...re
         <ArkTour.Content
           data-slot="tour-content"
           className={cn(
-            "relative flex w-[min(calc(100vw-2rem),24rem)] flex-col gap-4 rounded-hero border bg-card p-5 text-card-foreground shadow-dialog",
+            "relative flex w-[min(calc(100vw-2rem),24rem)] flex-col gap-4 rounded-frame border bg-pop p-5 text-popover-foreground shadow-dialog duration-pop ease-glass",
             "focus:outline-none",
             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
             "motion-reduce:!animate-none",
@@ -51,7 +51,7 @@ export function TourContent({ showCloseButton = true, className, children, ...re
           {children}
           {showCloseButton && (
             <ArkTour.CloseTrigger asChild>
-              <Button variant="ghost" size="icon" className="absolute right-3 top-3 size-8" aria-label="Fechar tour">
+              <Button variant="ghost" size="icon-sm" className="absolute right-3 top-3" aria-label="Fechar tour">
                 <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
               </Button>
             </ArkTour.CloseTrigger>

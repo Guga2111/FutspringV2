@@ -40,7 +40,7 @@ const DESTINATION: Record<CreateIntent, PeladaArea> = {
   charge: "finance",
 }
 
-const rowClass = "h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-tile px-3 py-2 text-left font-normal"
+const rowClass = "h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-inset px-3 py-2 text-left font-normal"
 
 // The "+" of the bottom tabs: what the caller's roles allow them to create. Inside a pelada that qualifies it is
 // preselected; with several eligible peladas a second step asks which one.
@@ -75,7 +75,7 @@ export function CreateMenu({ open, onOpenChange }: { open: boolean; onOpenChange
 
   return (
     <Drawer open={open} onOpenChange={handleOpenChange}>
-      <DrawerContent className="max-h-[calc(100dvh-24px)] rounded-t-[18px] bg-card pb-[env(safe-area-inset-bottom)]">
+      <DrawerContent className="max-h-[calc(100dvh-24px)] pb-[env(safe-area-inset-bottom)]">
         <DrawerHeader className="flex items-center gap-2 px-4 pb-2 pt-3 text-left">
           {picking && (
             <Button

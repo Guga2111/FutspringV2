@@ -54,10 +54,10 @@ export function FinanceReceiveAllDialog({ peladaId, finance, list, charges, tota
         </AlertDialogHeader>
         {review > 0 && <p className="text-body-sm text-muted-foreground">{review === 1 ? "1 pessoa com pagamento para conferir não entra." : `${review} pessoas com pagamento para conferir não entram.`} Confira cada uma antes.</p>}
         {skipped - review > 0 && <p className="text-body-sm text-muted-foreground">{skipped - review === 1 ? "1 selecionado já está pago e não entra." : `${skipped - review} selecionados já estão pagos e não entram.`}</p>}
-        <Collapsible open={options} onOpenChange={setOptions}>
+        <Collapsible open={options} onOpenChange={setOptions} className="rounded-inset bg-card-elevated p-3.5">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm">{date ? formatShortDate(date) : "Hoje"} · {financeMethodLabel[method]}</p>
-            <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{options ? "Recolher" : "Alterar"}</Button></CollapsibleTrigger>
+            <p className="text-body-sm font-medium">{date ? formatShortDate(date) : "Hoje"} · {financeMethodLabel[method]}</p>
+            <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-auto px-0">{options ? "Recolher" : "Alterar"}</Button></CollapsibleTrigger>
           </div>
           <CollapsibleContent className="pt-4">
             <FieldGroup>

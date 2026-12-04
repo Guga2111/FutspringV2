@@ -1,75 +1,75 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
-import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { MAX_MESSAGE_LENGTH, usePeladaChat } from "@/components/pelada/hooks/usePeladaChat";
+import { cn } from "@/lib/utils"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import { MAX_MESSAGE_LENGTH, usePeladaChat } from "@/components/pelada/hooks/usePeladaChat"
 
-const relativeTime = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+const relativeTime = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" })
 
 function formatRelativeTime(sentAt: string): string {
-  const diffSec = Math.floor((Date.now() - new Date(sentAt).getTime()) / 1000);
-  if (diffSec < 60) return "agora";
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return relativeTime.format(-diffMin, "minute");
-  const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return relativeTime.format(-diffHour, "hour");
-  return relativeTime.format(-Math.floor(diffHour / 24), "day");
+  const diffSec = Math.floor((Date.now() - new Date(sentAt).getTime()) / 1000)
+  if (diffSec < 60) return "agora"
+  const diffMin = Math.floor(diffSec / 60)
+  if (diffMin < 60) return relativeTime.format(-diffMin, "minute")
+  const diffHour = Math.floor(diffMin / 60)
+  if (diffHour < 24) return relativeTime.format(-diffHour, "hour")
+  return relativeTime.format(-Math.floor(diffHour / 24), "day")
 }
 
 interface ChatPanelProps {
-  peladaId: number;
-  currentUserId: number | null;
+  peladaId: number
+  currentUserId: number | null
   // page (the /pelada/:id/chat route): 44 px input with 16 px text so iOS doesn't zoom, above the home bar
-  size?: "panel" | "page";
+  size?: "panel" | "page"
 }
 
 // Messages and composer of the pelada chat: in PeladaChat's floating panel (desktop) and on the chat page
 export function ChatPanel({ peladaId, currentUserId, size = "panel" }: ChatPanelProps) {
-  const { messages, loading, connectionState, send } = usePeladaChat(peladaId);
-  const [inputValue, setInputValue] = useState("");
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const wasNearBottomRef = useRef(true);
+  const { messages, loading, connectionState, send } = usePeladaChat(peladaId)
+  const [inputValue, setInputValue] = useState("")
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const wasNearBottomRef = useRef(true)
 
   // Remember whether the reader was at the bottom before new messages render
   useLayoutEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
+    const container = scrollContainerRef.current
+    if (!container) return
     const onScroll = () => {
       wasNearBottomRef.current =
-        container.scrollTop + container.clientHeight >= container.scrollHeight - 100;
-    };
-    container.addEventListener("scroll", onScroll);
-    return () => container.removeEventListener("scroll", onScroll);
-  }, []);
+        container.scrollTop + container.clientHeight >= container.scrollHeight - 100
+    }
+    container.addEventListener("scroll", onScroll)
+    return () => container.removeEventListener("scroll", onScroll)
+  }, [])
 
   // Stick to the bottom on first load and on new messages while the reader is at the bottom
   useEffect(() => {
-    const container = scrollContainerRef.current;
+    const container = scrollContainerRef.current
     if (container && !loading && wasNearBottomRef.current) {
-      container.scrollTop = container.scrollHeight;
+      container.scrollTop = container.scrollHeight
     }
-  }, [loading, messages.length]);
+  }, [loading, messages.length])
 
   const sendMessage = () => {
-    const content = inputValue.trim();
-    if (content && send(content)) setInputValue("");
-  };
+    const content = inputValue.trim()
+    if (content && send(content)) setInputValue("")
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {connectionState === "reconnecting" && (
-        <p className="shrink-0 bg-muted px-3 py-1 text-center text-xs text-muted-foreground">Reconectando...</p>
+        <p className="shrink-0 bg-card-elevated px-4 py-2 text-center text-caption text-muted-foreground">Reconectando...</p>
       )}
       {connectionState === "failed" && (
-        <Alert variant="destructive" className="shrink-0 rounded-none border-x-0 border-t-0 px-3 py-1 text-center">
-          <AlertDescription className="text-xs">Sem conexão com o chat. Atualize a página para tentar de novo.</AlertDescription>
+        <Alert variant="destructive" className="mx-4 mt-3 w-auto shrink-0 px-4 py-2 text-center">
+          <AlertDescription className="text-body-sm">Sem conexão com o chat. Atualize a página para tentar de novo.</AlertDescription>
         </Alert>
       )}
 
-      <div ref={scrollContainerRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+      <div ref={scrollContainerRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">
         {loading ? (
           [0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="flex items-start gap-2">
@@ -81,40 +81,40 @@ export function ChatPanel({ peladaId, currentUserId, size = "panel" }: ChatPanel
             </div>
           ))
         ) : messages.length === 0 ? (
-          <p className="m-auto text-sm text-subtle-foreground">Nenhuma mensagem ainda.</p>
+          connectionState !== "failed" && <p className="m-auto text-body text-muted-foreground">Nenhuma mensagem ainda.</p>
         ) : (
           messages.map((msg) => {
-            const isOwn = msg.sender.id === currentUserId;
+            const isOwn = msg.sender.id === currentUserId
             return (
               <div key={msg.id} className={cn("flex items-end gap-2", isOwn ? "flex-row-reverse" : "flex-row")}>
                 {!isOwn && (
-                  <PlayerAvatar userId={msg.sender.id} username={msg.sender.username} image={msg.sender.image} deleted={msg.sender.isDeleted} className="text-xs" />
+                  <PlayerAvatar userId={msg.sender.id} username={msg.sender.username} image={msg.sender.image} deleted={msg.sender.isDeleted} className="text-caption" />
                 )}
-                <div className={cn("flex max-w-[75%] flex-col", isOwn ? "items-end" : "items-start")}>
-                  {!isOwn && <span className="mb-0.5 text-xs text-muted-foreground">{msg.sender.username}</span>}
+                <div className={cn("flex min-w-0 max-w-[80%] flex-col", isOwn ? "items-end" : "items-start")}>
+                  {!isOwn && <span className="mb-1 max-w-full break-words text-label text-muted-foreground">{msg.sender.username}</span>}
                   <div
                     className={cn(
-                      "break-words rounded-2xl px-3 py-1.5 text-sm",
-                      isOwn ? "rounded-br-sm bg-brand text-brand-foreground" : "rounded-bl-sm bg-secondary text-foreground",
+                      "max-w-full whitespace-pre-wrap break-words rounded-inset px-3 py-2 text-body",
+                      isOwn ? "rounded-br-sm bg-brand-muted text-foreground" : "rounded-bl-sm bg-card-elevated text-foreground",
                     )}
                   >
                     {msg.content}
                   </div>
-                  <span className="mt-0.5 text-xs text-muted-foreground" title={new Date(msg.sentAt).toLocaleString("pt-BR")}>
+                  <time dateTime={msg.sentAt} className="mt-1 text-caption text-muted-foreground" title={new Date(msg.sentAt).toLocaleString("pt-BR")}>
                     {formatRelativeTime(msg.sentAt)}
-                  </span>
+                  </time>
                 </div>
               </div>
-            );
+            )
           })
         )}
       </div>
 
       <form
-        className={cn("flex shrink-0 gap-2 border-t p-3", size === "page" && "bg-card pb-[calc(0.75rem+env(safe-area-inset-bottom))]")}
+        className={cn("flex shrink-0 gap-2 border-t border-border/60 p-4", size === "page" && "bg-card pb-[calc(1rem+env(safe-area-inset-bottom))]")}
         onSubmit={(e) => {
-          e.preventDefault();
-          sendMessage();
+          e.preventDefault()
+          sendMessage()
         }}
       >
         <Input
@@ -125,18 +125,18 @@ export function ChatPanel({ peladaId, currentUserId, size = "panel" }: ChatPanel
           maxLength={MAX_MESSAGE_LENGTH}
           className={cn(
             "min-w-0 flex-1 bg-background",
-            size === "page" ? "h-11 rounded-[10px] text-base" : "h-[38px] rounded-lg",
+            size === "page" ? "h-11 text-body-lg" : "h-10",
           )}
         />
         <Button
           type="submit"
           variant="brand"
           disabled={!inputValue.trim()}
-          className={cn("font-semibold", size === "page" ? "h-11 px-4" : "h-[38px] px-3.5")}
+          className={cn("font-semibold", size === "page" ? "h-11" : "h-10")}
         >
           Enviar
         </Button>
       </form>
     </div>
-  );
+  )
 }

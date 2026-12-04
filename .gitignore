@@ -39,6 +39,7 @@ finance-receipts/
 finance-qr/
 
 # Local tool caches and agent artifacts (screenshots, browser snapshots, worktrees)
+/.design-discovery/
 .taste-skill/
 .ruff_cache/
 __pycache__/

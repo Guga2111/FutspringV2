@@ -53,7 +53,7 @@ export function FinanceListForm({ peladaId, finance, list, template, asTemplate 
         {!asTemplate && <><FinanceInput control={form.control} name="dueDate" label="Vencimento (opcional)" type="date" />
           <Field><FieldLabel htmlFor="finance-daily">Diária vinculada (opcional)</FieldLabel><Select value={String(dailyIdValue ?? "none")} onValueChange={v => form.setValue("dailyId", v === "none" ? null : Number(v), { shouldDirty: true })}>
             <SelectTrigger id="finance-daily"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectItem value="none">Sem vínculo</SelectItem>{dailies.map(d => <SelectItem key={d.id} value={String(d.id)}>{d.dailyDate}</SelectItem>)}</SelectGroup></SelectContent></Select></Field></>}
-        {fields.fields.map((field, i) => <FieldGroup key={field.id} className="rounded-md bg-muted p-3">
+        {fields.fields.map((field, i) => <FieldGroup key={field.id} className="rounded-inset bg-card-elevated p-3.5">
           <FinanceInput control={form.control} name={`components.${i}.name`} label="Componente" disabled={published} />
           <FinanceInput control={form.control} name={`components.${i}.amount`} label="Valor (R$)" disabled={published} />
           {!published && fields.fields.length > 1 && <Button type="button" variant="ghost" onClick={() => fields.remove(i)}>Remover componente</Button>}

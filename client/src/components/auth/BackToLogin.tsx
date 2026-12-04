@@ -1,15 +1,20 @@
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { Link } from "react-router-dom"
+import { Button } from "@/components/ui/button"
 
-export function BackToLogin() {
+interface BackToLoginProps {
+  to?: string
+  label?: string
+}
+
+export function BackToLogin({ to = "/auth?tab=login", label = "Voltar para o login" }: BackToLoginProps) {
   return (
-    <Link
-      to="/auth?tab=login"
-      className="inline-flex items-center gap-2 self-start rounded-sm text-body text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden className="size-4" />
-      Voltar para o login
-    </Link>
+    <Button asChild variant="ghost" className="-ml-3 self-start px-3 font-medium text-muted-foreground hover:text-foreground">
+      <Link to={to}>
+        <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden className="size-4" />
+        {label}
+      </Link>
+    </Button>
   )
 }

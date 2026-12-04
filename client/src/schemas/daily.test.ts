@@ -3,6 +3,7 @@ import {
   finalizeDailySchema,
   importMessageSchema,
   importResolutionSchema,
+  makeDeleteDailySchema,
   makeResultsSchema,
   saveTeamsSchema,
   toMatchResultInputs,
@@ -173,6 +174,24 @@ describe("toPopulateInput", () => {
         { colorName: "Branco", colorHex: "#f8fafc", players: [{ userId: 2, totalGoals: 0, totalAssists: 1 }] },
       ],
       matches: [{ team1ColorName: "Azul", team1Score: 2, team2ColorName: "Branco", team2Score: 0 }],
+    })
+  })
+})
+
+describe("makeDeleteDailySchema", () => {
+  const deleteSchema = makeDeleteDailySchema("excluir esta sessão")
+
+  it("accepts the exact confirmation phrase", () => {
+    expect(deleteSchema.safeParse({ confirmation: "excluir esta sessão" }).success).toBe(true)
+  })
+
+  it("rejects mismatched or empty phrases", () => {
+    expect(deleteSchema.safeParse({ confirmation: "" }).success).toBe(false)
+    const mismatch = deleteSchema.safeParse({ confirmation: "Excluir esta sessão" })
+    expect(mismatch.success).toBe(false)
+    expect(mismatch.error?.issues[0]).toMatchObject({
+      path: ["confirmation"],
+      message: "Digite exatamente a frase de confirmação",
     })
   })
 })

@@ -71,7 +71,7 @@ Each rule is detailed in the linked document.
 2. **Data flows api → hook → page.** Only `src/api/*` imports `apiClient`; nothing else imports `axios` or calls `fetch` ([data-layer.md](data-layer.md), [hooks.md](hooks.md)).
 3. **The backend is the authority on permissions**; admin checks in the UI only hide controls ([auth.md](auth.md)).
 4. **The access token lives only in memory** (`lib/session.ts`); only `AuthContext` touches `futspring_user` ([data-layer.md](data-layer.md#api-client-and-auth)).
-5. **shadcn components and semantic tokens only**: no hand-rolled modals or inputs, no raw palette colors or hex; every screen works in light and dark and at 375 px ([design-system.md](design-system.md)).
+5. **shadcn components and semantic tokens only**: no hand-rolled modals or inputs, no raw palette colors or hex; every screen works in dark-only and at 375 px ([design-system.md](design-system.md)).
 6. **Every form is react-hook-form + a zod schema + shadcn `Field`**, the schema mirroring the backend DTO and importing `z` from `@/lib/zod` ([forms.md](forms.md)).
 7. **All user-facing text in Portuguese**, toasts and `aria-label`s included ([conventions.md](conventions.md#conventions)).
 8. **Status-like values are union types with `Record` maps** in `src/types` ([data-layer.md](data-layer.md#types)).
@@ -83,7 +83,7 @@ Each rule is detailed in the linked document.
 
 - [ ] Files in the right feature folder; no folder over 12 files ([structure.md](structure.md)).
 - [ ] Requests through an `api/*` module and a feature hook; loading, 403, error and success states handled ([conventions.md](conventions.md#2-handle-every-async-state)).
-- [ ] UI built from shadcn components and semantic tokens ([design-system.md](design-system.md)); checked in the browser with playwright-cli at 375 / 1280 px, light and dark ([testing.md](testing.md#validating-ui-in-the-browser)).
+- [ ] UI built from shadcn components and semantic tokens ([design-system.md](design-system.md)); checked in the browser with playwright-cli at 375 / 1280 px, dark-only ([testing.md](testing.md#validating-ui-in-the-browser)).
 - [ ] Forms with react-hook-form + zod + `Field`; server errors through `applyServerErrors` ([forms.md](forms.md)).
 - [ ] Text in pt-BR; icons from Hugeicons; `@/` imports.
 - [ ] API contract changed on both sides: `src/api` + `src/types` + zod schema and [data-layer.md](data-layer.md) here, DTO and the backend `api-*.md` ([backend docs](../../core/docs/README.md)).

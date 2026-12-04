@@ -20,7 +20,7 @@
 - Icons: **Hugeicons only** — `@hugeicons/react` (`HugeiconsIcon`) + the free set `@hugeicons/core-free-icons` (`<HugeiconsIcon icon={UserGroupIcon} className="size-4" />`; size with `className`, the default stroke is 1.5, `strokeWidth` where a heavier line is wanted; on standard-density screens (`devicePixelRatio` < 1.5, e.g. a 1080p monitor) `index.css` draws the default 1.5 stroke at 2, because 1.5 renders as a faint ~1px line next to Inter; an explicit `strokeWidth` is left alone). An icon stored as a value (maps such as `AREA_ICONS`, `notificationView().icon`) is typed `IconSvgElement` and rendered with `<HugeiconsIcon icon={Icon} />`. `bunx shadcn add` still generates lucide imports: swap them to Hugeicons before committing
 - React Router 7 (declarative `BrowserRouter` + `<Routes>`), Axios, Sonner (toasts)
 - Charts: recharts through shadcn `ui/chart.tsx`; tables: `@tanstack/react-table` v8 + shadcn `Table`
-- Fonts: `@fontsource-variable/inter`, `@fontsource/barlow-condensed` (see Typography)
+- Fonts: `@fontsource-variable/geist`, `@fontsource/barlow-condensed` (see Typography)
 - `date-fns`, `react-day-picker` (shadcn `Calendar`), `cmdk` (shadcn `Command`), `vaul` (shadcn `Drawer`)
 - Realtime chat: `@stomp/stompjs` + `sockjs-client`
 - Drag and drop: `@dnd-kit/core` (the session's teams editor on desktop; pointer and keyboard sensors, pt-BR screen-reader announcements; native HTML5 drag and drop has neither touch nor keyboard)
@@ -41,6 +41,8 @@ bun run dev          # Vite dev server on http://localhost:5173 (proxies /ws to 
 bun run build        # tsc -b && vite build
 bun run lint         # ESLint 9 (flat config)
 bun run test         # vitest run
+bun run storybook    # component catalog on http://127.0.0.1:6006
+bun run build-storybook      # static catalog in storybook-static/
 bun run test:visual:docker   # Playwright visual regression in the official image (needs Docker)
 bun run test:visual:update   # same, rewriting the snapshots (review the PNG diff before committing)
 bunx shadcn@latest add <component>   # add a shadcn component to src/components/ui

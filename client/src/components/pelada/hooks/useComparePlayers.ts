@@ -41,6 +41,8 @@ export function useComparePlayers(peladaId: number, playerAId: number | null, pl
   const current = key !== null && result?.key === key ? result : null
   return {
     loading: key !== null && current === null,
+    // the pair's read failed (a failed read stores no player)
+    error: current !== null && current.playerA === null,
     playerA: current?.playerA ?? null,
     playerB: current?.playerB ?? null,
   }
