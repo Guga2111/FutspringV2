@@ -15,7 +15,7 @@
 |---|---|
 | `docs/` | this guide (index in [README.md](README.md)) |
 | `e2e/` | Playwright: visual regression (`visual.spec.ts`), flow specs, `mockApi.ts` (the mocked GETs), `fixtures.ts` (typed with `src/types`), `__screenshots__/`, `docker.sh`, its own `tsconfig.json` ([testing.md](testing.md)) |
-| `public/` | static files: PWA icons, the favicon and in-app logo (small WebP), the auth photo, `landing/` (the owner's pelada photos, with a README) |
+| `public/` | static files: PWA icons, the favicon (`gerrard.webp`), the brand mark's vector master (`gerrard.svg`, drawn inline by `GerrardMark`), the auth photo, `landing/` (the owner's pelada photos, with a README) |
 | `src/main.tsx` | fonts, `captureInstallPrompt()` and `installErrorReporting()` before the render, then `BrowserRouter` > `AuthProvider` > `App` + toaster + `PwaUpdater` |
 | `src/App.tsx` | the routes: lazy pages, one `<Suspense>`, an `<ErrorBoundary>` per route ([routing.md](routing.md)) |
 | `src/sw.ts` | the service worker, with its own `tsconfig.sw.json` ([pwa.md](pwa.md)) |
@@ -38,6 +38,7 @@ Use these instead of rebuilding them:
 
 | Component | For |
 |---|---|
+| `GerrardMark` | the brand mark as an inline one-colour SVG ([Brand mark](design-system.md#brand-mark)); `BrandMark` puts it on the Volt tile of the shell and public headers |
 | `StatValue` | a compact secondary KPI with a small icon, neutral tabular value and muted label |
 | `PlayerAvatar` | a player's photo or initials on their own color from `userId`; `deleted` for an "Ex-jogador" |
 | `PeladaAvatar` | a pelada's photo or initials on `getPeladaColor` |
