@@ -1,19 +1,15 @@
 import { useImageUrl } from "@/hooks/useImageUrl"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Bookmark01Icon, Calendar03Icon, Clock01Icon, Location01Icon, Settings01Icon, UserGroupIcon, TimeQuarterPassIcon } from "@hugeicons/core-free-icons"
-import { Link } from "react-router-dom"
+import { Bookmark01Icon, Calendar03Icon, Clock01Icon, Location01Icon, UserGroupIcon, TimeQuarterPassIcon } from "@hugeicons/core-free-icons"
 import { PeladaAvatar } from "@/components/PeladaAvatar"
-import { StatValue } from "@/components/StatValue"
-import { Button } from "@/components/ui/button"
 import { dayOfWeekLabel } from "@/lib/constants"
 import type { PeladaDetail } from "@/types/pelada"
 
 interface PeladaBannerProps {
   pelada: PeladaDetail
-  isCurrentUserAdmin: boolean
 }
 
-export function PeladaBanner({ pelada, isCurrentUserAdmin }: PeladaBannerProps) {
+export function PeladaBanner({ pelada }: PeladaBannerProps) {
   const { url: imageUrl, ref } = useImageUrl(pelada.image)
   return (
     <section className="flex flex-col gap-4">
