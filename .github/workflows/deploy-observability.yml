@@ -113,12 +113,15 @@ jobs:
       - name: Smoke test
         run: |
           set -uo pipefail
+          # comm compares the shell's sort with Python's sorted(): byte order on both sides
+          export LC_ALL=C
           stack_jobs=(prometheus node-exporter cadvisor)
-          expected_rules=$(sed -n 's/^      - uid: //p' ops/observability/grafana/provisioning/alerting/rules.yml)
-          if [[ -z "$expected_rules" ]]; then
-            echo "No expected Grafana alert rules found"
+          RULES_FILE=ops/observability/grafana/provisioning/alerting/rules.yml
+          if ! expected_uids=$(grep '^      - uid: ' "$RULES_FILE" | awk '{print $3}' | sort) || [[ -z "$expected_uids" ]]; then
+            echo "No expected Grafana alert rule UIDs found in $RULES_FILE"
             exit 1
           fi
+          expected_count=$(printf '%s\n' "$expected_uids" | grep -c .)
           for attempt in $(seq 1 12); do
             grafana=$(ssh "${VPS_USER}@${VPS_IP}" "curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:8088/api/health" || true)
             targets=$(ssh "${VPS_USER}@${VPS_IP}" "docker exec prometheus wget -T 5 -qO- localhost:9090/api/v1/targets" || true)
@@ -134,24 +137,29 @@ jobs:
             # Loki isn't scraped: read /ready from Prometheus. Absolute DNS avoids external search.
             loki=$(ssh "${VPS_USER}@${VPS_IP}" "docker exec prometheus wget -T 5 -qO- http://loki.:3100/ready" 2>/dev/null || true)
             relay=$(ssh "${VPS_USER}@${VPS_IP}" 'cd ~/observability && docker compose ps --status running --services heartbeat-relay' || true)
-            # Existing Grafana volumes may contain extra rules. Require every UID declared here.
-            missing_rules=$(ssh "${VPS_USER}@${VPS_IP}" 'pw=$(grep "^GRAFANA_ADMIN_PASSWORD=" ~/observability/.env | cut -d= -f2-); curl -fsS --max-time 5 -u "admin:${pw}" http://127.0.0.1:8088/api/v1/provisioning/alert-rules' \
-              | python3 -c '
-          import json, sys
-          installed = {rule["uid"] for rule in json.load(sys.stdin)}
-          print(" ".join(sorted(set(sys.argv[1].splitlines()) - installed)))
-          ' "$expected_rules" 2>/dev/null || echo "unreadable")
+            # every rule UID of rules.yml must be loaded. Grafana does not remove file-provisioned rules that leave
+            # the file (grafana/grafana#67036), so leftovers are warned about instead of blocking the deploy
+            # forever: the deploy can't delete them (provenance mismatch on the provisioning API).
+            loaded=$(ssh "${VPS_USER}@${VPS_IP}" 'pw=$(grep "^GRAFANA_ADMIN_PASSWORD=" ~/observability/.env | cut -d= -f2-); curl -fsS --max-time 5 -u "admin:${pw}" http://127.0.0.1:8088/api/v1/provisioning/alert-rules' \
+              | python3 -c "import sys,json; print('\n'.join(sorted(x['uid'] for x in json.load(sys.stdin))))" 2>/dev/null || echo "unreadable")
+            missing=$(comm -23 <(printf '%s\n' "$expected_uids") <(printf '%s\n' "$loaded") | paste -sd, -) || missing=unreadable
+            stale=$(comm -13 <(printf '%s\n' "$expected_uids") <(printf '%s\n' "$loaded") | paste -sd, -) || stale=unreadable
+            rules_ok=false
+            [[ -n "$loaded" && "$loaded" != "unreadable" && -z "$missing" ]] && rules_ok=true
             # Print only a boolean: the API response contains receiver settings.
             contact_points=$(ssh "${VPS_USER}@${VPS_IP}" 'pw=$(grep "^GRAFANA_ADMIN_PASSWORD=" ~/observability/.env | cut -d= -f2-); curl -fsS --max-time 5 -u "admin:${pw}" http://127.0.0.1:8088/api/v1/provisioning/contact-points' \
               | python3 -c "import sys,json; c=json.load(sys.stdin); print(any(x.get('uid')=='telegram' and x.get('type')=='telegram' for x in c) and any(x.get('uid')=='healthchecks' and x.get('type')=='webhook' for x in c))" 2>/dev/null || echo "unreadable")
-            if [[ "$grafana" == "200" && -z "$stack_down" && "$loki" == ready* && "$relay" == "heartbeat-relay" && -z "$missing_rules" && "$contact_points" == "True" ]]; then
-              echo "Grafana 200, expected alert rules, Telegram and heartbeat contact points, relay running, Loki ready and the stack's targets up (attempt ${attempt})."
+            if [[ "$grafana" == "200" && -z "$stack_down" && "$loki" == ready* && "$relay" == "heartbeat-relay" && "$rules_ok" == true && "$contact_points" == "True" ]]; then
+              echo "Grafana 200, ${expected_count} alert rules loaded, Telegram and heartbeat contact points, relay running, Loki ready and the stack's targets up (attempt ${attempt})."
+              if [[ -n "$stale" ]]; then
+                echo "::warning::Stale provisioned alert rules on Grafana (absent from rules.yml): ${stale}"
+              fi
               if [[ -n "${down// /}" ]]; then
                 echo "::warning::Prometheus targets still down: ${down} (a project deploy may still be running)."
               fi
               exit 0
             fi
-            echo "Not ready yet: grafana=${grafana} missing_rules=${missing_rules:-none} contact_points=${contact_points} relay=${relay:-no} loki=${loki:-no} stack_down=${stack_down:-none} down=${down:-none} (attempt ${attempt}/12), retrying in 10s..."
+            echo "Not ready yet: grafana=${grafana} rules_ok=${rules_ok} missing=${missing:-none} stale=${stale:-none} contact_points=${contact_points} relay=${relay:-no} loki=${loki:-no} stack_down=${stack_down:-none} down=${down:-none} (attempt ${attempt}/12), retrying in 10s..."
             sleep 10
           done
           echo "Smoke test failed after 12 attempts."

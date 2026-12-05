@@ -10,7 +10,7 @@ or run it by hand) to `~/observability` on the VPS; independent from the API dep
 | prometheus | `prom/prometheus:v3.15.1` | none | 512m | scrape 30 s, retention 15 days / 2 GB, volume `prometheus_data` |
 | grafana | `grafana/grafana-oss:13.0.2` | `127.0.0.1:8088` | 384m | login only (no sign-up, no anonymous), volume `grafana_data` |
 | heartbeat-relay | `python:3.13.18-alpine` (pinned digest) | none | 32m | accepts pings from Grafana on a dedicated bridge network and sends a bodyless HTTPS ping to Healthchecks.io |
-| node-exporter | `prom/node-exporter:v1.12.1` | none | 64m | host `/proc`, `/sys`, `/` read-only |
+| node-exporter | `prom/node-exporter:v1.12.1` | none | 64m | read-only host mounts and textfile collector for backup metrics |
 | cadvisor | `ghcr.io/google/cadvisor:v0.60.6` | none | 256m | Docker containers only, housekeeping 30 s, heavy metrics off (disk usage included: it walks every container's files) |
 | loki | `grafana/loki:3.7.9` | none | 384m | single binary on disk, retention 14 days, volume `loki_data` (~80 MiB idle) |
 | alloy | `grafana/alloy:v1.21.3` | none | 192m | tails every container's stdout/stderr through docker-proxy, pushes to Loki; read positions in volume `alloy_data` (~100 MiB idle) |
@@ -73,6 +73,7 @@ script like `futspring.json`; edit it as JSON. Its alerts are in the **Oriens** 
 
 The workflow's smoke test requires Grafana's `/api/health`, every rule UID in `rules.yml`, both the `telegram` and `healthchecks` contact points, a running relay, Loki's `/ready` and the stack's own targets (prometheus, node-exporter,
 cadvisor). A project target that is down only warns, because on a push to `main` the API deploy runs at the same time.
+The test reports extra rules already present in Grafana as warnings.
 
 The readiness probe uses the absolute DNS name `loki.` from Prometheus to avoid external DNS search
 for the single-label service name; both `wget` probes have a 5-second timeout. The job has a 15-minute
@@ -176,7 +177,8 @@ off-VPS copy. It alerts on a failed run, no success for 26 h, missing metrics or
 for space, a VPS disk under twice `min_free_bytes` (node-exporter), backups over 80% of `max_total_bytes` and no isolated
 restore drill for 31 days (or none yet). Publish it only after the job is installed
 and the first drill has run on the VPS. Before that, the missing-metrics and drill rules fire.
-Backup metrics are scoped to the `node-exporter` scrape job. See the
+Backup metrics are scoped to the `node-exporter` scrape job; its textfile collector reads them from
+`/var/lib/node_exporter/textfile_collector` through a read-only mount. See the
 [PromQL cases](../backup/tests/oriens-alerts.cases.json).
 
 ### Heartbeat (Healthchecks.io)
