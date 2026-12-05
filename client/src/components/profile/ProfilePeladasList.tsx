@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, Shield01Icon } from "@hugeicons/core-free-icons"
 import { PeladaAvatar } from "@/components/PeladaAvatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { Skeleton } from "@/components/ui/skeleton"
 import { dayOfWeekLabel } from "@/lib/constants"
 import type { PeladaResponse } from "@/types/pelada"
@@ -26,7 +27,7 @@ export function ProfilePeladasList({ peladas, loading, isOwnProfile }: ProfilePe
           <div className="grid gap-1 md:grid-cols-2">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex items-center gap-3 p-2">
-                <Skeleton className="size-11 rounded-tile" />
+                <Skeleton className="size-11 rounded-inset" />
                 <div className="flex flex-1 flex-col gap-1.5">
                   <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-3 w-1/2" />
@@ -42,31 +43,32 @@ export function ProfilePeladasList({ peladas, loading, isOwnProfile }: ProfilePe
           <ul className="grid gap-1 md:grid-cols-2">
             {peladas.map((pelada) => (
               <li key={pelada.id}>
-                <Link
-                  to={`/pelada/${pelada.id}`}
-                  className="group flex items-center gap-3 rounded-tile p-2 transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <PeladaAvatar name={pelada.name} image={pelada.image} className="size-11 rounded-tile text-body" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="truncate text-body font-semibold">{pelada.name}</span>
-                      {/* isAdmin is the caller's role, so it only means something on the caller's own profile */}
-                      {isOwnProfile && pelada.isAdmin && (
-                        <Badge variant="status" className="bg-brand-muted text-brand-text">
-                          Admin
-                        </Badge>
-                      )}
-                    </span>
-                    <span className="truncate text-body-sm text-muted-foreground">
-                      {dayOfWeekLabel(pelada.dayOfWeek)} · {pelada.timeOfDay} ·{" "}
-                      {pelada.memberCount === 1 ? "1 membro" : `${pelada.memberCount} membros`}
-                    </span>
-                  </div>
-                  <HugeiconsIcon
-                    icon={ArrowRight01Icon}
-                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                  />
-                </Link>
+                <Item asChild variant="hover">
+                  <Link to={`/pelada/${pelada.id}`}>
+                    <ItemMedia>
+                      <PeladaAvatar name={pelada.name} image={pelada.image} className="size-10 rounded-inset text-body" />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle className="flex min-w-0 items-center gap-2">
+                        <span className="truncate">{pelada.name}</span>
+                        {/* isAdmin describes the caller's role */}
+                        {isOwnProfile && pelada.isAdmin && (
+                          <Badge variant="status" tone="brand">
+                            <HugeiconsIcon icon={Shield01Icon} aria-hidden />
+                            Admin
+                          </Badge>
+                        )}
+                      </ItemTitle>
+                      <ItemDescription className="truncate">
+                        {dayOfWeekLabel(pelada.dayOfWeek)} · {pelada.timeOfDay} ·{" "}
+                        {pelada.memberCount === 1 ? "1 membro" : `${pelada.memberCount} membros`}
+                      </ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 text-muted-foreground" aria-hidden />
+                    </ItemActions>
+                  </Link>
+                </Item>
               </li>
             ))}
           </ul>

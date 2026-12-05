@@ -14,7 +14,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowDown01Icon, ArrowDown02Icon, ArrowUp02Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
 import { ListPagination } from "@/components/ListPagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -28,11 +28,11 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { cn } from "@/lib/utils"
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSortButton } from "@/components/ui/table"
 import type { MatchHistoryRow } from "@/types/stats"
 import { parseLocalDate } from "@/utils/dates"
-import { sessionResultLabel, sessionResultStyle, toSessionResult } from "@/utils/profile"
+import { sessionResultLabel, toSessionResult } from "@/utils/profile"
 
 interface MatchHistoryTableProps {
   matchHistory: MatchHistoryRow[]
@@ -45,7 +45,7 @@ const ALL_PELADAS = "all"
 function ResultBadge({ result }: { result: string }) {
   const value = toSessionResult(result)
   return (
-    <Badge variant="status" className={sessionResultStyle[value]}>
+    <Badge variant="status" tone={value === "W" ? "highlight" : "neutral"}>
       {sessionResultLabel[value]}
     </Badge>
   )
@@ -53,25 +53,24 @@ function ResultBadge({ result }: { result: string }) {
 
 const winPct = (row: MatchHistoryRow) => (row.matchesPlayed > 0 ? Math.round((row.wins / row.matchesPlayed) * 100) : 0)
 
-// numbers are right-aligned under a right-aligned header; the sort arrow shows on the sorted column only
-function sortableHeader(label: string, numeric = false): ColumnDef<MatchHistoryRow>["header"] {
+function sortableHeader(label: string, short = label): ColumnDef<MatchHistoryRow>["header"] {
   return ({ column }) => {
     const sorted = column.getIsSorted()
     return (
-      <Button
-        variant="ghost"
-        size="sm"
+      <TableSortButton
+        aria-label={label}
+        title={label}
+        direction={sorted || undefined}
         onClick={() => column.toggleSorting(sorted === "asc")}
-        className={cn("-mx-3 h-8 rounded-full px-3 font-normal text-muted-foreground", numeric && "ml-auto flex")}
       >
-        {label}
-        {sorted && <HugeiconsIcon icon={sorted === "asc" ? ArrowUp02Icon : ArrowDown02Icon} className="size-3.5" />}
-      </Button>
+        {short}
+      </TableSortButton>
     )
   }
 }
 
-const numericCell = (value: number | string) => <span className="block text-right tabular-nums">{value}</span>
+const numericCell = (value: number | string) => <span className="block text-center tabular-nums">{value}</span>
+const tableLink = "block truncate rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
 const columns: ColumnDef<MatchHistoryRow>[] = [
   {
@@ -80,7 +79,7 @@ const columns: ColumnDef<MatchHistoryRow>[] = [
     cell: ({ row }) => (
       <Link
         to={`/daily/${row.original.dailyId}`}
-        className="whitespace-nowrap font-medium underline-offset-4 hover:underline"
+        className={tableLink}
       >
         {format(parseLocalDate(row.original.date), "dd/MM/yyyy")}
       </Link>
@@ -93,19 +92,22 @@ const columns: ColumnDef<MatchHistoryRow>[] = [
     cell: ({ row }) => (
       <Link
         to={`/pelada/${row.original.peladaId}`}
-        className="whitespace-nowrap text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className={tableLink}
+        title={row.original.peladaName}
       >
         {row.original.peladaName}
       </Link>
     ),
   },
   { accessorKey: "result", header: sortableHeader("Resultado"), cell: ({ row }) => <ResultBadge result={row.original.result} /> },
-  { accessorKey: "goals", header: sortableHeader("Gols", true), cell: ({ row }) => numericCell(row.original.goals) },
-  { accessorKey: "assists", header: sortableHeader("Assistências", true), cell: ({ row }) => numericCell(row.original.assists) },
-  { accessorKey: "matchesPlayed", header: sortableHeader("Partidas", true), cell: ({ row }) => numericCell(row.original.matchesPlayed) },
-  { accessorKey: "wins", header: sortableHeader("Vitórias", true), cell: ({ row }) => numericCell(row.original.wins) },
-  { id: "winPct", accessorFn: winPct, header: sortableHeader("% Vitória", true), cell: ({ row }) => numericCell(`${winPct(row.original)}%`) },
+  { accessorKey: "goals", header: sortableHeader("Gols", "G"), cell: ({ row }) => numericCell(row.original.goals) },
+  { accessorKey: "assists", header: sortableHeader("Assistências", "A"), cell: ({ row }) => numericCell(row.original.assists) },
+  { accessorKey: "matchesPlayed", header: sortableHeader("Partidas", "J"), cell: ({ row }) => numericCell(row.original.matchesPlayed) },
+  { accessorKey: "wins", header: sortableHeader("Vitórias", "V"), cell: ({ row }) => numericCell(row.original.wins) },
+  { id: "winPct", accessorFn: winPct, header: sortableHeader("% Vitória", "% V"), cell: ({ row }) => numericCell(`${winPct(row.original)}%`) },
 ]
+
+const COLUMN_WIDTHS: Record<string, string> = { date: "w-28", result: "w-28", goals: "w-10", assists: "w-10", matchesPlayed: "w-10", wins: "w-10", winPct: "w-14" }
 
 const COLUMN_LABELS: Record<string, string> = {
   peladaName: "Pelada",
@@ -134,7 +136,7 @@ function mobileSortOf(sorting: SortingState): MobileSort | undefined {
   })
 }
 
-// The sessions the user played: a sortable table from md, a list of link rows on a phone; both paged by 10
+// The sessions the user played: a sortable table from lg, a list of link rows on a phone; both paged by 10
 export function MatchHistoryTable({ matchHistory, loading }: MatchHistoryTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "date", desc: true }])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
@@ -179,7 +181,7 @@ export function MatchHistoryTable({ matchHistory, loading }: MatchHistoryTablePr
           <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
             {peladas.length > 1 && (
               <Select value={peladaId} onValueChange={changePelada}>
-                <SelectTrigger className="h-9 min-w-0 flex-1 md:w-[200px] md:flex-none" aria-label="Filtrar por pelada">
+                <SelectTrigger className="h-9 min-w-0 flex-1 lg:w-[200px] lg:flex-none" aria-label="Filtrar por pelada">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -198,7 +200,7 @@ export function MatchHistoryTable({ matchHistory, loading }: MatchHistoryTablePr
               value={mobileSortOf(sorting) ?? ""}
               onValueChange={(value) => setSorting(MOBILE_SORTS[value as MobileSort].sorting)}
             >
-              <SelectTrigger className="h-9 min-w-0 flex-1 md:hidden" aria-label="Ordenar por">
+              <SelectTrigger className="h-9 min-w-0 flex-1 lg:hidden" aria-label="Ordenar por">
                 <SelectValue placeholder="Ordenar por" />
               </SelectTrigger>
               <SelectContent>
@@ -213,7 +215,7 @@ export function MatchHistoryTable({ matchHistory, loading }: MatchHistoryTablePr
             </Select>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="hidden md:inline-flex">
+                <Button variant="outline" size="sm" className="hidden lg:inline-flex">
                   Colunas
                   <HugeiconsIcon icon={ArrowDown01Icon} />
                 </Button>
@@ -251,52 +253,56 @@ export function MatchHistoryTable({ matchHistory, loading }: MatchHistoryTablePr
         ) : (
           <>
             {/* phone: one link row per session */}
-            <ul className="flex flex-col border-t md:hidden">
+            <ul className="grid gap-0.5 px-2 lg:hidden">
               {pageRows.map((row) => {
                 const item = row.original
                 const date = parseLocalDate(item.date)
                 return (
-                  <li key={row.id} className="border-b last:border-b-0">
-                    <Link
-                      to={`/daily/${item.dailyId}`}
-                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-row-hover focus-visible:bg-row-hover focus-visible:outline-none"
-                    >
-                      <div className="flex w-11 shrink-0 flex-col items-center rounded-tile bg-card-elevated py-1">
-                        <span className="font-display text-title font-bold leading-none tabular-nums">{format(date, "dd")}</span>
-                        <span className="text-overline uppercase text-muted-foreground">{format(date, "MMM", { locale: ptBR })}</span>
-                      </div>
-                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                        <span className="w-full truncate text-body font-medium">{item.peladaName}</span>
-                        <ResultBadge result={item.result} />
-                      </div>
-                      <dl className="flex shrink-0 gap-3 text-right">
-                        {[
-                          ["G", item.goals, "Gols"],
-                          ["A", item.assists, "Assistências"],
-                          ["P", item.matchesPlayed, "Partidas"],
-                        ].map(([short, value, label]) => (
-                          <div key={short} className="flex w-6 flex-col items-end">
-                            <dt className="text-caption text-muted-foreground">
-                              <abbr title={String(label)} className="no-underline">{short}</abbr>
-                            </dt>
-                            <dd className="text-body font-semibold tabular-nums">{value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </Link>
+                  <li key={row.id}>
+                    <Item asChild variant="hover">
+                      <Link to={`/daily/${item.dailyId}`}>
+                        <ItemMedia className="w-11 flex-col rounded-inset bg-card-elevated py-1">
+                          <span className="text-stat tabular-nums">{format(date, "dd")}</span>
+                          <span className="text-caption text-muted-foreground">{format(date, "MMM", { locale: ptBR })}</span>
+                        </ItemMedia>
+                        <ItemContent className="items-start">
+                          <ItemTitle className="w-full truncate">{item.peladaName}</ItemTitle>
+                          <ResultBadge result={item.result} />
+                        </ItemContent>
+                        <ItemActions>
+                          <dl className="flex shrink-0 gap-3 text-right">
+                              {[
+                                ["G", item.goals, "Gols"],
+                                ["A", item.assists, "Assistências"],
+                                ["P", item.matchesPlayed, "Partidas"],
+                              ].map(([short, value, label]) => (
+                                <div key={short} className="flex w-6 flex-col items-end">
+                                  <dt className="text-caption text-muted-foreground">
+                                    <abbr title={String(label)} className="no-underline">{short}</abbr>
+                                  </dt>
+                                  <dd className="text-body font-semibold tabular-nums">{value}</dd>
+                                </div>
+                              ))}
+                          </dl>
+                        </ItemActions>
+                      </Link>
+                    </Item>
                   </li>
                 )
               })}
             </ul>
 
-            {/* md+: the sortable table */}
-            <div className="hidden border-t md:block">
-              <Table>
-                <TableHeader className="bg-card-elevated">
+            <div className="hidden px-4 lg:block">
+              <Table variant="ranking">
+                <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (
                     <TableRow key={headerGroup.id} className="hover:bg-transparent">
                       {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id} className="h-10 px-5">
+                        <TableHead
+                          key={header.id}
+                          className={COLUMN_WIDTHS[header.column.id]}
+                          aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
+                        >
                           {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                         </TableHead>
                       ))}
@@ -307,7 +313,7 @@ export function MatchHistoryTable({ matchHistory, loading }: MatchHistoryTablePr
                   {pageRows.map((row) => (
                     <TableRow key={row.id} className="hover:bg-row-hover">
                       {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className="px-5 py-3">
+                        <TableCell key={cell.id}>
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </TableCell>
                       ))}

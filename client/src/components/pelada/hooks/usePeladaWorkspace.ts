@@ -25,6 +25,9 @@ export type PeladaWorkspace = Omit<ReturnType<typeof usePeladaDetail>, "pelada">
     openStars: (member: PeladaMember) => void
     openHistory: (userId: number | null) => void
     runBulkAction: (action: BulkMemberAction, targets: PeladaMember[], stars?: number) => Promise<boolean>
+    // Ranking and Prêmios write their own header (its subtitle and actions read the page's state): they portal it
+    // here, in the place of the layout's title. null until the slot mounts, and on the other areas
+    headerSlot: HTMLElement | null
   }
 
 export function usePeladaWorkspace(): PeladaWorkspace {

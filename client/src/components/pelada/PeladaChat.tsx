@@ -12,7 +12,7 @@ interface PeladaChatProps {
   currentUserId: number | null
 }
 
-const fabClass = "fixed bottom-4 right-4 z-40 size-[54px] rounded-full shadow-fab [&_svg]:size-[22px]"
+const fabClass = "fixed bottom-[calc(var(--app-frame-margin)+1rem)] right-[calc(var(--app-frame-margin)+1rem)] z-40 size-[54px] rounded-full shadow-fab [&_svg]:size-[22px]"
 
 // Floating chat button with its panel, from md. Below md the chat is a page (/pelada/:id/chat), opened from the
 // icon in the mobile header, as in WhatsApp
@@ -22,10 +22,10 @@ export function PeladaChat({ peladaId, peladaName, memberCount, currentUserId }:
   const closeButton = (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       aria-label="Fechar chat"
       onClick={() => setOpen(false)}
-      className="size-[34px] shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[18px]"
+      className="shrink-0 text-muted-foreground hover:text-foreground"
     >
       <HugeiconsIcon icon={Cancel01Icon} />
     </Button>
@@ -34,7 +34,7 @@ export function PeladaChat({ peladaId, peladaName, memberCount, currentUserId }:
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="brand" size="icon" aria-label={open ? "Fechar chat" : "Abrir chat"} className={fabClass}>
+        <Button variant="ghost" size="icon" aria-label={open ? "Fechar chat" : "Abrir chat"} className={`${fabClass} bg-frame ring-1 ring-border hover:bg-card-elevated`}>
           <HugeiconsIcon icon={BubbleChatIcon} />
         </Button>
       </PopoverTrigger>
@@ -44,13 +44,13 @@ export function PeladaChat({ peladaId, peladaName, memberCount, currentUserId }:
         sideOffset={16}
         alignOffset={8}
         aria-label="Chat da pelada"
-        className="flex h-[calc(100vh-158px)] w-[360px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-tile border-input bg-card p-0 shadow-panel"
+        className="flex h-[min(34rem,var(--radix-popover-content-available-height))] w-[400px] max-w-[calc(100vw-48px)] flex-col overflow-hidden p-0"
       >
-        <div className="flex items-center justify-between border-b py-2.5 pl-4 pr-2">
-          <div className="flex flex-col">
-            <span className="text-[15px] font-semibold">Chat</span>
-            <span className="text-xs text-subtle-foreground">
-              {peladaName} · {memberCount} membros
+        <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-heading font-medium">Chat</span>
+            <span className="truncate text-caption text-muted-foreground">
+              {peladaName} · {memberCount} {memberCount === 1 ? "membro" : "membros"}
             </span>
           </div>
           {closeButton}

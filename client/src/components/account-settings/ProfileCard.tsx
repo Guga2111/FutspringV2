@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { Controller } from "react-hook-form"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Camera01Icon } from "@hugeicons/core-free-icons"
@@ -16,6 +17,7 @@ import type { UserResponseDTO } from "@/types/auth"
 const NO_POSITION = "__none__"
 
 export function ProfileCard({ user }: { user: UserResponseDTO }) {
+  const fileInput = useRef<HTMLInputElement>(null)
   const { form, onSubmit, uploading, uploadPhoto } = useProfileSettings(user)
   const { isDirty, isSubmitting } = form.formState
 
@@ -30,16 +32,14 @@ export function ProfileCard({ user }: { user: UserResponseDTO }) {
       <div className="flex items-center gap-4">
         <PlayerAvatar userId={user.id} username={user.username} image={user.image} className="size-16 text-lg" />
         <div className="flex flex-col gap-1.5">
-          <Button type="button" variant="outline" size="sm" asChild disabled={uploading}>
-            <label htmlFor="profile-photo" className="cursor-pointer" aria-disabled={uploading}>
-              <HugeiconsIcon icon={Camera01Icon} data-icon="inline-start" className="size-4" />
-              {uploading ? "Enviando..." : user.image ? "Trocar foto" : "Enviar foto"}
-            </label>
+          <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => fileInput.current?.click()}>
+            <HugeiconsIcon icon={Camera01Icon} data-icon="inline-start" className="size-4" />
+            {uploading ? "Enviando..." : user.image ? "Trocar foto" : "Enviar foto"}
           </Button>
           <p className="text-caption text-muted-foreground">JPEG, PNG ou WebP, até 5 MB.</p>
         </div>
         <Input
-          id="profile-photo"
+          ref={fileInput}
           type="file"
           accept={IMAGE_ACCEPT}
           className="hidden"

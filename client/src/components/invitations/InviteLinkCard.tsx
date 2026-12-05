@@ -44,7 +44,7 @@ export function InviteLinkCard({ peladaId, peladaName }: { peladaId: number; pel
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-4 md:p-6">
+      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle className="text-title font-semibold">Link de convite</CardTitle>
           <CardDescription>Quem tiver o link pode entrar na pelada. Cada link vale 7 dias.</CardDescription>
@@ -52,17 +52,17 @@ export function InviteLinkCard({ peladaId, peladaName }: { peladaId: number; pel
         {!invite.loading && !invite.error && (
           <Badge
             variant="status"
-            className={link ? "bg-success-muted text-success-soft" : "bg-secondary text-secondary-foreground"}
+            tone={link ? "brand" : "neutral"}
           >
             {link ? "Ativo" : "Sem link"}
           </Badge>
         )}
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-3 p-4 pt-0 md:p-6 md:pt-0">
+      <CardContent className="flex flex-col gap-3">
         {invite.loading ? (
           <div className="flex flex-col gap-3" aria-hidden>
-            <Skeleton className="h-10 rounded-md" />
+            <Skeleton className="h-10 rounded-control" />
             <Skeleton className="h-4 w-2/3" />
           </div>
         ) : invite.error ? (
@@ -117,7 +117,7 @@ export function InviteLinkCard({ peladaId, peladaName }: { peladaId: number; pel
             </p>
           </>
         ) : (
-          <div className="flex flex-col items-start gap-3 rounded-tile bg-card-elevated p-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col items-start gap-3 rounded-inset bg-card-elevated p-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground">
                 <HugeiconsIcon icon={Link01Icon} className="size-5" />

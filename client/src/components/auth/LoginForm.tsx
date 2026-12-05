@@ -12,7 +12,15 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <FieldGroup className="gap-4">
-        <AuthTextField control={form.control} name="email" id="login-email" label="E-mail" type="email" autoComplete="email" placeholder="voce@email.com" />
+        <AuthTextField
+          control={form.control}
+          name="email"
+          id="login-email"
+          label="E-mail"
+          type="email"
+          autoComplete="email"
+          placeholder="voce@email.com"
+        />
         <AuthTextField
           control={form.control}
           name="password"
@@ -22,7 +30,10 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
           autoComplete="current-password"
           placeholder="Sua senha"
           labelAction={
-            <Link to="/forgot-password" className="text-body-sm text-brand-text underline-offset-4 hover:underline">
+            <Link
+              to="/forgot-password"
+              className="rounded-sm text-body-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               Esqueceu a senha?
             </Link>
           }
@@ -33,10 +44,17 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
           <AlertDescription>{errors.root.message}</AlertDescription>
         </Alert>
       )}
-      <Link to="/verification-email" className="text-body-sm text-brand-text underline-offset-4 hover:underline">Verificar meu e-mail</Link>
-      <Button type="submit" variant="brand" size="lg" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Entrando…" : "Entrar"}
-      </Button>
+      <div className="flex flex-col gap-3">
+        <Button type="submit" variant="brand" size="lg" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? "Entrando…" : "Entrar"}
+        </Button>
+        <Link
+          to="/verification-email"
+          className="self-center rounded-sm text-body-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Verificar meu e-mail
+        </Link>
+      </div>
     </form>
   )
 }

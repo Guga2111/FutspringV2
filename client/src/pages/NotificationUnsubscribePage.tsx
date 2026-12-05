@@ -1,11 +1,12 @@
-import { HugeiconsIcon } from "@hugeicons/react"
 import { Link, useSearchParams } from "react-router-dom"
-import { MailRemove01Icon, MailValidation01Icon } from "@hugeicons/core-free-icons"
+import { Alert02Icon, MailRemove01Icon, MailValidation01Icon } from "@hugeicons/core-free-icons"
+import { AuthHeader } from "@/components/auth/AuthHeader"
 import { AuthLayout } from "@/components/auth/AuthLayout"
 import { useEmailUnsubscribe } from "@/components/notification-settings/hooks/useEmailUnsubscribe"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { notificationCategoryLabel } from "@/types/notification"
 
@@ -20,7 +21,7 @@ export default function NotificationUnsubscribePage() {
 
 function ManagePreferencesButton({ variant }: { variant: "brand" | "ghost" }) {
   return (
-    <Button asChild variant={variant} className="w-full">
+    <Button asChild variant={variant} size="lg" className="w-full">
       <Link to="/settings#notificacoes">Gerenciar preferências</Link>
     </Button>
   )
@@ -31,79 +32,88 @@ function UnsubscribeCard({ token }: { token: string }) {
 
   if (loading) {
     return (
-      <Card className="w-full max-w-md border-0 shadow-none" aria-busy>
-        <CardHeader className="items-center gap-3 text-center">
-          <Skeleton className="size-10 rounded-full" />
-          <Skeleton className="h-6 w-64" />
-          <Skeleton className="h-4 w-72" />
-        </CardHeader>
-      </Card>
+      <div className="flex flex-col gap-6" aria-busy>
+        <div className="flex flex-col gap-3">
+          <Skeleton className="size-10 rounded-inset" />
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-5 w-80 max-w-full" />
+        </div>
+        <Card className="flex flex-col gap-4 p-5 md:p-6" aria-label="Atualizando preferências de e-mail">
+          <Skeleton className="h-16 w-full rounded-inset" />
+          <Skeleton className="h-12 w-full rounded-full" />
+        </Card>
+      </div>
     )
   }
 
   if (error || !preference) {
     return (
-      <Card className="w-full max-w-md border-0 shadow-none">
-        <CardContent className="p-6">
-          <Alert variant="destructive">
-            <AlertTitle>Link inválido</AlertTitle>
-            <AlertDescription>
-              {error && error !== "Link inválido" ? error : "Abra o link exatamente como chegou no e-mail."} Você
-              também pode escolher seus e-mails nas preferências.
-            </AlertDescription>
-          </Alert>
-        </CardContent>
-        <CardFooter>
+      <div className="flex flex-col gap-6">
+        <AuthHeader icon={Alert02Icon} tone="destructive" title="Link inválido">
+          Abra o link exatamente como chegou no e-mail ou escolha seus e-mails nas preferências.
+        </AuthHeader>
+        <Card className="flex flex-col gap-4 p-5 md:p-6">
+          {error && error !== "Link inválido" && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
           <ManagePreferencesButton variant="brand" />
-        </CardFooter>
-      </Card>
+        </Card>
+      </div>
     )
   }
 
-  const label = notificationCategoryLabel[preference.category]
+  const label = notificationCategoryLabel[preference.category] ?? preference.category
   const Icon = preference.emailEnabled ? MailValidation01Icon : MailRemove01Icon
 
   return (
-    <Card className="w-full max-w-md border-0 shadow-none">
-      <CardHeader className="items-center text-center">
-        <HugeiconsIcon icon={Icon} aria-hidden className="mb-2 size-10 text-brand-text" />
-        <CardTitle aria-live="polite">
-          E-mails de <span className="text-brand-text">{label}</span> {preference.emailEnabled ? "reativados" : "desativados"}
-        </CardTitle>
-        <CardDescription>
-          {preference.emailEnabled
-            ? "Você volta a receber esses e-mails."
-            : "Você não vai mais receber esses e-mails. As notificações dentro do app continuam."}
-        </CardDescription>
-      </CardHeader>
-      <CardFooter className="flex flex-col gap-2">
-        {preference.emailEnabled ? (
-          <Button variant="outline" className="w-full" disabled={pending} onClick={unsubscribe}>
-            Desativar de novo
-          </Button>
-        ) : (
-          <Button asChild variant="brand" className="w-full">
-            <Link to="/settings#notificacoes">Entrar para reativar e-mails</Link>
-          </Button>
-        )}
-        <ManagePreferencesButton variant="ghost" />
-      </CardFooter>
-    </Card>
+    <div className="flex flex-col gap-6">
+      <AuthHeader
+        icon={Icon}
+        tone={preference.emailEnabled ? "success" : "neutral"}
+        title={preference.emailEnabled ? "E-mails reativados" : "E-mails desativados"}
+      >
+        {preference.emailEnabled
+          ? "Você volta a receber esses e-mails."
+          : "Você não vai mais receber esses e-mails. As notificações dentro do app continuam."}
+      </AuthHeader>
+      <Card className="flex flex-col gap-5 p-5 md:p-6">
+        <Card variant="inset" tone="neutral" aria-live="polite" className="flex items-center justify-between gap-3 p-4">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-label text-muted-foreground">Categoria</span>
+            <span className="truncate text-body font-medium text-foreground">{label}</span>
+          </div>
+          <Badge variant="status" tone={preference.emailEnabled ? "success" : "neutral"} className="shrink-0">
+            {preference.emailEnabled ? "Ativo" : "Desativado"}
+          </Badge>
+        </Card>
+        <div className="flex flex-col gap-2">
+          {preference.emailEnabled ? (
+            <Button variant="outline" size="lg" className="w-full" disabled={pending} onClick={unsubscribe}>
+              {pending ? "Salvando…" : "Desativar de novo"}
+            </Button>
+          ) : (
+            <Button asChild variant="brand" size="lg" className="w-full">
+              <Link to="/settings#notificacoes">Entrar para reativar e-mails</Link>
+            </Button>
+          )}
+          <ManagePreferencesButton variant="ghost" />
+        </div>
+      </Card>
+    </div>
   )
 }
 
 function MissingTokenCard() {
   return (
-    <Card className="w-full max-w-md border-0 shadow-none">
-      <CardHeader className="text-center">
-        <CardTitle>Link incompleto</CardTitle>
-        <CardDescription>
-          Abra o link exatamente como chegou no e-mail, ou escolha seus e-mails nas preferências.
-        </CardDescription>
-      </CardHeader>
-      <CardFooter>
+    <div className="flex flex-col gap-6">
+      <AuthHeader icon={Alert02Icon} tone="destructive" title="Link incompleto">
+        Abra o link exatamente como chegou no e-mail, ou escolha seus e-mails nas preferências.
+      </AuthHeader>
+      <Card className="p-5 md:p-6">
         <ManagePreferencesButton variant="brand" />
-      </CardFooter>
-    </Card>
+      </Card>
+    </div>
   )
 }

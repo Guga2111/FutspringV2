@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, type RefObject } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useNavigate } from "react-router-dom"
@@ -7,7 +7,6 @@ import { deletePelada } from "@/api/peladas"
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -19,15 +18,16 @@ import { applyServerErrors } from "@/lib/form-errors"
 import { makeDeletePeladaSchema, type DeletePeladaValues } from "@/schemas/pelada"
 import type { PeladaDetail } from "@/types/pelada"
 import { ConfirmNameField } from "@/components/pelada-settings/ConfirmNameField"
-import { SettingsRootError } from "@/components/SettingsCard"
+import { SettingsAlertContent, SettingsRootError } from "@/components/SettingsCard"
 
 interface DeletePeladaDialogProps {
+  triggerRef: RefObject<HTMLButtonElement | null>
   pelada: PeladaDetail
   onClose: () => void
 }
 
 // On success the pelada is gone: back to /home and the sidebar is reloaded
-export function DeletePeladaDialog({ pelada, onClose }: DeletePeladaDialogProps) {
+export function DeletePeladaDialog({ triggerRef, pelada, onClose }: DeletePeladaDialogProps) {
   const navigate = useNavigate()
   const { reload: reloadMyPeladas } = useMyPeladasContext()
   const schema = useMemo(() => makeDeletePeladaSchema(pelada.name), [pelada.name])
@@ -50,7 +50,7 @@ export function DeletePeladaDialog({ pelada, onClose }: DeletePeladaDialogProps)
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && !submitting && onClose()}>
-      <AlertDialogContent className="max-w-md">
+      <SettingsAlertContent triggerRef={triggerRef}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir pelada</AlertDialogTitle>
@@ -61,8 +61,8 @@ export function DeletePeladaDialog({ pelada, onClose }: DeletePeladaDialogProps)
           </AlertDialogHeader>
           <ConfirmNameField control={form.control} name="confirmation" peladaName={pelada.name} />
           <SettingsRootError message={form.formState.errors.root?.message} />
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel type="button" disabled={submitting}>
+          <AlertDialogFooter className="gap-2 sm:space-x-0">
+            <AlertDialogCancel className="mt-0" type="button" disabled={submitting}>
               Cancelar
             </AlertDialogCancel>
             <Button type="submit" variant="destructive" disabled={submitting}>
@@ -70,7 +70,7 @@ export function DeletePeladaDialog({ pelada, onClose }: DeletePeladaDialogProps)
             </Button>
           </AlertDialogFooter>
         </form>
-      </AlertDialogContent>
+      </SettingsAlertContent>
     </AlertDialog>
   )
 }

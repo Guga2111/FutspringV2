@@ -13,6 +13,7 @@ import { Calendar } from "@/components/ui/calendar"
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogDescription,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
@@ -56,9 +57,10 @@ export function CreateSessionDialog({
 
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && !submitting && onClose()}>
-      <ResponsiveDialogContent className="max-w-sm">
+      <ResponsiveDialogContent restoreFocus className="max-w-sm">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>Criar sessão</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle className="text-heading font-medium">Criar sessão</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>Escolha a data e o horário da partida.</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
           <FieldGroup className="gap-5">
@@ -75,7 +77,7 @@ export function CreateSessionDialog({
                         type="button"
                         variant="outline"
                         aria-invalid={fieldState.invalid}
-                        className={cn("w-full justify-start rounded-md font-normal", !field.value && "text-muted-foreground")}
+                        className={cn("w-full justify-start rounded-control font-normal", !field.value && "text-muted-foreground")}
                       >
                         <HugeiconsIcon icon={Calendar03Icon} className="mr-2 size-4" />
                         {field.value ? format(field.value, "PPP", { locale: ptBR }) : "Escolha uma data"}

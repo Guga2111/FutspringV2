@@ -1,3 +1,5 @@
+import { HeaderSlot } from "@/components/layout/header/HeaderSlot"
+import { PeladaBreadcrumb } from "@/components/pelada/PeladaBreadcrumb"
 import { PageContainer } from "@/components/layout/PageContainer"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -64,7 +66,7 @@ export default function ProfilePage() {
     }
     return (
       <div className="page-enter flex flex-col items-center justify-center gap-2 px-4 py-24 text-center">
-        <h1 className="text-xl font-semibold">{status === "forbidden" ? "Perfil restrito" : "Perfil não encontrado"}</h1>
+        <h1 className="text-heading font-medium">{status === "forbidden" ? "Perfil restrito" : "Perfil não encontrado"}</h1>
         <p className="text-muted-foreground">
           {status === "forbidden"
             ? "Você só pode ver o perfil de jogadores das suas peladas."
@@ -87,6 +89,9 @@ export default function ProfilePage() {
           <MobileHeaderLink to="/settings" label="Configurações" icon={Settings01Icon} />
         </MobileHeaderActions>
       )}
+      <HeaderSlot slot="context">
+        <PeladaBreadcrumb items={[{ label: "Início", to: "/home" }, { label: profile.username, truncate: true }]} />
+      </HeaderSlot>
       <ProfileHeader
         profile={profile}
         isOwnProfile={isOwnProfile}
@@ -96,9 +101,9 @@ export default function ProfilePage() {
       <ProfileKpiStrip stats={stats} />
 
       <Tabs value={tab} onValueChange={changeTab} className="flex flex-col gap-3">
-        <TabsList variant="pill" aria-label="Seções do perfil" className="md:self-start">
+        <TabsList variant="text" aria-label="Seções do perfil" className="md:self-start">
           {TABS.map((value) => (
-            <TabsTrigger key={value} value={value} variant="pill">
+            <TabsTrigger key={value} value={value} variant="text">
               {TAB_LABEL[value]}
             </TabsTrigger>
           ))}
@@ -110,7 +115,7 @@ export default function ProfilePage() {
           </div>
           <PerformanceCard stats={stats} />
           <div className="min-w-0 lg:col-span-2">
-            <EvolutionChart timelinePoints={timelinePoints} loading={timelineLoading} />
+            <EvolutionChart profile={profile} timelinePoints={timelinePoints} loading={timelineLoading} />
           </div>
           <div className="lg:col-span-3">
             <AwardsCard stats={stats} />

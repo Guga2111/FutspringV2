@@ -7,7 +7,7 @@ export function ConfirmRemoveDialog({
   onClose,
 }: {
   member: PeladaMember
-  // the page closes the dialog and the removal runs in the background (the card is dimmed meanwhile)
+  // the page closes the dialog and the removal runs in the background (the row is dimmed meanwhile)
   onConfirm: () => void
   onClose: () => void
 }) {

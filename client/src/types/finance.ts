@@ -1,3 +1,4 @@
+import type { BadgeTone } from "@/components/ui/badge-variants"
 export type FinanceClassification = "DAILY" | "MONTHLY" | "OTHER"
 export type FinanceListStatus = "DRAFT" | "OPEN" | "CLOSED" | "CANCELED"
 export type FinancePaymentMethod = "PIX" | "CASH" | "TRANSFER" | "OTHER"
@@ -50,19 +51,17 @@ export const financeMovementLabel: Record<FinanceMovementKind, string> = { OPENI
 // one status per charge (utils/finance.financeChargeStatus): the row, the list header and the charge details read these maps
 export type FinanceChargeStatus = "CANCELED" | "PAID" | "PARTIAL" | "UNPAID"
 export const financeChargeStatusLabel: Record<FinanceChargeStatus, string> = { CANCELED: "Cancelada", PAID: "Paga", PARTIAL: "Parcial", UNPAID: "Em aberto" }
-// Badge variant="status" classes, like dailyStatusStyle
-export const financeChargeStatusStyle: Record<FinanceChargeStatus, string> = {
-  CANCELED: "bg-muted text-muted-foreground",
-  PAID: "bg-success-muted text-success-soft",
-  // its own card fill: warning text only reaches 4.5:1 on card
-  PARTIAL: "border-border bg-card text-warning",
-  UNPAID: "bg-secondary text-secondary-foreground",
+export const financeChargeStatusTone: Record<FinanceChargeStatus, BadgeTone> = {
+  CANCELED: "neutral",
+  PAID: "success",
+  PARTIAL: "warning",
+  UNPAID: "neutral",
 }
-export const financeListStatusStyle: Record<FinanceListStatus, string> = {
-  DRAFT: "border-border bg-transparent text-muted-foreground",
-  OPEN: "bg-brand-muted text-brand-text",
-  CLOSED: "bg-secondary text-secondary-foreground",
-  CANCELED: "bg-destructive-muted text-destructive-soft",
+export const financeListStatusTone: Record<FinanceListStatus, BadgeTone> = {
+  DRAFT: "neutral",
+  OPEN: "brand",
+  CLOSED: "neutral",
+  CANCELED: "destructive",
 }
 export const financeNoticeLabel: Record<FinanceNotice["status"], string> = { PENDING: "Aguardando conferência", CONFIRMED: "Confirmado", REJECTED: "Rejeitado" }
 

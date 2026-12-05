@@ -4,6 +4,7 @@ import { Alert01Icon, ArrowDataTransferHorizontalIcon, PencilEdit02Icon, Shuffle
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { StarRow } from "@/components/StarRow"
@@ -58,7 +59,6 @@ export default function TeamsSection({
   const hasTeams = daily.teams.length > 0
   const canBuild = daily.confirmedPlayers.length >= MIN_TEAMS
   const pendencies = pendencyLines(dailyTeamPendencies(daily), daily.playersPerTeam)
-  const outlineButton = "h-[34px] gap-1.5 bg-transparent px-3.5 hover:bg-accent"
 
   const startEditing = (team: TeamDTO) => {
     setEditingTeamId(team.id)
@@ -79,29 +79,29 @@ export default function TeamsSection({
   }
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Times</h2>
+        <h2 className="text-heading font-medium md:text-heading-lg">Times</h2>
         {isAdminOpen && hasTeams && (
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
+              size="sm"
               disabled={sortLoading || swapLoading || !writable}
               aria-describedby={notice}
               onClick={onEditTeams}
-              className={outlineButton}
             >
-              <HugeiconsIcon icon={PencilEdit02Icon} className="size-3.5" />
+              <HugeiconsIcon icon={PencilEdit02Icon} className="size-3.5" aria-hidden />
               Editar times
             </Button>
             <Button
               variant="outline"
+              size="sm"
               disabled={!full || sortLoading || swapLoading || !writable}
               aria-describedby={notice}
               onClick={onSortTeams}
-              className={outlineButton}
             >
-              <HugeiconsIcon icon={ShuffleIcon} className="size-3.5" />
+              <HugeiconsIcon icon={ShuffleIcon} className="size-3.5" aria-hidden />
               {sortLoading ? "Sorteando…" : "Sortear de novo"}
             </Button>
           </div>
@@ -109,10 +109,10 @@ export default function TeamsSection({
       </div>
 
       {open && hasTeams && pendencies.length > 0 && (
-        <Alert>
-          <HugeiconsIcon icon={Alert01Icon} className="size-4" />
-          <AlertTitle>Pendências</AlertTitle>
-          <AlertDescription>
+        <Alert className="rounded-card border-warning/30 bg-card shadow-card">
+          <HugeiconsIcon icon={Alert01Icon} className="size-4 text-warning" aria-hidden />
+          <AlertTitle className="text-body font-semibold">Pendências</AlertTitle>
+          <AlertDescription className="text-body-sm text-muted-foreground">
             <ul className="flex flex-col gap-0.5">
               {pendencies.map((line) => (
                 <li key={line}>{line}</li>
@@ -123,13 +123,15 @@ export default function TeamsSection({
       )}
 
       {!hasTeams ? (
-        <div className="flex flex-col items-center gap-3 rounded-tile border border-dashed border-input px-5 py-7 text-center">
-          <HugeiconsIcon icon={ShuffleIcon} className="size-7 text-faint-foreground" strokeWidth={1.8} />
+        <Card className="flex flex-col items-center gap-4 px-6 py-8 text-center">
+          <span className="grid size-12 place-items-center rounded-inset bg-card-elevated text-muted-foreground">
+            <HugeiconsIcon icon={ShuffleIcon} className="size-6" strokeWidth={1.8} aria-hidden />
+          </span>
           <div className="flex flex-col gap-1">
-            <span className="text-[15px] font-semibold">Sem times ainda</span>
-            <span className="max-w-[380px] text-[13px] text-muted-foreground">
+            <h3 className="text-title font-semibold">Sem times ainda</h3>
+            <p className="max-w-[380px] text-body-sm text-muted-foreground">
               {sortTeamsHint(daily.confirmedPlayers.length, daily.numberOfTeams, daily.playersPerTeam)}
-            </span>
+            </p>
           </div>
           {isAdminOpen && (
             <div className="flex flex-wrap justify-center gap-2">
@@ -138,9 +140,8 @@ export default function TeamsSection({
                 disabled={!canBuild || sortLoading || !writable}
                 aria-describedby={notice}
                 onClick={onEditTeams}
-                className="h-[38px] gap-2 bg-transparent px-[18px] font-semibold hover:bg-accent"
               >
-                <HugeiconsIcon icon={UserEdit01Icon} className="size-[15px]" />
+                <HugeiconsIcon icon={UserEdit01Icon} className="size-4" aria-hidden />
                 Montar manualmente
               </Button>
               <Button
@@ -148,22 +149,21 @@ export default function TeamsSection({
                 disabled={!full || sortLoading || !writable}
                 aria-describedby={notice}
                 onClick={onSortTeams}
-                className={cn("h-[38px] gap-2 px-[18px] font-semibold", !full && "bg-accent text-faint-foreground disabled:opacity-100")}
               >
-                <HugeiconsIcon icon={ShuffleIcon} className="size-[15px]" />
+                <HugeiconsIcon icon={ShuffleIcon} className="size-4" aria-hidden />
                 {sortLoading ? "Sorteando…" : "Sortear times"}
               </Button>
             </div>
           )}
-        </div>
+        </Card>
       ) : (
         <>
           {selectedPlayer !== null && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body-sm text-muted-foreground">
               Jogador selecionado: clique num jogador de outro time para trocar, ou no mesmo jogador para cancelar.
             </p>
           )}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-4 md:gap-5">
             {daily.teams.map((team) => {
               const isOnTeam = currentUserId != null && team.players.some((p) => p.id === currentUserId)
               const canEditColor = open && writable && (isOnTeam || daily.isAdmin)
@@ -176,7 +176,10 @@ export default function TeamsSection({
                       {canEditColor ? (
                         // shadcn has no color picker: a label around a visually hidden native color input
                         // (relative + size-px: Input's w-full would otherwise stretch the hidden input across the page)
-                        <label className="relative shrink-0 cursor-pointer" title="Alterar cor do time">
+                        <label
+                          className="relative -m-1 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full p-1 focus-within:ring-2 focus-within:ring-ring"
+                          title="Alterar cor do time"
+                        >
                           <Input
                             type="color"
                             aria-label={`Cor do ${team.name}`}
@@ -194,7 +197,7 @@ export default function TeamsSection({
                           ref={nameInputRef}
                           aria-label="Nome do time"
                           maxLength={30}
-                          className="h-7 w-full min-w-0 font-semibold"
+                          className="h-8 w-full min-w-0 font-semibold"
                           value={editingName}
                           onChange={(e) => setEditingName(e.target.value)}
                           onBlur={() => commitEdit(team.id, team.name)}
@@ -207,54 +210,63 @@ export default function TeamsSection({
                           }}
                         />
                       ) : isOnTeam && open && writable ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
                           title="Renomear time"
                           onClick={() => startEditing(team)}
-                          className="truncate text-left text-[15px] font-semibold hover:underline"
+                          className="h-auto min-w-0 justify-start rounded-md px-0 py-0 text-title font-semibold text-foreground"
                         >
-                          {team.name}
-                        </button>
+                          <span className="truncate">{team.name}</span>
+                        </Button>
                       ) : (
-                        <h3 className="truncate text-[15px] font-semibold">{team.name}</h3>
+                        <h3 className="truncate text-title font-semibold">{team.name}</h3>
                       )}
                     </>
                   }
                   aside={
                     <span className="flex shrink-0 items-center gap-2">
                       {open && team.players.length < daily.playersPerTeam && (
-                        <Badge variant="outline" className="whitespace-nowrap border-warning font-medium text-warning">
+                        <Badge variant="status" tone="warning" className="shrink-0">
                           Desfalcado
                         </Badge>
                       )}
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-caption tabular-nums text-muted-foreground">
                         {team.players.length}/{daily.playersPerTeam}
                       </span>
-                      <span className="text-xs font-semibold text-gold">{team.averageStars.toFixed(2)} ★</span>
+                      <span className="text-caption font-semibold tabular-nums text-gold">
+                        {team.averageStars.toFixed(2)} ★
+                      </span>
                     </span>
                   }
                 >
                   {team.players.map((player) => {
                     const isSelected = selectedPlayer?.id === player.id
                     return (
-                      <TeamPlayerRow key={player.id} className={cn(isSelected && "-mx-2 rounded-lg bg-accent px-2")}>
-                        <PlayerAvatar userId={player.id} username={player.username} image={player.image} deleted={player.isDeleted} />
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{player.username}</span>
+                      <TeamPlayerRow key={player.id} className={cn(isSelected && "bg-brand-muted hover:bg-brand-muted")}>
+                        <PlayerAvatar
+                          userId={player.id}
+                          username={player.username}
+                          image={player.image}
+                          deleted={player.isDeleted}
+                          className="size-8 text-caption"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-body font-medium">{player.username}</span>
                         <StarRow stars={player.stars} />
                         {isAdminOpen && (
                           <Button
-                            variant="outline"
-                            size="icon"
+                            variant={isSelected ? "brand" : "ghost"}
+                            size="icon-sm"
                             disabled={swapLoading || !writable}
                             aria-describedby={notice}
                             onClick={() => onPlayerClick(player.id, team.id)}
                             aria-label={isSelected ? "Cancelar troca" : `Trocar ${player.username}`}
                             className={cn(
-                              "size-[26px] bg-transparent text-subtle-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3",
-                              isSelected && "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
+                              "size-8 [&_svg]:size-3.5",
+                              !isSelected && "text-muted-foreground hover:bg-card-elevated hover:text-foreground hover:no-underline",
                             )}
                           >
-                            <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} />
+                            <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} aria-hidden />
                           </Button>
                         )}
                       </TeamPlayerRow>

@@ -2,7 +2,8 @@ package com.futspring.backend.domain.pelada;
 
 import com.futspring.backend.domain.chat.ChatService;
 import com.futspring.backend.domain.chat.MessageRepository;
-import com.futspring.backend.domain.daily.results.DailyResultsService;
+import com.futspring.backend.domain.daily.results.DailyFinalizeService;
+import com.futspring.backend.domain.daily.results.DailyImportService;
 import com.futspring.backend.domain.daily.dto.PopulateDailyRequestDTO;
 import com.futspring.backend.domain.daily.Daily;
 import com.futspring.backend.domain.daily.attendance.DailyAttendance;
@@ -32,6 +33,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -53,7 +55,8 @@ class PeladaControllerTest extends BaseIntegrationTest {
     @Autowired private MessageRepository messageRepository;
     @Autowired private RankingRepository rankingRepository;
     @Autowired private StatsRepository statsRepository;
-    @Autowired private DailyResultsService dailyResultsService;
+    @Autowired private DailyImportService dailyImportService;
+    @Autowired private DailyFinalizeService dailyFinalizeService;
     @Autowired private ChatService chatService;
     @Autowired private EntityManager entityManager;
     @Autowired private PeladaMensalistaRepository mensalistaRepository;
@@ -485,7 +488,8 @@ class PeladaControllerTest extends BaseIntegrationTest {
                 .header("Authorization", bearerToken(member.getId(), member.getEmail())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalSessions").value(0))
-                .andExpect(jsonPath("$.from").value(LocalDate.now().minusMonths(6).toString()))
+                // the period is computed in the pelada's zone, not the JVM's (UTC in CI)
+                .andExpect(jsonPath("$.from").value(LocalDate.now(ZoneId.of(pelada.getTimeZone())).minusMonths(6).toString()))
                 .andExpect(jsonPath("$.rows.length()").value(2))
                 .andExpect(jsonPath("$.rows[?(@.userId == " + member.getId() + ")].isMensalista").value(true))
                 .andExpect(jsonPath("$.rows[?(@.userId == " + admin.getId() + ")].isMensalista").value(false));
@@ -593,8 +597,8 @@ class PeladaControllerTest extends BaseIntegrationTest {
     void deletePelada_withFinishedDailyAndMessages_deletesEverythingAndRebuildsStats() throws Exception {
         Daily daily = dailyRepository.save(Daily.builder()
                 .pelada(pelada).dailyDate(LocalDate.now().minusDays(1)).dailyTime("18:00").build());
-        dailyResultsService.populateFromMessage(daily.getId(), twoTeamsOneMatch(), admin.getEmail());
-        dailyResultsService.finalizeDaily(daily.getId(), List.of(), List.of(), admin.getEmail());
+        dailyImportService.populateFromMessage(daily.getId(), twoTeamsOneMatch(), admin.getEmail());
+        dailyFinalizeService.finalizeDaily(daily.getId(), List.of(), List.of(), admin.getEmail());
         chatService.saveAndBroadcast(pelada.getId(), member.getEmail(), "Bora!");
         assertThat(statsRepository.findByUser(admin).orElseThrow().getGoals()).isEqualTo(2);
         // The delete runs in its own request in production: start from an empty persistence context, or the

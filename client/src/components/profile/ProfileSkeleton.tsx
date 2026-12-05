@@ -12,12 +12,12 @@ export function ProfileSkeleton() {
           <Skeleton className="h-5 w-56" />
         </div>
       </div>
-      <Skeleton className="h-[164px] w-full rounded-lg md:h-[92px]" />
-      <Skeleton className="h-10 w-full rounded-full md:w-80" />
+      <Skeleton className="h-[88px] w-full rounded-inset md:h-10" />
+      <Skeleton className="h-10 w-full rounded-control md:w-80" />
       <div className="grid gap-4 lg:grid-cols-3">
-        <Skeleton className="h-[120px] rounded-lg lg:col-span-3" />
-        <Skeleton className="h-[340px] rounded-lg" />
-        <Skeleton className="h-[340px] rounded-lg lg:col-span-2" />
+        <Skeleton className="h-[120px] rounded-card lg:col-span-3" />
+        <Skeleton className="h-[340px] rounded-card" />
+        <Skeleton className="h-[340px] rounded-card lg:col-span-2" />
       </div>
     </PageContainer>
   )

@@ -19,7 +19,7 @@ interface FinanceTourProps {
 }
 
 // The first-visit tour of the finance page, one per role; seen state on the server (useFinanceTour).
-// spotlightRadius matches rounded-tile on the spotlight frame.
+// spotlightRadius matches rounded-inset on the spotlight frame.
 // Wraps the page so FinanceTourButton can restart it.
 export function FinanceTour({ manage, viewCash, canAutoStart, children }: FinanceTourProps) {
   const tourKey = financeTourKey(manage)
@@ -29,7 +29,7 @@ export function FinanceTour({ manage, viewCash, canAutoStart, children }: Financ
     <Tour
       steps={steps}
       onStatusChange={({ status }) => { if (ENDED.has(status)) markSeen(tourKey) }}
-      spotlightRadius={14}
+      spotlightRadius={18}
       translations={{ progressText: ({ current, total }) => `${current + 1} de ${total}`, close: "Fechar tour", nextStep: "Próximo", prevStep: "Voltar", skip: "Pular" }}
     >
       <AutoStart when={shouldAutoStart && canAutoStart} />
@@ -63,7 +63,8 @@ export function FinanceTourButton({ onPrepare }: { onPrepare: () => void }) {
   return (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-sm"
+      className="size-8 md:size-9"
       data-tour="help"
       aria-label="Ver tour do financeiro"
       onClick={() => {

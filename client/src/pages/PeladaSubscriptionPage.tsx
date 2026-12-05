@@ -18,7 +18,7 @@ export default function PeladaSubscriptionPage() {
   if (!w.isCreator || accessDenied) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-24 text-center">
-        <h2 className="text-xl font-semibold">Acesso negado</h2>
+        <h2 className="text-heading font-medium">Acesso negado</h2>
         <p className="text-muted-foreground">Apenas o criador cuida da assinatura da pelada.</p>
         <Button variant="outline" className="mt-4" asChild>
           <Link to={areaPath(w.pelada.id, "overview")}>Voltar para a pelada</Link>
@@ -30,12 +30,12 @@ export default function PeladaSubscriptionPage() {
   if (loading) {
     return (
       <div className="flex flex-col gap-6">
-        <Skeleton className="h-[92px] w-full rounded-tile" />
+        <Skeleton className="h-[92px] w-full rounded-card" />
         <div className="grid gap-3 md:grid-cols-2">
-          <Skeleton className="h-[78px] rounded-xl" />
-          <Skeleton className="h-[78px] rounded-xl" />
+          <Skeleton className="h-[78px] rounded-card" />
+          <Skeleton className="h-[78px] rounded-card" />
         </div>
-        <Skeleton className="h-[200px] w-full rounded-tile" />
+        <Skeleton className="h-[200px] w-full rounded-card" />
       </div>
     )
   }

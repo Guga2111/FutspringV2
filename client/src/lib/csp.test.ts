@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { contentSecurityPolicy, inlineScriptHashes } from "@/lib/csp"
+import { contentSecurityPolicy } from "@/lib/csp"
 
 // The policy is written into dist/index.html by the build (src/lib/csp.ts); nginx only adds frame-ancestors.
 // The built file is checked when dist/ exists, and CI builds before testing.
@@ -20,14 +20,15 @@ function directive(policy: string, name: string): string[] {
 }
 
 describe("Content-Security-Policy", () => {
-  it("index.html has exactly one inline script (the theme)", () => {
-    expect(inlineScriptHashes(indexHtml)).toHaveLength(1)
+  it("uses no inline scripts and fixes browser chrome to the dark canvas", () => {
+    expect(indexHtml).not.toMatch(/<script\b(?![^>]*\ssrc=)/i)
+    expect(indexHtml).toContain('<meta name="theme-color" content="#09090C" />')
   })
 
-  it("allows the given scripts by hash, never unsafe-inline or eval", () => {
-    const policy = contentSecurityPolicy("https://futspring.luisgosampaio.com/api", ["'sha256-abc='"])
+  it("allows only same-origin scripts", () => {
+    const policy = contentSecurityPolicy("https://futspring.luisgosampaio.com/api")
     expect(directive(policy, "default-src")).toEqual(["'self'"])
-    expect(directive(policy, "script-src")).toEqual(["'self'", "'sha256-abc='"])
+    expect(directive(policy, "script-src")).toEqual(["'self'"])
     expect(directive(policy, "object-src")).toEqual(["'none'"])
     expect(policy).not.toContain("unsafe-eval")
     // a meta policy ignores frame-ancestors (and the browser warns): it is nginx's
@@ -35,12 +36,12 @@ describe("Content-Security-Policy", () => {
   })
 
   it("connects to the API's origin, and its wss: host when it is https", () => {
-    expect(directive(contentSecurityPolicy("https://futspring.luisgosampaio.com/api", []), "connect-src")).toEqual([
+    expect(directive(contentSecurityPolicy("https://futspring.luisgosampaio.com/api"), "connect-src")).toEqual([
       "'self'",
       "https://futspring.luisgosampaio.com",
       "wss://futspring.luisgosampaio.com",
     ])
-    expect(directive(contentSecurityPolicy("http://localhost:8080", []), "connect-src")).toEqual([
+    expect(directive(contentSecurityPolicy("http://localhost:8080"), "connect-src")).toEqual([
       "'self'",
       "http://localhost:8080",
     ])
@@ -51,14 +52,19 @@ describe("Content-Security-Policy", () => {
     expect(headers.map(([, name, value]) => [name, value])).toEqual([["Content-Security-Policy", "frame-ancestors 'none'"]])
   })
 
-  it.runIf(built || process.env.CI)("the built index.html carries the policy before every inline script", () => {
+  it.runIf(built || process.env.CI)("enforces CSP before preloading the same-origin Latin Geist font", () => {
     const distHtml = readFileSync(join(DIST, "index.html"), "utf8")
     const meta = distHtml.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)
-    expect(meta).not.toBeNull()
     const policy = meta?.[1] ?? ""
-    const hashes = directive(policy, "script-src").filter((source) => source.startsWith("'sha256-"))
-    expect(hashes.sort()).toEqual(inlineScriptHashes(distHtml).sort())
-    expect(distHtml.indexOf("Content-Security-Policy")).toBeLessThan(distHtml.search(/<script(?![^>]*\ssrc=)/))
+    expect(directive(policy, "script-src")).toEqual(["'self'"])
+    expect(directive(policy, "font-src")).toEqual([])
+    expect(directive(policy, "default-src")).toEqual(["'self'"])
+    expect(distHtml).not.toMatch(/<script\b(?![^>]*\ssrc=)/i)
+
+    const preload = distHtml.match(/<link rel="preload" href="(\/assets\/geist-latin-wght-normal-[^"]+\.woff2)" as="font" type="font\/woff2" crossorigin(?:="")?>/)
+    expect(preload).not.toBeNull()
+    expect(distHtml.indexOf("Content-Security-Policy")).toBeLessThan(preload?.index ?? -1)
+    expect(existsSync(join(DIST, preload?.[1] ?? "missing"))).toBe(true)
   })
 
   it.runIf(built || process.env.CI)("the built CSS loads no font from a data: URI (font-src is 'self')", () => {

@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react"
 import { getFinanceImage } from "@/api/finance"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FinanceFormError } from "@/components/finance/FinanceFields"
 import { getErrorMessage } from "@/lib/errors"
+import { cn } from "@/lib/utils"
 
 export function FinanceImage({ peladaId, kind, imageId, expiresAt }: { peladaId: number; kind: "qr" | "receipt"; imageId: number; expiresAt?: string | null }) {
   const [open, setOpen] = useState(false)
@@ -29,7 +35,14 @@ export function FinanceImage({ peladaId, kind, imageId, expiresAt }: { peladaId:
     return () => { canceled = true; if (imageUrl) URL.revokeObjectURL(imageUrl); clearTimeout(timer) }
   }, [open, peladaId, kind, imageId, expiresAt])
   return <><Button variant="outline" size="sm" onClick={() => { setUrl(null); setError(null); setOpen(true) }}>Abrir {kind === "qr" ? "QR Code" : "comprovante"}</Button>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{kind === "qr" ? "QR Code Pix" : "Comprovante de pagamento"}</DialogTitle></DialogHeader>
-      {error ? <FinanceFormError message={error} /> : url ? <img src={url} alt={kind === "qr" ? "QR Code fornecido pelo banco" : "Comprovante enviado pelo jogador"} className="h-auto max-h-[70dvh] w-full object-contain" /> : <Skeleton className="h-64 w-full" />}
-    </DialogContent></Dialog></>
+    <ResponsiveDialog open={open} onOpenChange={setOpen}>
+      <ResponsiveDialogContent className="max-h-[90dvh] overflow-y-auto" restoreFocus>
+        <ResponsiveDialogHeader><ResponsiveDialogTitle>{kind === "qr" ? "QR Code Pix" : "Comprovante de pagamento"}</ResponsiveDialogTitle></ResponsiveDialogHeader>
+        {error ? <FinanceFormError message={error} /> : url ? (
+          <div className={cn("overflow-hidden rounded-inset", kind === "qr" && "bg-paper p-4")}>
+            <img src={url} alt={kind === "qr" ? "QR Code fornecido pelo banco" : "Comprovante enviado pelo jogador"} className="h-auto max-h-[70dvh] w-full object-contain" />
+          </div>
+        ) : <Skeleton className="h-64 w-full rounded-inset" />}
+      </ResponsiveDialogContent>
+    </ResponsiveDialog></>
 }

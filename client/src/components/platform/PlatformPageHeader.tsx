@@ -35,15 +35,15 @@ export function PlatformPageHeader({ area, title, trail, description, actions }:
   return (
     <div className="flex flex-col gap-4">
       <PageHeader breadcrumb={breadcrumb} title={title} description={description} actions={actions} />
-      <nav aria-label="Áreas do painel" className="-mx-4 overflow-x-auto px-4 scrollbar-none md:mx-0 md:px-0">
-        <div className={cn(tabsListVariants({ variant: "underline" }), "flex w-max min-w-full")}>
+      <nav aria-label="Áreas do painel" className="-mx-1">
+        <div className={cn(tabsListVariants({ variant: "text" }), "flex flex-wrap gap-x-0 md:gap-x-1")}>
           {ORDER.map((key) => (
             <Link
               key={key}
               to={AREAS[key].to}
               aria-current={key === area ? "page" : undefined}
               data-state={key === area ? "active" : undefined}
-              className={tabsTriggerVariants({ variant: "underline" })}
+              className={cn(tabsTriggerVariants({ variant: "text" }), "min-h-11 px-2.5 md:px-3.5")}
             >
               {AREAS[key].label}
             </Link>

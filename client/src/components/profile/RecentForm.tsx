@@ -14,7 +14,7 @@ interface RecentFormProps {
 
 const FORM_SIZE = 5
 
-// The last five sessions as tiles, newest first: champion tiles in the highlight, each links to the session
+// The last five sessions as sessions, newest first: champion sessions in the highlight, each links to the session
 export function RecentForm({ matchHistory, loading }: RecentFormProps) {
   const rows = recentForm(matchHistory, FORM_SIZE)
   const titles = rows.filter((row) => toSessionResult(row.result) === "W").length
@@ -33,13 +33,13 @@ export function RecentForm({ matchHistory, loading }: RecentFormProps) {
         {loading ? (
           <div className="grid grid-cols-5 gap-2">
             {Array.from({ length: FORM_SIZE }).map((_, i) => (
-              <Skeleton key={i} className="h-[68px] rounded-tile" />
+              <Skeleton key={i} className="h-[68px] rounded-inset" />
             ))}
           </div>
         ) : rows.length === 0 ? (
           <p className="text-body text-muted-foreground">Nenhuma sessão ainda.</p>
         ) : (
-          // the tiles share the row (at least three columns, so one session isn't a full-width bar)
+          // the sessions share the row (at least three columns, so one session isn't a full-width bar)
           <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(rows.length, 3)}, minmax(0, 1fr))` }}>
             {rows.map((row) => {
               const result = toSessionResult(row.result)
@@ -51,16 +51,16 @@ export function RecentForm({ matchHistory, loading }: RecentFormProps) {
                     to={`/daily/${row.dailyId}`}
                     aria-label={`${date}: ${sessionResultLabel[result]}, ${row.goals} gols, ${row.assists} assistências`}
                     className={cn(
-                      "flex h-[68px] flex-col items-center justify-center gap-1 rounded-tile transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex h-[68px] flex-col items-center justify-center gap-1 rounded-inset transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       won
-                        ? "bg-highlight-muted text-highlight-text hover:bg-highlight/25"
-                        : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground",
+                        ? "bg-highlight-muted hover:bg-row-hover"
+                        : "bg-card-elevated hover:bg-row-hover",
                     )}
                   >
-                    <span className={cn("font-display text-title font-bold tabular-nums", won ? "text-highlight-text" : "text-foreground")}>
+                    <span className={cn("text-body font-medium tabular-nums", won ? "text-highlight-text" : "text-foreground")}>
                       {date}
                     </span>
-                    <span className="text-caption tabular-nums">
+                    <span className="text-caption tabular-nums text-muted-foreground">
                       {row.goals}G · {row.assists}A
                     </span>
                   </Link>

@@ -4,6 +4,7 @@ import { ArrowRight01Icon, PlusSignIcon } from "@hugeicons/core-free-icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PageContainer } from "@/components/layout/PageContainer"
 import { PageHeader } from "@/components/layout/PageHeader"
@@ -13,39 +14,35 @@ import { useRefresh } from "@/hooks/useMobileShell"
 import type { PeladaResponse } from "@/types/pelada"
 import { formatNextSessionShort } from "@/utils/dates"
 
-const rowClass = "flex min-h-[72px] items-center gap-3 rounded-tile px-3 py-2.5 transition-colors hover:bg-row-hover"
-
 function PeladaRow({ pelada }: { pelada: PeladaResponse }) {
   const next = pelada.nextDaily
   return (
     <li>
-      <Link
-        to={`/pelada/${pelada.id}`}
-        className={`${rowClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-      >
-        <PeladaAvatar name={pelada.name} image={pelada.image} className="size-12 shrink-0 rounded-[12px] text-sm" />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-body-lg font-semibold">{pelada.name}</span>
-            {pelada.isAdmin && (
-              <Badge variant="status" className="shrink-0 bg-brand-muted px-2 py-0.5 text-xs font-semibold text-brand-text">
-                Admin
-              </Badge>
-            )}
-          </span>
-          <span className="flex min-w-0 gap-1 text-body-sm text-muted-foreground">
-            <span className="truncate">{formatNextSessionShort(next)}</span>
-            {next && (
-              // the spots never truncate: the date gives way first
-              <span className="shrink-0 tabular-nums">
-                <span aria-hidden>· {next.confirmedCount}/{next.capacity}</span>
-                <span className="sr-only">, {next.confirmedCount} de {next.capacity} vagas confirmadas</span>
-              </span>
-            )}
-          </span>
-        </span>
-        <HugeiconsIcon icon={ArrowRight01Icon} className="size-5 shrink-0 text-faint-foreground" />
-      </Link>
+      <Item asChild variant="hover" className="min-h-[68px] gap-3">
+        <Link to={`/pelada/${pelada.id}`}>
+          <ItemMedia>
+            <PeladaAvatar name={pelada.name} image={pelada.image} className="size-11 rounded-full text-sm" />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle className="flex min-w-0 items-center gap-2">
+              <span className="truncate">{pelada.name}</span>
+              {pelada.isAdmin && <Badge variant="status" tone="brand" className="shrink-0">Admin</Badge>}
+            </ItemTitle>
+            <ItemDescription className="flex min-w-0 gap-1">
+              <span className="truncate">{formatNextSessionShort(next)}</span>
+              {next && (
+                <span className="shrink-0 tabular-nums">
+                  <span aria-hidden>· {next.confirmedCount}/{next.capacity}</span>
+                  <span className="sr-only">, {next.confirmedCount} de {next.capacity} vagas confirmadas</span>
+                </span>
+              )}
+            </ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 text-muted-foreground" aria-hidden />
+          </ItemActions>
+        </Link>
+      </Item>
     </li>
   )
 }
@@ -76,7 +73,7 @@ export default function PeladasPage() {
           <div className="flex flex-col gap-1" aria-hidden>
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex items-center gap-3 px-3 py-2.5">
-                <Skeleton className="size-12 rounded-[12px]" />
+                <Skeleton className="size-11 rounded-full" />
                 <div className="flex flex-1 flex-col gap-2">
                   <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-3.5 w-1/2" />
@@ -91,21 +88,19 @@ export default function PeladasPage() {
                 Você ainda não está em nenhuma pelada. Crie a sua ou entre pelo link de convite de um amigo.
               </p>
             )}
-            <ul className="-mx-3 flex flex-col gap-0.5" aria-label="Suas peladas">
+            <ul className="flex flex-col gap-0.5" aria-label="Suas peladas">
               {peladas.map((pelada) => (
                 <PeladaRow key={pelada.id} pelada={pelada} />
               ))}
               <li>
-                <Button
-                  variant="ghost"
-                  onClick={openCreatePelada}
-                  className="h-auto min-h-[72px] w-full justify-start gap-3 rounded-tile px-3 py-2.5 text-left font-normal"
-                >
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-[12px] border border-dashed border-input text-muted-foreground [&_svg]:size-5">
-                    <HugeiconsIcon icon={PlusSignIcon} />
-                  </span>
-                  <span className="text-body-lg font-semibold">Criar pelada</span>
-                </Button>
+                <Item asChild variant="hover" className="min-h-[68px] w-full gap-3 text-left">
+                  <button type="button" onClick={openCreatePelada}>
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card-elevated">
+                      <HugeiconsIcon icon={PlusSignIcon} className="size-4" aria-hidden />
+                    </span>
+                    <span className="font-medium">Criar pelada</span>
+                  </button>
+                </Item>
               </li>
             </ul>
           </>

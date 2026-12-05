@@ -2,7 +2,6 @@ import { Link, useNavigate } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { DashboardSquare01Icon, Logout01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
-import { AppearanceCard } from "@/components/account-settings/AppearanceCard"
 import { DeleteAccountCard } from "@/components/account-settings/DeleteAccountCard"
 import { ProfileCard } from "@/components/account-settings/ProfileCard"
 import { SecurityCard } from "@/components/account-settings/SecurityCard"
@@ -17,7 +16,6 @@ import { useScrollToHash } from "@/hooks/useScrollToHash"
 const SECTIONS: SettingsSection[] = [
   { id: "perfil", label: "Perfil" },
   { id: "seguranca", label: "Senha" },
-  { id: "aparencia", label: "Aparência" },
   { id: "notificacoes", label: "Notificações" },
   { id: "excluir-conta", label: "Excluir conta" },
 ]
@@ -43,7 +41,7 @@ export default function AccountSettingsPage() {
         <PageHeader
           breadcrumb={[{ label: "Início", to: "/home" }, { label: "Configurações" }]}
           title="Configurações"
-          description="Seu perfil, sua senha, o tema e o que chega no seu e-mail."
+          description="Gerencie seu perfil, sua senha e suas notificações."
         />
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_200px]">
           <div className="flex min-w-0 flex-col gap-8">
@@ -53,7 +51,6 @@ export default function AccountSettingsPage() {
               <SecurityCard />
             </SettingsGroup>
             <SettingsGroup label="Preferências">
-              <AppearanceCard />
               <NotificationPreferencesCard id="notificacoes" />
             </SettingsGroup>
             <SettingsGroup label="Zona de perigo">
@@ -75,7 +72,7 @@ export default function AccountSettingsPage() {
             </div>
           </div>
           <aside className="hidden lg:block">
-            <div className="sticky top-6">
+            <div className="sticky top-[calc(var(--app-header-h)+1.5rem)]">
               <SettingsNav sections={SECTIONS} />
             </div>
           </aside>

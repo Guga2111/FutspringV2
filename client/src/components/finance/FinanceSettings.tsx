@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type FormEventHandler, type ReactNode } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -12,12 +12,14 @@ import type { FinanceSettings as FinanceSettingsValues, FinanceTemplate, Finance
 import { financeClassificationLabel } from "@/types/finance"
 import { FinanceInput } from "@/components/finance/FinanceFields"
 import { FinanceQrField } from "@/components/finance/FinanceQrField"
-import { SettingsCard, SettingsCardFooter, SettingsRootError } from "@/components/SettingsCard"
+import { SettingsRootError } from "@/components/SettingsCard"
 import { FinanceMemberChecklist } from "@/components/finance/FinanceMemberChecklist"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { applyServerErrors } from "@/lib/form-errors"
 import { cn } from "@/lib/utils"
@@ -42,6 +44,73 @@ const VISIBILITY: Record<FinanceVisibility, { title: string; description: string
   },
 }
 
+// Local Clean Glass card shell for finance settings (keeps the shared SettingsCard untouched until slice 8)
+function FinanceSettingsSection({
+  id,
+  title,
+  description,
+  children,
+  onSubmit,
+  footer,
+}: {
+  id: string
+  title: string
+  description?: ReactNode
+  children?: ReactNode
+  onSubmit?: FormEventHandler<HTMLFormElement>
+  footer?: ReactNode
+}) {
+  const body = (
+    <>
+      {children && <CardContent className="flex flex-col gap-5">{children}</CardContent>}
+      {footer}
+    </>
+  )
+  return (
+    <Card id={id} className="scroll-mt-20 overflow-hidden md:scroll-mt-6">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      {onSubmit ? (
+        <form onSubmit={onSubmit} noValidate>
+          {body}
+        </form>
+      ) : (
+        body
+      )}
+    </Card>
+  )
+}
+
+function FinanceSettingsFooter({
+  dirty,
+  submitting,
+  onCancel,
+  locked = false,
+}: {
+  dirty: boolean
+  submitting: boolean
+  onCancel: () => void
+  locked?: boolean
+}) {
+  return (
+    <CardFooter className="flex flex-col items-stretch gap-3 border-t border-border/60 bg-card-elevated/40 px-5 py-4 md:flex-row md:items-center md:justify-between md:px-6">
+      <p className="text-body-sm text-muted-foreground" aria-live="polite">
+        {submitting ? "Salvando..." : dirty ? "Alterações não salvas" : "Tudo salvo."}
+      </p>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" className="flex-1 md:flex-none" disabled={!dirty || submitting} onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="submit" variant="brand" className="flex-1 md:flex-none" disabled={!dirty || submitting || locked}>
+          Salvar alterações
+        </Button>
+      </div>
+    </CardFooter>
+  )
+}
+
 // The finance settings, one card per subject (Pix, visibility, people, templates), each saving on its own; the audit has its own tab
 export function FinanceSettings({ peladaId, finance, members, onTemplate }: FinanceSettingsProps) {
   const overview = finance.overview
@@ -53,35 +122,42 @@ export function FinanceSettings({ peladaId, finance, members, onTemplate }: Fina
       {manage && <PixCard peladaId={peladaId} finance={finance} settings={settings} />}
       {manage && <VisibilityCard peladaId={peladaId} finance={finance} settings={settings} />}
       {appointManagers && <ManagersCard peladaId={peladaId} finance={finance} settings={settings} members={members} />}
-      {manage && <SettingsCard
-        id="finance-templates"
-        title="Modelos de cobrança"
-        description="Os valores que você costuma cobrar, para criar cobranças mais rápido."
-      >
-        <ul className="flex flex-col rounded-lg border">
-          {overview.templates.map((template) => (
-            <li key={template.id ?? template.classification} className="flex items-center gap-3 border-b p-3 last:border-b-0">
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 font-medium">
-                  {template.name}
-                  {template.id === null && <Badge variant="outline">Sugestão</Badge>}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {financeClassificationLabel[template.classification]} ·{" "}
-                  {formatFinanceMoney(sumFinanceAmounts(template.components.map((component) => component.amount)))} por pessoa
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" disabled={!finance.writable} onClick={() => onTemplate(template)}>
-                Editar
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <Button variant="outline" className="self-start" disabled={!finance.writable} onClick={() => onTemplate()}>
-          <HugeiconsIcon icon={PlusSignIcon} className="size-[15px]" />
-          Novo modelo
-        </Button>
-      </SettingsCard>}
+      {manage && (
+        <FinanceSettingsSection
+          id="finance-templates"
+          title="Modelos de cobrança"
+          description="Os valores que você costuma cobrar, para criar cobranças mais rápido."
+        >
+          <ItemGroup className="-mx-3">
+            {overview.templates.map((template) => (
+              <Item key={template.id ?? template.classification} variant="hover">
+                <ItemContent>
+                  <ItemTitle className="flex flex-wrap items-center gap-2">
+                    {template.name}
+                    {template.id === null && <Badge variant="outline">Sugestão</Badge>}
+                  </ItemTitle>
+                  <ItemDescription>
+                    {financeClassificationLabel[template.classification]} ·{" "}
+                    <span className="tabular-nums">
+                      {formatFinanceMoney(sumFinanceAmounts(template.components.map((component) => component.amount)))}
+                    </span>{" "}
+                    por pessoa
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button variant="ghost" size="sm" disabled={!finance.writable} onClick={() => onTemplate(template)}>
+                    Editar
+                  </Button>
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+          <Button variant="outline" className="self-start" disabled={!finance.writable} onClick={() => onTemplate()}>
+            <HugeiconsIcon icon={PlusSignIcon} className="size-[15px]" />
+            Novo modelo
+          </Button>
+        </FinanceSettingsSection>
+      )}
     </div>
   )
 }
@@ -128,7 +204,7 @@ function PixCard({ peladaId, finance, settings }: CardProps) {
   }
 
   return (
-    <SettingsCard
+    <FinanceSettingsSection
       id="finance-pix"
       title="Pix para receber"
       description="Usado nas novas cobranças. As cobranças já criadas mantêm o Pix com que foram criadas."
@@ -143,7 +219,7 @@ function PixCard({ peladaId, finance, settings }: CardProps) {
         }
       })}
       footer={
-        <SettingsCardFooter
+        <FinanceSettingsFooter
           dirty={form.formState.isDirty}
           submitting={form.formState.isSubmitting}
           onCancel={() => form.reset(defaults)}
@@ -157,7 +233,7 @@ function PixCard({ peladaId, finance, settings }: CardProps) {
       </FieldGroup>
       <FinanceQrField peladaId={peladaId} qrId={settings.qrId} busy={finance.locked} onUpload={upload} onRemove={removeQr} />
       <SettingsRootError message={form.formState.errors.root?.message} />
-    </SettingsCard>
+    </FinanceSettingsSection>
   )
 }
 
@@ -165,7 +241,7 @@ function VisibilityCard({ peladaId, finance, settings }: CardProps) {
   const defaults = { visibility: settings.visibility }
   const form = useForm({ resolver: zodResolver(financeVisibilitySchema), defaultValues: defaults })
   return (
-    <SettingsCard
+    <FinanceSettingsSection
       id="finance-visibility"
       title="O que os membros veem"
       description="Os responsáveis financeiros sempre veem tudo."
@@ -180,7 +256,7 @@ function VisibilityCard({ peladaId, finance, settings }: CardProps) {
         }
       })}
       footer={
-        <SettingsCardFooter
+        <FinanceSettingsFooter
           dirty={form.formState.isDirty}
           submitting={form.formState.isSubmitting}
           onCancel={() => form.reset(defaults)}
@@ -197,12 +273,12 @@ function VisibilityCard({ peladaId, finance, settings }: CardProps) {
               <FieldLabel
                 key={value}
                 htmlFor={`finance-visibility-${value}`}
-                className="flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 font-normal has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand-muted"
+                className="flex w-full cursor-pointer items-start gap-3 rounded-inset border border-border/80 bg-card-elevated/40 p-4 font-normal transition-colors hover:bg-row-hover has-[[data-state=checked]]:border-brand/60 has-[[data-state=checked]]:bg-brand-muted"
               >
                 <RadioGroupItem value={value} id={`finance-visibility-${value}`} className="mt-0.5" />
                 <span className="flex flex-col gap-1">
-                  <span className="font-medium">{VISIBILITY[value].title}</span>
-                  <span className="text-sm text-muted-foreground">{VISIBILITY[value].description}</span>
+                  <span className="font-medium text-foreground">{VISIBILITY[value].title}</span>
+                  <span className="text-body-sm text-muted-foreground">{VISIBILITY[value].description}</span>
                 </span>
               </FieldLabel>
             ))}
@@ -210,7 +286,7 @@ function VisibilityCard({ peladaId, finance, settings }: CardProps) {
         )}
       />
       <SettingsRootError message={form.formState.errors.root?.message} />
-    </SettingsCard>
+    </FinanceSettingsSection>
   )
 }
 
@@ -225,7 +301,7 @@ function ManagersCard({ peladaId, finance, settings, members }: CardProps & { me
   const userIds = useWatch({ control: form.control, name: "userIds" })
   const chosen = candidates.filter((member) => userIds.includes(member.id)).map((member) => member.username)
   return (
-    <SettingsCard
+    <FinanceSettingsSection
       id="finance-managers"
       title="Responsáveis financeiros"
       description="Só eles criam cobranças, recebem, mexem no caixa e veem o histórico. Ser admin não dá acesso ao dinheiro: designe-se se for cuidar dele. Responsáveis também podem designar outros."
@@ -239,7 +315,7 @@ function ManagersCard({ peladaId, finance, settings, members }: CardProps & { me
         }
       })}
       footer={
-        <SettingsCardFooter
+        <FinanceSettingsFooter
           dirty={form.formState.isDirty}
           submitting={form.formState.isSubmitting}
           onCancel={() => form.reset(defaults)}
@@ -249,7 +325,7 @@ function ManagersCard({ peladaId, finance, settings, members }: CardProps & { me
     >
       <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm">
+          <p className="text-body">
             {chosen.length === 0 ? (
               <span className="text-muted-foreground">Nenhum responsável escolhido.</span>
             ) : (
@@ -287,6 +363,6 @@ function ManagersCard({ peladaId, finance, settings, members }: CardProps & { me
         <FieldError errors={[form.formState.errors.userIds]} />
       </Collapsible>
       <SettingsRootError message={form.formState.errors.root?.message} />
-    </SettingsCard>
+    </FinanceSettingsSection>
   )
 }

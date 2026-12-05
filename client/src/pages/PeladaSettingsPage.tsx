@@ -14,6 +14,7 @@ import { SettingsGroup } from "@/components/SettingsCard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useMobileHeader } from "@/hooks/useMobileShell"
 import { useAuth } from "@/hooks/useAuth"
 import { useScrollToHash } from "@/hooks/useScrollToHash"
 import { areaPath, peladaRole } from "@/utils/peladaAreas"
@@ -33,6 +34,8 @@ export default function PeladaSettingsPage() {
   const { user } = useAuth()
   const { pelada, nextDaily, loading, accessDenied, error, merge, retry } = usePeladaSettings(id)
 
+  useMobileHeader({ title: pelada?.name, pelada: pelada ? { image: pelada.image } : undefined })
+
   const isAdmin = pelada?.members.find((m) => m.id === user?.id)?.isAdmin ?? false
   const isCreator = pelada != null && user != null && pelada.creatorId === user.id
   // e.g. #transferir from the account deletion's pending items
@@ -44,7 +47,7 @@ export default function PeladaSettingsPage() {
   } else if (accessDenied || (pelada && !isAdmin)) {
     content = (
       <div className="flex flex-col items-center justify-center gap-2 py-24 text-center">
-        <h2 className="text-xl font-semibold">Acesso negado</h2>
+        <h2 className="text-heading font-medium">Acesso negado</h2>
         <p className="text-muted-foreground">
           {accessDenied ? "Você não faz parte desta pelada." : "Apenas os admins podem alterar as configurações da pelada."}
         </p>
@@ -83,7 +86,7 @@ export default function PeladaSettingsPage() {
           </SettingsGroup>
         </div>
         <aside className="hidden lg:block">
-          <div className="sticky top-6">
+          <div className="sticky top-[calc(var(--app-header-h)+1.5rem)]">
             <SettingsNav sections={SECTIONS} />
           </div>
         </aside>
@@ -98,7 +101,8 @@ export default function PeladaSettingsPage() {
           <PeladaPageHeader
             peladaId={id}
             peladaName={pelada?.name ?? null}
-            area="settings"
+            peladaImage={pelada?.image ?? null}
+            current="settings"
             role={peladaRole(isAdmin, isCreator)}
             title="Configurações"
             description="Gerencie as informações, o horário e as vagas da pelada. Preferências são salvas automaticamente; os demais blocos têm botão próprio."
@@ -117,7 +121,7 @@ function SettingsSkeleton() {
       <div className="flex flex-col gap-4">
         <Skeleton className="h-3 w-16" />
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-56 w-full rounded-tile" />
+          <Skeleton key={i} className="h-56 w-full rounded-card" />
         ))}
       </div>
       <div className="hidden flex-col gap-2 lg:flex">

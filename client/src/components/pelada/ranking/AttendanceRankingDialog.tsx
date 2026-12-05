@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowDown02Icon, ArrowUp02Icon, Search01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown02Icon, ArrowUp02Icon } from "@hugeicons/core-free-icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
+import { SearchInput } from "@/components/ui/search-input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -46,25 +47,25 @@ interface AttendanceRankingDialogProps {
 
 const FILTERS: { value: MembershipFilter; label: string }[] = [{ value: "ALL", label: "Todos" }, ...MEMBERSHIP_FILTERS]
 
-const cell = "px-1.5 py-2.5 md:px-3"
+const cell = "px-2 md:px-3"
 
 export function AttendanceRankingDialog({ open, onOpenChange, peladaId }: AttendanceRankingDialogProps) {
   // Refetches on every open; the previous ranking stays on screen meanwhile
   const { data, loading, error, retry } = usePeladaAttendance(peladaId, open)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] max-w-xl flex-col">
-        <DialogHeader>
-          <DialogTitle>Ranking de presença</DialogTitle>
-          <DialogDescription>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent restoreFocus className="flex max-h-[90vh] max-w-xl flex-col">
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle className="text-heading font-medium">Ranking de presença</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             {data
               ? `${attendancePeriodLabel(data.from, data.to)} · ${
                   data.totalSessions === 1 ? "1 sessão finalizada" : `${data.totalSessions} sessões finalizadas`
                 }`
               : "Sessões finalizadas nos últimos 6 meses."}
-          </DialogDescription>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
 
         {loading && !data ? (
           <AttendanceSkeleton />
@@ -78,14 +79,14 @@ export function AttendanceRankingDialog({ open, onOpenChange, peladaId }: Attend
             </AlertDescription>
           </Alert>
         ) : !data || data.totalSessions === 0 ? (
-          <div className="rounded-xl border border-dashed border-input p-10 text-center text-sm text-subtle-foreground">
+          <Card variant="inset" className="p-8 text-center text-body-sm text-muted-foreground">
             Nenhuma sessão finalizada nos últimos 6 meses.
-          </div>
+          </Card>
         ) : (
           <AttendanceRanking data={data} onNavigate={() => onOpenChange(false)} />
         )}
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -101,17 +102,7 @@ function AttendanceRanking({ data, onNavigate }: { data: PeladaAttendanceDTO; on
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="relative">
-          <HugeiconsIcon icon={Search01Icon} aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-[15px] -translate-y-1/2 text-subtle-foreground" />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar jogador"
-            aria-label="Buscar jogador"
-            className="h-[38px] rounded-full bg-card pl-[34px] pr-3.5"
-          />
-        </div>
+        <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar jogador" aria-label="Buscar jogador" />
         <ToggleGroup
           type="single"
           variant="chip"
@@ -124,26 +115,22 @@ function AttendanceRanking({ data, onNavigate }: { data: PeladaAttendanceDTO; on
           {FILTERS.map((f) => (
             <ToggleGroupItem key={f.value} value={f.value} disabled={counts[f.value] === 0} className="group shrink-0">
               {f.label}
-              <span className="text-xs text-subtle-foreground group-data-[state=on]:text-primary-foreground/60">{counts[f.value]}</span>
+              <span className="text-caption text-muted-foreground group-data-[state=on]:text-primary-foreground/60">{counts[f.value]}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
 
-      <div className="min-h-0 overflow-y-auto rounded-xl border">
+      <div className="-mx-2 min-h-0 overflow-y-auto">
         <Table className="table-fixed">
-          <TableHeader className="sticky top-0 bg-card-elevated [&_tr]:border-b">
+          <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className={cn(cell, "h-auto w-9 text-center text-xs font-normal text-subtle-foreground md:w-11")}>
-                #
-              </TableHead>
-              <TableHead className={cn(cell, "h-auto text-xs font-normal text-subtle-foreground")}>Jogador</TableHead>
-              <TableHead className={cn(cell, "h-auto w-[72px] text-center text-xs font-normal text-subtle-foreground")}>
-                Presenças
-              </TableHead>
+              <TableHead className={cn(cell, "h-9 w-9 py-0 text-center md:w-11")}>#</TableHead>
+              <TableHead className={cn(cell, "h-9 py-0")}>Jogador</TableHead>
+              <TableHead className={cn(cell, "h-9 w-[76px] py-0 text-center")}>Presenças</TableHead>
               <TableHead
                 aria-sort={order === "desc" ? "descending" : "ascending"}
-                className={cn(cell, "h-auto w-14 text-right text-xs font-normal text-subtle-foreground md:w-40")}
+                className={cn(cell, "h-9 w-16 py-0 text-right md:w-40")}
               >
                 <Button
                   variant="ghost"
@@ -154,7 +141,7 @@ function AttendanceRanking({ data, onNavigate }: { data: PeladaAttendanceDTO; on
                       ? "Ordenar por presença: mais presentes primeiro"
                       : "Ordenar por presença: menos presentes primeiro"
                   }
-                  className="-mr-2 h-auto gap-1 px-2 py-1 text-xs font-normal text-subtle-foreground"
+                  className="-mr-2 h-7 gap-1 px-2 text-label font-medium text-muted-foreground hover:text-foreground hover:no-underline"
                 >
                   %
                   {order === "desc" ? <HugeiconsIcon icon={ArrowDown02Icon} aria-hidden className="size-3.5" /> : <HugeiconsIcon icon={ArrowUp02Icon} aria-hidden className="size-3.5" />}
@@ -165,7 +152,7 @@ function AttendanceRanking({ data, onNavigate }: { data: PeladaAttendanceDTO; on
           <TableBody>
             {rows.length === 0 ? (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={4} className="py-8 text-center text-sm text-subtle-foreground">
+                <TableCell colSpan={4} className="h-auto py-8 text-center text-body-sm text-muted-foreground">
                   Nenhum jogador encontrado para "{query.trim()}"
                 </TableCell>
               </TableRow>
@@ -173,18 +160,22 @@ function AttendanceRanking({ data, onNavigate }: { data: PeladaAttendanceDTO; on
               rows.map((row) => {
                 const rank = rankStyle(row.position, row.sessionsAttended > 0)
                 return (
-                  <TableRow key={row.userId} className="border-border/60 text-sm hover:bg-row-hover">
+                  <TableRow key={row.userId}>
                     <TableCell className={cn(cell, "text-center tabular-nums", rank.className)}>{rank.label}</TableCell>
                     <TableCell className={cell}>
                       <div className="flex min-w-0 items-center gap-2.5">
                         <PlayerAvatar userId={row.userId} username={row.username} image={row.userImage} />
-                        <Link to={`/profile/${row.userId}`} onClick={onNavigate} className="truncate font-medium hover:underline">
+                        <Link
+                          to={`/profile/${row.userId}`}
+                          onClick={onNavigate}
+                          className="min-w-0 truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        >
                           {row.username}
                         </Link>
                         <MembershipBadge isMensalista={row.isMensalista} className="hidden shrink-0 sm:inline-flex" />
                       </div>
                     </TableCell>
-                    <TableCell className={cn(cell, "text-center tabular-nums text-muted-foreground")}>
+                    <TableCell className={cn(cell, "text-center text-body-sm text-muted-foreground")}>
                       {row.sessionsAttended}/{data.totalSessions}
                     </TableCell>
                     <TableCell className={cell}>
@@ -195,7 +186,7 @@ function AttendanceRanking({ data, onNavigate }: { data: PeladaAttendanceDTO; on
                           indicatorClassName="bg-brand"
                           aria-label={`Presença de ${row.username}`}
                         />
-                        <span className="w-10 text-right font-semibold tabular-nums">{formatAttendanceRate(row.rate)}</span>
+                        <span className="w-10 text-right text-body-sm font-semibold">{formatAttendanceRate(row.rate)}</span>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -211,7 +202,7 @@ function AttendanceRanking({ data, onNavigate }: { data: PeladaAttendanceDTO; on
 
 function AttendanceSkeleton() {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border p-3">
+    <div className="flex flex-col gap-2 py-1">
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="flex items-center gap-3">
           <Skeleton className="size-7 shrink-0 rounded-full" />

@@ -1,5 +1,6 @@
-import { useParams } from "react-router-dom"
+import { Link, useParams } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { getErrorMessage } from "@/lib/errors"
 import { PageContainer } from "@/components/layout/PageContainer"
@@ -81,19 +82,22 @@ function DailySession({ dailyId }: { dailyId: number }) {
 
   if (accessDenied) {
     return (
-      <div className="flex items-center justify-center py-24 text-center">
-        <div>
-          <h2 className="mb-2 text-2xl font-bold">Acesso negado</h2>
-          <p className="text-muted-foreground">Você não faz parte desta pelada.</p>
-        </div>
-      </div>
+      <PageContainer width="narrow">
+        <Card className="flex flex-col items-center gap-3 p-8 text-center">
+          <h2 className="text-heading font-medium">Acesso negado</h2>
+          <p className="text-body-sm text-muted-foreground">Você não faz parte desta pelada.</p>
+          <Button variant="outline" asChild className="mt-1">
+            <Link to="/home">Voltar ao início</Link>
+          </Button>
+        </Card>
+      </PageContainer>
     )
   }
 
   if (error || daily == null) {
     return (
       <PageContainer>
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="rounded-card bg-card shadow-card">
           <AlertDescription className="flex flex-col items-start gap-3">
             <p>{getErrorMessage(error, "Não foi possível carregar a sessão")}</p>
             <Button variant="outline" onClick={() => void refetch()}>Tentar novamente</Button>
@@ -109,7 +113,7 @@ function DailySession({ dailyId }: { dailyId: number }) {
 
   return (
     <div className="page-enter flex flex-1 flex-col">
-      <PageContainer className="gap-7">
+      <PageContainer>
         <DailyHeader
           daily={daily}
           onImportFromMessage={openImport}
@@ -202,7 +206,7 @@ function DailySession({ dailyId }: { dailyId: number }) {
         {daily.status === "IN_COURSE" && (
           <>
             <LiveSessionCard daily={daily} onEnterResults={() => openResults("add")} onFinalize={openFinalize} />
-            <section className="grid grid-cols-1 items-start gap-4 min-[1100px]:grid-cols-2">
+            <section className="grid grid-cols-1 items-start gap-4 md:gap-5 min-[1100px]:grid-cols-2">
               <LiveLeagueTable daily={daily} />
               <SavedMatchesList daily={daily} />
             </section>
@@ -279,13 +283,12 @@ function DailySession({ dailyId }: { dailyId: number }) {
         />
       )}
 
-      {daily.isAdmin && (
+      {deleteOpen && daily.isAdmin && (
         <DeleteDailyDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
           dailyId={daily.id}
           peladaId={daily.peladaId}
           dailyDate={daily.dailyDate}
+          onClose={() => setDeleteOpen(false)}
         />
       )}
     </div>

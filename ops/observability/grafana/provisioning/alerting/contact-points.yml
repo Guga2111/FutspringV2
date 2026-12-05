@@ -15,3 +15,14 @@ contactPoints:
         settings:
           bottoken: $TELEGRAM_BOT_TOKEN
           chatid: "__TELEGRAM_CHAT_ID__"
+
+  # The relay holds the ping URL. Grafana exposes webhook URLs to readers, so use only the internal URL here.
+  - orgId: 1
+    name: healthchecks
+    receivers:
+      - uid: healthchecks
+        type: webhook
+        disableResolveMessage: true
+        settings:
+          url: http://heartbeat-relay:8080/ping
+          httpMethod: POST

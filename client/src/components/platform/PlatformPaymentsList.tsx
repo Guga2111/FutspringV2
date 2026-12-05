@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
+import { cn } from "@/lib/utils"
 import type { PlatformPayment } from "@/types/platform"
 import { subscriptionPlanLabel } from "@/types/subscription"
 import { formatFinanceMoney } from "@/utils/finance"
@@ -8,60 +10,55 @@ import { formatBillingDate, formatIsoDate } from "@/utils/platform"
 
 interface PlatformPaymentsListProps {
   payments: PlatformPayment[]
-  // the payments page links each one to its pelada; the pelada's page doesn't
   showPelada?: boolean
-  // "Estornar" on the pelada's page
-  onVoid?: (payment: PlatformPayment) => void
+  disablingVoid?: boolean
+  onVoid?: (payment: PlatformPayment, trigger: HTMLButtonElement) => void
 }
 
-// Recorded payments, newest first; a voided one stays listed with its reason
-export function PlatformPaymentsList({ payments, showPelada, onVoid }: PlatformPaymentsListProps) {
-  if (payments.length === 0) return <p className="text-sm text-muted-foreground">Nenhum pagamento registrado.</p>
+// Recorded payments, newest first. A voided one stays listed with its reason.
+export function PlatformPaymentsList({ payments, showPelada, disablingVoid, onVoid }: PlatformPaymentsListProps) {
+  if (payments.length === 0) return <p className="text-body text-muted-foreground">Nenhum pagamento registrado.</p>
   return (
-    <ul className="flex flex-col divide-y divide-border">
+    <ItemGroup className="-mx-1">
       {payments.map((payment) => {
         const voided = payment.voidedAt !== null
+        const label = showPelada ? payment.peladaName : subscriptionPlanLabel[payment.plan]
         return (
-          <li key={payment.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className={voided ? "font-semibold tabular-nums text-muted-foreground line-through" : "font-semibold tabular-nums"}>
-                  {formatFinanceMoney(payment.amount)}
-                </span>
-                <span className="text-sm text-muted-foreground">{subscriptionPlanLabel[payment.plan]}</span>
-                {voided && (
-                  <Badge variant="status" className="bg-destructive-muted text-destructive-soft">
-                    Estornado
-                  </Badge>
+          <Item key={payment.id} className="flex-wrap items-start gap-y-0">
+            <ItemContent className="basis-40">
+              <ItemTitle className="break-words">
+                {showPelada && payment.peladaId ? (
+                  <Link to={`/admin/peladas/${payment.peladaId}`} className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {label}
+                  </Link>
+                ) : (
+                  <>{label}{showPelada && " (excluída)"}</>
                 )}
-              </span>
+              </ItemTitle>
               {showPelada && (
-                <span className="text-sm">
-                  {payment.peladaId ? (
-                    <Link to={`/admin/peladas/${payment.peladaId}`} className="font-medium underline-offset-4 hover:underline">
-                      {payment.peladaName}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{payment.peladaName} (excluída)</span>
-                  )}
-                  <span className="text-muted-foreground"> · {payment.payerName}</span>
-                </span>
+                <ItemDescription className="break-words">{payment.payerName} · {subscriptionPlanLabel[payment.plan]}</ItemDescription>
               )}
-              <span className="text-caption text-muted-foreground">
+              <ItemDescription className="break-words">
                 Pago em {formatIsoDate(payment.paidOn)} · vale até {formatBillingDate(payment.periodEnd)}
                 {payment.recordedBy && ` · registrado por ${payment.recordedBy.username}`}
+              </ItemDescription>
+              {payment.note && <ItemDescription className="break-words">{payment.note}</ItemDescription>}
+              {voided && payment.voidReason && <ItemDescription className="break-words">Motivo do estorno: {payment.voidReason}</ItemDescription>}
+            </ItemContent>
+            <ItemActions className="ml-auto flex-col items-end gap-1">
+              <span className={cn("text-body font-medium tabular-nums", voided ? "text-muted-foreground line-through" : "text-success")}>
+                {formatFinanceMoney(payment.amount)}
               </span>
-              {payment.note && <span className="text-caption text-muted-foreground">{payment.note}</span>}
-              {voided && payment.voidReason && <span className="text-caption text-destructive-soft">Motivo do estorno: {payment.voidReason}</span>}
-            </div>
-            {onVoid && !voided && (
-              <Button variant="outline" size="sm" onClick={() => onVoid(payment)}>
-                Estornar
-              </Button>
-            )}
-          </li>
+              {voided && <Badge variant="status" tone="destructive">Estornado</Badge>}
+              {onVoid && !voided && (
+                <Button variant="ghost" size="sm" disabled={disablingVoid} onClick={(event) => onVoid(payment, event.currentTarget)}>
+                  Estornar
+                </Button>
+              )}
+            </ItemActions>
+          </Item>
         )
       })}
-    </ul>
+    </ItemGroup>
   )
 }

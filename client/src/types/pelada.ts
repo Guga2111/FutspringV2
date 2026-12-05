@@ -1,4 +1,5 @@
 import type { AttendanceBump, DailyStatus } from "@/types/daily"
+import type { PlayerIdentity } from "@/types/user"
 import type { SubscriptionSummary } from "@/types/subscription"
 
 export interface PeladaMember {
@@ -53,8 +54,10 @@ export interface NextDaily {
   startsAt: string
   // ISO instant from when the caller may confirm themselves; null for mensalistas (the server re-checks it)
   confirmOpensAt: string | null
+  diaristaOpensAt: string | null
   // the caller's bump in this session not dismissed yet
   bump: AttendanceBump | null
+  confirmedPreview: PlayerIdentity[]
 }
 
 // mirrors PeladaDetailResponseDTO: no caller flags (isAdmin comes from members[]) and no next session

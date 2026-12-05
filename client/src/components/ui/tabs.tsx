@@ -2,7 +2,7 @@ import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
 import type { VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
-import { tabsListVariants, tabsTriggerVariants } from "./tabs-variants"
+import { tabsListVariants, tabsTriggerVariants } from "@/components/ui/tabs-variants"
 
 const Tabs = TabsPrimitive.Root
 
@@ -38,7 +38,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "mt-2 ring-offset-background data-[state=inactive]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-2 data-[state=active]:duration-200",
+      "mt-2 ring-offset-background data-[state=inactive]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-150",
       className
     )}
     {...props}

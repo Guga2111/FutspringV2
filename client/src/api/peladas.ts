@@ -1,5 +1,6 @@
 import apiClient from "./client"
 import type { PeladaResponse, PeladaDetail, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
 
@@ -35,7 +36,16 @@ export interface UpdatePeladaData {
 
 export async function getMyPeladas(): Promise<PeladaResponse[]> {
   const response = await apiClient.get<PeladaResponse[]>("/api/v1/peladas/my")
-  return response.data
+  return response.data.map((pelada) => pelada.nextDaily ? {
+    ...pelada,
+    nextDaily: {
+      ...pelada.nextDaily,
+      ...nextDailyHomeFieldsSchema.parse({
+        confirmedPreview: pelada.nextDaily.confirmedPreview,
+        diaristaOpensAt: pelada.nextDaily.diaristaOpensAt ?? pelada.nextDaily.confirmOpensAt,
+      }),
+    },
+  } : pelada)
 }
 
 export async function getPelada(id: number): Promise<PeladaDetail> {

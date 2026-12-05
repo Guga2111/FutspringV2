@@ -1,27 +1,32 @@
-import { cva } from "class-variance-authority"
+import { cva, type VariantProps } from "class-variance-authority"
 
-// Kept apart from badge.tsx so that file only exports components (fast refresh)
+const dot = "before:size-1.5 before:shrink-0 before:rounded-full before:bg-[--badge-tone] before:content-[''] has-[svg]:before:hidden"
+
 export const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex min-h-6 items-center gap-[5px] whitespace-nowrap [--badge-tone:hsl(var(--muted-foreground))] rounded-full border bg-badge px-2.5 text-label leading-none text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-[13px] [&_svg]:shrink-0 [&_svg]:text-[color:var(--badge-tone)]",
   {
     variants: {
       variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
-        // colored pills (status, roles): background and text come from className
-        status: "whitespace-nowrap border-transparent font-medium",
-        // membership tags (MembershipBadge)
-        mensalista: "whitespace-nowrap border-transparent bg-info-muted font-medium text-info",
-        diarista: "whitespace-nowrap border-border bg-transparent font-medium text-muted-foreground",
+        default: "",
+        secondary: "",
+        outline: "bg-transparent",
+        status: "",
+        mensalista: dot + " [--badge-tone:hsl(var(--info))]",
+        diarista: "bg-transparent text-muted-foreground",
+        count: "min-h-0 border-transparent bg-brand font-semibold text-brand-foreground",
+      },
+      tone: {
+        neutral: "",
+        warning: dot + " [--badge-tone:hsl(var(--warning))]",
+        brand: dot + " [--badge-tone:hsl(var(--brand))]",
+        highlight: dot + " [--badge-tone:hsl(var(--highlight))]",
+        success: dot + " [--badge-tone:hsl(var(--success))]",
+        destructive: dot + " [--badge-tone:hsl(var(--destructive-soft))]",
+        info: dot + " [--badge-tone:hsl(var(--info))]",
       },
     },
-    defaultVariants: {
-      variant: "default",
-    },
+    defaultVariants: { variant: "default", tone: "neutral" },
   }
 )
+
+export type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>

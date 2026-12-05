@@ -12,18 +12,25 @@ export function useReveal<T extends HTMLElement>() {
     if (!element || typeof IntersectionObserver === "undefined") return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
-    element.classList.add("reveal-armed")
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          element.classList.add("reveal-in")
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.15 },
-    )
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) reveal()
+    })
+
+    const reveal = () => {
+      element.classList.add("reveal-in")
+      element.removeEventListener("focusin", reveal)
+      observer.disconnect()
+    }
+
     observer.observe(element)
-    return () => observer.disconnect()
+    element.addEventListener("focusin", reveal)
+    element.classList.add("reveal-armed")
+
+    return () => {
+      observer.disconnect()
+      element.removeEventListener("focusin", reveal)
+      element.classList.remove("reveal-armed", "reveal-in")
+    }
   }, [])
 
   return ref

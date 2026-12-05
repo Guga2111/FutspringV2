@@ -1,14 +1,17 @@
 import * as React from "react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowDown02Icon, ArrowUp02Icon } from "@hugeicons/core-free-icons"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLTableElement> & { variant?: "default" | "ranking" }
+>(({ className, variant = "default", ...props }, ref) => (
   <div className="relative w-full overflow-auto">
     <table
       ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
+      className={cn("w-full caption-bottom text-body", variant === "ranking" && "table-fixed", className)}
       {...props}
     />
   </div>
@@ -19,7 +22,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />
+  <thead ref={ref} className={cn("[&_tr]:border-b [&_tr]:border-border/60", className)} {...props} />
 ))
 TableHeader.displayName = "TableHeader"
 
@@ -57,7 +60,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+      "transition-colors duration-row hover:bg-row-hover data-[state=selected]:bg-muted",
       className
     )}
     {...props}
@@ -72,7 +75,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
+      "h-9 px-1.5 text-left align-middle text-label text-muted-foreground [&:has([role=checkbox])]:pr-0",
       className
     )}
     {...props}
@@ -86,11 +89,43 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("p-4 align-middle [&:has([role=checkbox])]:pr-0", className)}
+    className={cn("h-11 p-1.5 align-middle tabular-nums md:h-12 [&:has([role=checkbox])]:pr-0", className)}
     {...props}
   />
 ))
 TableCell.displayName = "TableCell"
+
+// The sort arrow sits just left of the label, out of the flow: the label keeps its centre when the sort changes
+function TableSortButton({
+  direction,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof Button> & { direction?: "asc" | "desc" }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className={cn(
+        "h-9 w-full px-0 text-label font-medium text-muted-foreground hover:text-foreground hover:no-underline",
+        direction && "font-semibold text-foreground",
+        className,
+      )}
+      {...props}
+    >
+      <span className="relative">
+        {direction && (
+          <HugeiconsIcon
+            aria-hidden
+            icon={direction === "desc" ? ArrowDown02Icon : ArrowUp02Icon}
+            className="absolute right-full top-1/2 mr-0.5 size-3 -translate-y-1/2 text-brand-text"
+          />
+        )}
+        {children}
+      </span>
+    </Button>
+  )
+}
 
 const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
@@ -113,4 +148,5 @@ export {
   TableRow,
   TableCell,
   TableCaption,
+  TableSortButton,
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { appScrollContainer } from "@/lib/appScroll"
 import { cn } from "@/lib/utils"
 
 export interface SettingsSection {
@@ -22,8 +23,8 @@ export function SettingsNav({ sections }: { sections: SettingsSection[] }) {
     // last cards can't reach it, so the last one wins. Captured so it works whatever element scrolls.
     function update() {
       if (Date.now() - clickedAt.current < SMOOTH_SCROLL_MS) return
-      const doc = document.documentElement
-      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
+      const scroller = appScrollContainer() ?? document.documentElement
+      if (scroller.clientHeight + scroller.scrollTop >= scroller.scrollHeight - 2) {
         setActive(sections[sections.length - 1]?.id ?? null)
         return
       }
@@ -53,12 +54,13 @@ export function SettingsNav({ sections }: { sections: SettingsSection[] }) {
               aria-current={active === section.id ? "true" : undefined}
               className={cn(
                 "w-full justify-start font-normal text-muted-foreground",
-                active === section.id && "bg-accent font-medium text-foreground",
+                active === section.id && "font-medium text-foreground underline underline-offset-4",
               )}
               onClick={() => {
                 clickedAt.current = Date.now()
                 setActive(section.id)
-                document.getElementById(section.id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+                const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                document.getElementById(section.id)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" })
               }}
             >
               {section.label}

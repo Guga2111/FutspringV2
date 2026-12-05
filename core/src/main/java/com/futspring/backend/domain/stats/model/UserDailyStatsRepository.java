@@ -17,6 +17,22 @@ public interface UserDailyStatsRepository extends JpaRepository<UserDailyStats, 
 
     List<UserDailyStats> findByDaily(Daily daily);
 
+    @Query("""
+        SELECT uds FROM UserDailyStats uds JOIN FETCH uds.daily d
+        WHERE uds.user = :user AND d.status = :status
+        ORDER BY d.dailyDate DESC, d.dailyTime DESC, d.id DESC
+        """)
+    List<UserDailyStats> findRecentByUser(@Param("user") User user, @Param("status") DailyStatus status,
+                                         Pageable pageable);
+
+    @Query("""
+        SELECT uds FROM UserDailyStats uds JOIN FETCH uds.daily d JOIN FETCH d.pelada p
+        WHERE uds.user = :user AND d.status = :status AND :user MEMBER OF p.members
+        ORDER BY d.dailyDate DESC, d.dailyTime DESC, d.id DESC
+        """)
+    List<UserDailyStats> findRecentByMember(@Param("user") User user, @Param("status") DailyStatus status,
+                                           Pageable pageable);
+
     // Profile history and timeline, with daily and pelada fetched to avoid N+1.
     // The *InPeladas variants restrict the rows to the peladas a non-owner viewer shares with the player.
     @Query("""
