@@ -6,7 +6,7 @@ export function PublicWordmark() {
   return (
     <Link
       to="/"
-      className="inline-flex items-center gap-[9px] self-start rounded-lg text-title tracking-[-0.025em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex w-fit items-center gap-[9px] self-start rounded-lg text-title tracking-[-0.025em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <BrandMark />
       <span>Futspring</span>
