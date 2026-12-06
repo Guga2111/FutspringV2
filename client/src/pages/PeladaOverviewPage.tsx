@@ -39,7 +39,7 @@ export default function PeladaOverviewPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PeladaBanner pelada={w.pelada} isCurrentUserAdmin={w.isAdmin} />
+      <PeladaBanner pelada={w.pelada} />
 
       {w.dailiesLoading ? (
         <Skeleton className="h-[116px] w-full rounded-card" />
