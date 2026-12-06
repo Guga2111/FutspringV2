@@ -53,6 +53,13 @@ The [Clean Glass specification](../../docs/plans/2026-12-02-clean-glass-redesign
 - **Responsive:** mobile first; the redesign switches to the mobile layout below **768 px (`md:`)**, which is also the shadcn sidebar's `useIsMobile` breakpoint; use `md:` for new layouts. Older screens still use `sm:` and `lg:` for side panels (chat sidebar). Grids go `grid-cols-1 md:grid-cols-2 lg:grid-cols-3`. Check every screen at 375 px.
 - Buttons are pill-shaped (`rounded-full` in the base variant); don't override the radius per screen.
 
+### Brand mark
+
+- **The mark:** Gerrard kissing the TV camera, drawn as a one-colour pictogram (camera on its pole, the player's back with the 8). Its vector master is `public/gerrard.svg` (256 grid, `currentColor`, no script, style, link or embedded data); `components/GerrardMark.tsx` draws the same shapes inline and `GerrardMark.test.tsx` keeps both equal, so a change to the drawing changes both files.
+- **`GerrardMark`** takes `size` (24 by default) or a `size-*` class and the usual SVG props. Its colour is `currentColor`: set it with a text token (`text-brand-foreground` on the Volt tile, `text-foreground` on a surface), never a hex. It is decorative (`aria-hidden`) unless it gets a pt-BR `title` or `aria-label`, which it needs when it is the only content of a link.
+- **`BrandMark`** (`layout/header`) is the mark at 24 px in `text-brand-foreground` on the 28 px Volt tile, beside the Geist `Futspring` in the sidebar, the mobile Home header and `PublicWordmark`; the text names the link, so the tile stays decorative. Below about 20 px the 8 fills in and only the silhouette remains.
+- It is a logo, not an interface icon, so it is the one exception to Hugeicons only. The favicon, the PWA icons and the manifest still derive from `public/gerrard.webp`.
+
 ### Clean Glass primitives
 
 - `Card` is borderless with the responsive card radius, 20 / 24 px section padding and `text-title` headings. `variant="inset"` uses 16 px padding and a `tone` of `neutral`, `brand`, `success` or `highlight`. `variant="plain"` has a transparent surface.
@@ -148,5 +155,5 @@ Don't introduce these. Numbers are shared by the whole frontend ([index](convent
 | 2 | Raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<label>` | `Button`, `Input`, `Select`, `Textarea`, `Label`/`FieldLabel` | — |
 | 3 | Raw palette colors, hex values, `text-white`/`bg-black` on surfaces, theme-specific raw values | Semantic tokens; new tokens in the dark palette in `index.css` | — |
 | 4 | Retyping the brand color, or `text-white` on a brand fill | `<Button variant="brand">`, `bg-brand text-brand-foreground`, `text-brand-text` for brand-colored text | — |
-| 24 | Mixing icon libraries | Hugeicons only (`HugeiconsIcon` + `@hugeicons/core-free-icons`) | — |
+| 24 | Mixing icon libraries | Hugeicons only (`HugeiconsIcon` + `@hugeicons/core-free-icons`); the brand mark `GerrardMark` is a logo, not an icon | — |
 | 27 | Chart configs that disagree with the data colors | One color source (tokens) for config and data | — |

@@ -5,7 +5,7 @@
 ## Rules
 
 1. **bun only**: never `npm` or `yarn`; `bun.lock` is the only lockfile.
-2. **Hugeicons only** for icons; `bunx shadcn add` generates lucide imports, so swap them before committing.
+2. **Hugeicons only** for icons (the brand mark `GerrardMark` is a logo, not an icon); `bunx shadcn add` generates lucide imports, so swap them before committing.
 3. **No server-state library**: data is fetched in feature hooks with `useState` / `useEffect` ([hooks.md](hooks.md)).
 4. `VITE_API_URL` is read only by `src/lib/config.ts`.
 5. Before finishing: `bun run lint && bun run build && bun run test`; lint is blocking.

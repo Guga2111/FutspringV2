@@ -1,19 +1,15 @@
 import { useImageUrl } from "@/hooks/useImageUrl"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Bookmark01Icon, Calendar03Icon, Clock01Icon, Location01Icon, Settings01Icon, UserGroupIcon } from "@hugeicons/core-free-icons"
-import { Link } from "react-router-dom"
+import { Bookmark01Icon, Calendar03Icon, Clock01Icon, Location01Icon, UserGroupIcon, TimeQuarterPassIcon } from "@hugeicons/core-free-icons"
 import { PeladaAvatar } from "@/components/PeladaAvatar"
-import { StatValue } from "@/components/StatValue"
-import { Button } from "@/components/ui/button"
 import { dayOfWeekLabel } from "@/lib/constants"
 import type { PeladaDetail } from "@/types/pelada"
 
 interface PeladaBannerProps {
   pelada: PeladaDetail
-  isCurrentUserAdmin: boolean
 }
 
-export function PeladaBanner({ pelada, isCurrentUserAdmin }: PeladaBannerProps) {
+export function PeladaBanner({ pelada }: PeladaBannerProps) {
   const { url: imageUrl, ref } = useImageUrl(pelada.image)
   return (
     <section className="flex flex-col gap-4">
@@ -25,13 +21,6 @@ export function PeladaBanner({ pelada, isCurrentUserAdmin }: PeladaBannerProps) 
           <div className="flex items-center gap-3">
             <PeladaAvatar name={pelada.name} image={pelada.image} className="size-11 shrink-0 rounded-inset" />
             <h1 className="min-w-0 flex-1 break-words text-page font-medium md:text-page-lg">{pelada.name}</h1>
-            {isCurrentUserAdmin && (
-              <Button variant="ghost" size="icon" className="shrink-0" asChild>
-                <Link to={`/pelada/${pelada.id}/settings`} aria-label="Configurações da pelada">
-                  <HugeiconsIcon icon={Settings01Icon} />
-                </Link>
-              </Button>
-            )}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-body-sm text-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0">
             <span className="flex min-w-0 items-center gap-1.5 break-words">
@@ -42,6 +31,12 @@ export function PeladaBanner({ pelada, isCurrentUserAdmin }: PeladaBannerProps) 
               <HugeiconsIcon icon={Clock01Icon} />
               {pelada.timeOfDay}
             </span>
+            {pelada.duration && (
+              <span className="flex min-w-0 items-center gap-1.5 break-words">
+                <HugeiconsIcon icon={TimeQuarterPassIcon} />
+                <span className="min-w-0 break-words">{`${pelada.duration} h`}</span>
+              </span>
+            )}
             {pelada.address && (
               <span className="flex min-w-0 items-center gap-1.5 break-words">
                 <HugeiconsIcon icon={Location01Icon} />
@@ -54,12 +49,16 @@ export function PeladaBanner({ pelada, isCurrentUserAdmin }: PeladaBannerProps) 
                 <span className="min-w-0 break-words">{pelada.reference}</span>
               </span>
             )}
+            {pelada.members && (
+              <span className="flex min-w-0 items-center gap-1.5 break-words">
+                <HugeiconsIcon icon={UserGroupIcon} />
+                <span className="min-w-0 break-words">
+                  {pelada.members.length}
+                </span>
+              </span>
+            )}
           </div>
         </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4 px-1">
-        <StatValue icon={UserGroupIcon} value={pelada.members.length} label="Membros" />
-        <StatValue icon={Clock01Icon} value={`${pelada.duration} h`} label="Duração" />
       </div>
     </section>
   )
