@@ -58,7 +58,7 @@ Every invitation/link write and member removal locks the pelada row **before** r
 ## Dailies (`DailyController`)
 | Method | Path | Body | Auth | Response |
 |--------|------|------|------|----------|
-| POST | `/peladas/{peladaId}/dailies` | `CreateDailyRequestDTO` | admin | 201 `DailyListItemDTO` |
+| POST | `/peladas/{peladaId}/dailies` | `CreateDailyRequestDTO` | admin | 201 `DailyListItemDTO`. A session already occupying the same local date and time in the pelada returns 409. `HH:mm` and `HH:mm:00` identify the same slot |
 | GET | `/peladas/{peladaId}/dailies` | — | member | `List<DailyListItemDTO>` (`confirmedPlayerCount`, `teamCount`, `matchCount`, `championImage`, `isConfirmed` = the caller's attendance, `capacity`, `startsAt`, `confirmOpensAt` (null for mensalistas), `wonSession` (the caller's `UserDailyStats.wonSession`: true won, false played without winning, null didn't play or not finalized); grouped queries, constant count) |
 | GET | `/dailies/{id}` | — | member | `DailyDetailDTO` (includes `isAdmin` for the caller; `peladaMembers`, every member's public fields with `isMensalista`, for the attendance list; `confirmedPlayers` with `isMensalista` and `confirmedAt`; `capacity`, `timeZone`, `startsAt`, `confirmOpensAt` (null for mensalistas); `myBump` (the caller's unseen bump or null), `bumps` (`[{user, bumpedBy, bumpedAt}]`, public fields, newest first), `creatorId` and the pelada's `subscription` `{status, validUntil, writable}` or null) |
 | POST / DELETE | `/dailies/{id}/confirm` | — (a body is ignored) | member / confirmed | `DailyListItemDTO`; POST: 403 when a diarista's window isn't open, 409 "Sessão lotada" for a diarista in a full session; a mensalista in a full session bumps the diarista confirmed last |

@@ -79,7 +79,8 @@ public class DailyService {
     @Transactional
     public DailyListItemDTO createDaily(Long peladaId, CreateDailyRequestDTO request, String currentUserEmail) {
         User caller = userAuthHelper.getAuthenticatedUser(currentUserEmail);
-        Pelada pelada = findPelada(peladaId);
+        Pelada pelada = peladaRepository.findByIdForUpdate(peladaId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
         accessHelper.requireAdmin(pelada, caller);
         subscriptionGuard.requireWritable(pelada);
 
