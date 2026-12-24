@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -20,6 +21,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.Statement;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -70,6 +75,13 @@ class FlywayMigrationTest {
     @Autowired
     private DataSource dataSource;
 
+    @TestBean
+    private Clock clock;
+
+    static Clock clock() {
+        return Clock.fixed(Instant.parse("2027-01-01T01:00:00Z"), ZoneOffset.UTC);
+    }
+
     @Test
     void migrationsApplyOnEmptyDatabaseAndMatchEntities() {
         MigrationInfo[] applied = flyway.info().applied();
@@ -101,6 +113,84 @@ class FlywayMigrationTest {
                 String.class))
                 .anySatisfy(d -> assertThat(d).contains("finance_audit").contains("(pelada_id, created_at DESC)"))
                 .anySatisfy(d -> assertThat(d).contains("finance_movements").contains("(pelada_id, effective_date DESC)"));
+    }
+
+    @Test
+    void creationUsesThePeladasLocalYearAndStoresAnInclusiveOneDaySeason() throws Exception {
+        jdbcTemplate.execute("""
+                INSERT INTO users (id,email,username,password,email_verified_at) VALUES
+                    (201,'season@migration.test','Season','hash',now()),
+                    (202,'member@migration.test','Member','hash',now()),
+                    (203,'other@migration.test','Other','hash',now())
+                """);
+        String admin = "Bearer " + jwtService.generateToken(201L, "season@migration.test", 0);
+        String member = "Bearer " + jwtService.generateToken(202L, "member@migration.test", 0);
+        String otherAdmin = "Bearer " + jwtService.generateToken(203L, "other@migration.test", 0);
+        String creation = """
+                {"name":"Season test","dayOfWeek":"FRIDAY","timeOfDay":"20:30","duration":1.5,
+                 "address":"Quadra A","reference":"Portão B","autoCreateDailyEnabled":true,
+                 "numberOfTeams":3,"playersPerTeam":4,"maxMensalistas":6,
+                 "timeZone":"America/Recife","firstSeasonEndsOn":"%s"}
+                """;
+        for (String invalidEnd : new String[]{"2026-12-30", "2027-01-01", "2026-12-32", "31/12/2026"}) {
+            mockMvc.perform(post("/api/v1/peladas").header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content(creation.formatted(invalidEnd)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.firstSeasonEndsOn").exists());
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM peladas WHERE creator_id = 201", Integer.class))
+                .isZero();
+
+        mockMvc.perform(post("/api/v1/peladas").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(creation.formatted("2026-12-31")))
+                .andExpect(status().isCreated());
+        Long id = jdbcTemplate.queryForObject("SELECT id FROM peladas WHERE creator_id = 201", Long.class);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT ends_before FROM pelada_seasons WHERE pelada_id = ? AND first_season", LocalDate.class, id))
+                .isEqualTo(LocalDate.of(2027, 1, 1));
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id, user_id) VALUES (?, 202)", id);
+        String detail = "/api/v1/peladas/" + id;
+        mockMvc.perform(get(detail).header("Authorization", member))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstSeason.startsOn").value("2026-12-31"))
+                .andExpect(jsonPath("$.firstSeason.endsOn").value("2026-12-31"))
+                .andExpect(jsonPath("$.timeOfDay").value("20:30"))
+                .andExpect(jsonPath("$.duration").value(1.5))
+                .andExpect(jsonPath("$.address").value("Quadra A"))
+                .andExpect(jsonPath("$.reference").value("Portão B"))
+                .andExpect(jsonPath("$.autoCreateDailyEnabled").value(true))
+                .andExpect(jsonPath("$.numberOfTeams").value(3))
+                .andExpect(jsonPath("$.playersPerTeam").value(4))
+                .andExpect(jsonPath("$.maxMensalistas").value(6));
+
+        mockMvc.perform(post("/api/v1/peladas").header("Authorization", otherAdmin)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"name":"Other test","dayOfWeek":"FRIDAY","timeOfDay":"20:00",
+                                 "duration":1,"timeZone":"Pacific/Kiritimati"}
+                                """))
+                .andExpect(status().isCreated());
+        Long otherId = jdbcTemplate.queryForObject("SELECT id FROM peladas WHERE creator_id = 203", Long.class);
+        String otherDetail = "/api/v1/peladas/" + otherId;
+        mockMvc.perform(get(otherDetail).header("Authorization", otherAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstSeason.startsOn").value("2027-01-01"))
+                .andExpect(jsonPath("$.firstSeason.endsOn").value("2027-12-31"));
+
+        String shorten = "{\"firstSeasonEndsOn\":\"2027-06-30\"}";
+        mockMvc.perform(put(otherDetail + "/first-season").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(shorten))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put(detail + "/first-season").header("Authorization", member)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"firstSeasonEndsOn\":\"2026-12-31\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put(otherDetail + "/first-season").header("Authorization", otherAdmin)
+                        .contentType(MediaType.APPLICATION_JSON).content(shorten))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.startsOn").value("2027-01-01"))
+                .andExpect(jsonPath("$.endsOn").value("2027-06-30"));
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT ends_before FROM pelada_seasons WHERE pelada_id = ? AND first_season", LocalDate.class, otherId))
+                .isEqualTo(LocalDate.of(2027, 7, 1));
     }
 
     @Test

@@ -80,6 +80,9 @@ class PeladaServiceTest {
     @Mock
     PeladaPlayerStarsRepository playerStarsRepository;
 
+    @Mock
+    PeladaSeasonRepository seasonRepository;
+
     PeladaService peladaService;
 
     User admin;
@@ -95,7 +98,9 @@ class PeladaServiceTest {
                 fileUploadService, userAuthHelper, new PeladaAccessHelper(peladaRepository), dailyService, aggregateRebuildService,
                 notificationRepository, invitationService, subscriptionService, subscriptionGuard,
                 new PeladaSummaryAssembler(peladaRepository, dailyRepository, attendanceRepository, bumpRepository,
-                        mensalistaRepository, subscriptionGuard, mock(com.futspring.backend.domain.finance.FinancePreservation.class), java.time.Clock.fixed(java.time.Instant.parse("2026-11-15T01:00:00Z"), java.time.ZoneOffset.UTC)));
+                        mensalistaRepository, subscriptionGuard, mock(com.futspring.backend.domain.finance.FinancePreservation.class), java.time.Clock.fixed(java.time.Instant.parse("2026-11-15T01:00:00Z"), java.time.ZoneOffset.UTC)),
+                seasonRepository,
+                java.time.Clock.fixed(java.time.Instant.parse("2027-01-01T01:00:00Z"), java.time.ZoneOffset.UTC));
 
         admin = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(1L).email("admin@example.com").username("admin").password("hash").build();
         member = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(2L).email("member@example.com").username("member").password("hash").build();
@@ -135,7 +140,7 @@ class PeladaServiceTest {
             return p;
         });
 
-        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("New Pelada", "FRIDAY", "20:00", 1.5f, null, null, false, 2, 5, null, 0);
+        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("New Pelada", "FRIDAY", "20:00", 1.5f, null, null, false, 2, 5, null, 0, null);
 
         PeladaResponseDTO result = peladaService.createPelada(req, "admin@example.com");
 
@@ -147,7 +152,7 @@ class PeladaServiceTest {
     void createPelada_callerNotFound_throwsUnauthorized() {
         when(userAuthHelper.getAuthenticatedUser("ghost@example.com")).thenThrow(new AppException(HttpStatus.NOT_FOUND, "User not found"));
 
-        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("Pelada", "FRIDAY", "20:00", 1.5f, null, null, false, 2, 5, null, 0);
+        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("Pelada", "FRIDAY", "20:00", 1.5f, null, null, false, 2, 5, null, 0, null);
 
         assertThatThrownBy(() -> peladaService.createPelada(req, "ghost@example.com"))
                 .isInstanceOf(AppException.class)
@@ -163,7 +168,7 @@ class PeladaServiceTest {
             return p;
         });
 
-        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("Pelada", "MONDAY", "19:00", 2.0f, null, null, false, 2, 5, null, 0);
+        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("Pelada", "MONDAY", "19:00", 2.0f, null, null, false, 2, 5, null, 0, null);
 
         peladaService.createPelada(req, "admin@example.com");
 
@@ -402,13 +407,13 @@ class PeladaServiceTest {
     void createPelada_withoutTimeZone_usesSaoPaulo_invalidZone_throwsBadRequest() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.save(any(Pelada.class))).thenAnswer(inv -> inv.getArgument(0));
-        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("P", "FRIDAY", "20:00", 1f, null, null, false, 2, 5, null, 0);
+        CreatePeladaRequestDTO req = new CreatePeladaRequestDTO("P", "FRIDAY", "20:00", 1f, null, null, false, 2, 5, null, 0, null);
 
         peladaService.createPelada(req, "admin@example.com");
         verify(peladaRepository).save(argThat(p -> p.getTimeZone().equals("America/Sao_Paulo") && p.getMaxMensalistas() == 0));
 
         CreatePeladaRequestDTO invalid = new CreatePeladaRequestDTO(
-                "P", "FRIDAY", "20:00", 1f, null, null, false, 2, 5, "-03:00", 0);
+                "P", "FRIDAY", "20:00", 1f, null, null, false, 2, 5, "-03:00", 0, null);
         assertThatThrownBy(() -> peladaService.createPelada(invalid, "admin@example.com"))
                 .hasMessage("Fuso horário inválido")
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));

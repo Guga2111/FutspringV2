@@ -65,16 +65,35 @@ export const peladaSlotsSchema = z
   })
 export type PeladaSlotsValues = z.infer<typeof peladaSlotsSchema>
 
-// mirrors CreatePeladaRequestDTO. The time zone is the creator's (Intl), added on submit; maxMensalistas keeps the
-// backend default (0) and is set later in the settings
-export const createPeladaSchema = z.object({
-  ...peladaInfoSchema.shape,
-  ...peladaScheduleSchema.omit({ timeZone: true }).shape,
-  ...peladaLocationSchema.shape,
-  ...teamSizeFields,
-  autoCreateDailyEnabled: z.boolean(),
-})
-export type CreatePeladaValues = z.infer<typeof createPeladaSchema>
+export function latestFirstSeasonEnd(startsOn: string) {
+  return `${startsOn.slice(0, 4)}-12-31`
+}
+
+function firstSeasonEnd(getStartsOn: () => string) {
+  return z.iso.date("Escolha uma data válida").refine((endsOn) => {
+    const startsOn = getStartsOn()
+    return endsOn >= startsOn && endsOn <= latestFirstSeasonEnd(startsOn)
+  }, "Escolha uma data entre o início da temporada e 31 de dezembro do mesmo ano")
+}
+
+// Mirrors CreatePeladaRequestDTO. The UI always sends its selected end date.
+export function makeCreatePeladaSchema(getStartsOn: () => string) {
+  return z.object({
+    ...peladaInfoSchema.shape,
+    ...peladaScheduleSchema.omit({ timeZone: true }).shape,
+    ...peladaLocationSchema.shape,
+    ...teamSizeFields,
+    autoCreateDailyEnabled: z.boolean(),
+    firstSeasonEndsOn: firstSeasonEnd(getStartsOn),
+  })
+}
+export type CreatePeladaValues = z.infer<ReturnType<typeof makeCreatePeladaSchema>>
+
+// Mirrors UpdateFirstSeasonRequestDTO, with the immutable start supplied by the API.
+export function makeUpdateFirstSeasonSchema(startsOn: string) {
+  return z.object({ firstSeasonEndsOn: firstSeasonEnd(() => startsOn) })
+}
+export type UpdateFirstSeasonValues = z.infer<ReturnType<typeof makeUpdateFirstSeasonSchema>>
 
 // Client only: destructive actions ask for the pelada's name, typed as it is shown (surrounding spaces ignored)
 function typedName(peladaName: string) {

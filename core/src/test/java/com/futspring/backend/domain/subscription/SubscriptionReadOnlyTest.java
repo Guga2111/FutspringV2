@@ -91,6 +91,9 @@ class SubscriptionReadOnlyTest extends BaseIntegrationTest {
 
     static Stream<Arguments> lockedCommands() {
         return Stream.of(
+                locked("editar primeira temporada", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/first-season"),
+                        "{\"firstSeasonEndsOn\":\"2026-12-31\"}"))),
                 locked("criar sessão", t -> t.asAdmin(post("/api/v1/peladas/" + t.pelada.getId() + "/dailies")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dailyDate\":\"" + LocalDate.now().plusDays(14) + "\",\"dailyTime\":\"20:00\"}"))),

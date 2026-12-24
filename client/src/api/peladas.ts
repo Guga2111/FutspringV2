@@ -1,5 +1,6 @@
 import apiClient from "./client"
-import type { PeladaResponse, PeladaDetail, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import type { PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import type { UpdateFirstSeasonValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -17,6 +18,7 @@ export interface CreatePeladaData {
   // IANA zone; the backend defaults to America/Sao_Paulo
   timeZone?: string
   maxMensalistas?: number
+  firstSeasonEndsOn: string
 }
 
 export interface UpdatePeladaData {
@@ -60,6 +62,11 @@ export async function createPelada(data: CreatePeladaData): Promise<PeladaRespon
 
 export async function updatePelada(id: number, data: UpdatePeladaData): Promise<PeladaResponse> {
   const response = await apiClient.put<PeladaResponse>(`/api/v1/peladas/${id}`, data)
+  return response.data
+}
+
+export async function updateFirstSeason(id: number, data: UpdateFirstSeasonValues): Promise<PeladaFirstSeason> {
+  const response = await apiClient.put<PeladaFirstSeason>(`/api/v1/peladas/${id}/first-season`, data)
   return response.data
 }
 

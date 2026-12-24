@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import {
-  createPeladaSchema,
+  makeCreatePeladaSchema,
+  makeUpdateFirstSeasonSchema,
   makeDeletePeladaSchema,
   makeTransferPeladaSchema,
   peladaInfoSchema,
@@ -64,7 +65,8 @@ describe("peladaSlotsSchema", () => {
   })
 })
 
-describe("createPeladaSchema", () => {
+describe("makeCreatePeladaSchema", () => {
+  const createPeladaSchema = makeCreatePeladaSchema(() => "2026-11-04")
   const valid = {
     name: "  Pelada do Fut ",
     dayOfWeek: "THURSDAY",
@@ -75,6 +77,7 @@ describe("createPeladaSchema", () => {
     numberOfTeams: 2,
     playersPerTeam: 5,
     autoCreateDailyEnabled: false,
+    firstSeasonEndsOn: "2026-12-31",
   }
 
   it("accepts a new pelada and trims the name", () => {
@@ -114,5 +117,32 @@ describe("typed-name confirmations", () => {
     const schema = makeTransferPeladaSchema("Pelada do Fut")
     expect(schema.safeParse({ userId: "", confirmation: "Pelada do Fut" }).success).toBe(false)
     expect(schema.safeParse({ userId: "7", confirmation: "Pelada do Fut" }).success).toBe(true)
+  })
+})
+
+describe("first season end", () => {
+  const fields = {
+    name: "Pelada Nova",
+    dayOfWeek: "FRIDAY",
+    timeOfDay: "20:30",
+    duration: 1.5,
+    address: "Quadra A",
+    reference: "Portão B",
+    autoCreateDailyEnabled: true,
+    numberOfTeams: 3,
+    playersPerTeam: 4,
+  }
+  const create = makeCreatePeladaSchema(() => "2026-12-31")
+  const update = makeUpdateFirstSeasonSchema("2026-12-31")
+
+  it.each(["2026-12-30", "2027-01-01", "2026-12-32", "31/12/2026", ""])("rejects %j on creation and update", (firstSeasonEndsOn) => {
+    expect(create.safeParse({ ...fields, firstSeasonEndsOn }).success).toBe(false)
+    expect(update.safeParse({ firstSeasonEndsOn }).success).toBe(false)
+  })
+
+  it("accepts a one-day season and keeps the other creation fields", () => {
+    const values = { ...fields, firstSeasonEndsOn: "2026-12-31" }
+    expect(create.parse(values)).toEqual(values)
+    expect(update.parse({ firstSeasonEndsOn: "2026-12-31" })).toEqual({ firstSeasonEndsOn: "2026-12-31" })
   })
 })

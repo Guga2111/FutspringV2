@@ -22,3 +22,32 @@ Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4
 ### Deployment considerations
 
 V26 uses PostgreSQL 17 and requires `btree_gist` to be present or installable by the migration role. The backfill and index take locks on the session table. Validation used disposable databases. Sessions written after the backfill have a null season until a subsequent flow assigns them. All-time history includes those sessions.
+
+## #305 — First season on pelada creation
+
+The [design](2026-12-24-lances-primeira-temporada-design.md) records the selected calendar and settings behavior. The worktree started at `676104ffe81c4a5e8455d1a7b9e18299164ab35b`, the integration SHA confirmed by the coordinator and returned by the remote. Remote `main` was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`.
+
+| Command | Result |
+| --- | --- |
+| `git ls-remote origin refs/heads/main refs/heads/feat/lances-mvp` and `git ls-tree` on both migration directories | Main ends at V25 and integration at V26. V27 is additive and V1–V26 are preserved. |
+| `./mvnw test` with Java 25.0.2 and Docker Testcontainers | 1,274 tests passed with zero failures, errors or skips. PostgreSQL 17.12 ran 20 migration-data cases and 5 Flyway/HTTP cases covering the December 31 boundary in Recife, another local year for the same instant, malformed dates, preserved settings, member and cross-pelada denial, and the stored exclusive end. The read-only suite covers HTTP 402. |
+| `bun run lint && bun run build && bun run test` | Lint and build passed with existing React Compiler and build warnings. Vitest passed 577 tests across 62 files. |
+| `PLATFORM=linux/amd64 bun run test:visual:update` and `bun run test:visual:docker`, filtered to pelada settings, create sheet and edit first season | Six cases across mobile-dark and desktop-dark. Four affected reference PNGs refreshed in the official Playwright image. The creation regression checks that the date error leaves other field values in place and the retry sends the selected date. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 82 Markdown files and zero broken links or diff whitespace errors. |
+
+### Browser checks
+
+`playwright-cli` ran the dark Chromium matrix against the local API, PostgreSQL and Redis. The calendar opened from the keyboard and returned focus to its trigger on Escape. The API persisted the configured period after a page reload. The console reported the existing SockJS unload-policy message.
+
+| Surface | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| Create from `/home` | No horizontal overflow | No horizontal overflow |
+| `/pelada/:id/settings#temporadas` | No horizontal overflow | No horizontal overflow |
+
+Screenshots are in the local `output/playwright/lances-305/` directory. The Impeccable detector reported zero findings in the changed screens and field.
+
+### Security review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` assessed the authenticated creation and edit inputs, atomic writes, parent scoping, role and subscription checks under lock, and V27 integrity constraints. Restricted report: `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-24_305.md`.
+
+Apply V27 before starting the new backend. The migration leaves the V26 historical seasons unmarked. While an older API binary is serving traffic, peladas it creates lack the creation season and appear with the empty settings state. A browser sheet opened across a local date change may require selecting a new end after validation. The dev seed has an existing detached-entity error in `SubscriptionService.start`; the local UI run used the synthetic users already seeded and restarted the API without reseeding.

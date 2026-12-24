@@ -66,6 +66,13 @@ export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDail
   // how many members can be mensalistas (0 ≤ max ≤ numberOfTeams × playersPerTeam)
   maxMensalistas: number
   members: PeladaMember[]
+  firstSeason: PeladaFirstSeason | null
+}
+
+// Inclusive ISO calendar dates in the pelada's creation year.
+export interface PeladaFirstSeason {
+  startsOn: string
+  endsOn: string
 }
 
 export interface AwardWinner {

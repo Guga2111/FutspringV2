@@ -122,7 +122,13 @@ export const myPeladas: PeladaResponse[] = [
 ]
 
 // the detail has no caller flags; the extra summary fields are ignored by the client
-export const peladaDetail: PeladaDetail = { ...myPeladas[0], creatorId: 1, maxMensalistas: 4, members }
+export const peladaDetail: PeladaDetail = {
+  ...myPeladas[0],
+  creatorId: 1,
+  maxMensalistas: 4,
+  members,
+  firstSeason: { startsOn: "2026-11-04", endsOn: "2026-12-31" },
+}
 
 export const dailies: DailyListItem[] = [
   {

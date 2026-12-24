@@ -29,12 +29,13 @@ public record PeladaDetailResponseDTO(
         int maxMensalistas,
         List<PeladaMemberDTO> members,
         // null when the pelada has no subscription row (read as writable)
-        SubscriptionSummaryDTO subscription) {
+        SubscriptionSummaryDTO subscription,
+        PeladaFirstSeasonDTO firstSeason) {
 
     // starsByUserId: PeladaPlayerStarsRepository.findStarsByPelada; members missing from it have the default.
     // mensalistaIds: PeladaMensalistaRepository.findUserIdsByPelada
     public static PeladaDetailResponseDTO from(Pelada pelada, Map<Long, Integer> starsByUserId, Set<Long> mensalistaIds,
-                                               SubscriptionSummaryDTO subscription) {
+                                               SubscriptionSummaryDTO subscription, PeladaFirstSeasonDTO firstSeason) {
         List<PeladaMemberDTO> memberDTOs = pelada.getMembers().stream()
                 .map(user -> PeladaMemberDTO.from(user, pelada.getAdmins().contains(user),
                         starsByUserId.getOrDefault(user.getId(), PeladaPlayerStars.DEFAULT_STARS),
@@ -59,6 +60,7 @@ public record PeladaDetailResponseDTO(
                 .maxMensalistas(pelada.getMaxMensalistas())
                 .members(memberDTOs)
                 .subscription(subscription)
+                .firstSeason(firstSeason)
                 .build();
     }
 }

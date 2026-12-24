@@ -9,7 +9,9 @@ import com.futspring.backend.domain.finance.FinancePreservation;
 import com.futspring.backend.domain.notification.NotificationRepository;
 import com.futspring.backend.domain.pelada.dto.CreatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaDetailResponseDTO;
+import com.futspring.backend.domain.pelada.dto.PeladaFirstSeasonDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
+import com.futspring.backend.domain.pelada.dto.UpdateFirstSeasonRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.invitation.PeladaInvitationService;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
@@ -29,7 +31,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.Month;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -60,6 +66,8 @@ public class PeladaService {
     private final SubscriptionService subscriptionService;
     private final SubscriptionGuard subscriptionGuard;
     private final PeladaSummaryAssembler summaryAssembler;
+    private final PeladaSeasonRepository seasonRepository;
+    private final Clock clock;
 
     @Transactional
     public PeladaResponseDTO createPelada(CreatePeladaRequestDTO request, String currentUserEmail) {
@@ -80,11 +88,16 @@ public class PeladaService {
                 .creator(user)
                 .build();
         requireMaxWithinCapacity(pelada.getMaxMensalistas(), pelada);
+        LocalDate startsOn = LocalDate.now(clock.withZone(ZoneId.of(pelada.getTimeZone())));
+        LocalDate endsOn = request.firstSeasonEndsOn() == null
+                ? startsOn.with(Month.DECEMBER).withDayOfMonth(31)
+                : validFirstSeasonEnd(request.firstSeasonEndsOn(), startsOn);
 
         pelada.getMembers().add(user);
         pelada.getAdmins().add(user);
 
         Pelada saved = peladaRepository.save(pelada);
+        seasonRepository.save(PeladaSeason.first(saved, startsOn, endsOn));
         financePreservation.appointCreator(saved);
         subscriptionService.start(saved, user);
         return PeladaResponseDTO.forAdmin(saved, true);
@@ -112,7 +125,40 @@ public class PeladaService {
         Pelada pelada = findPelada(id);
         accessHelper.requireMember(pelada, user);
         return PeladaDetailResponseDTO.from(pelada, playerStarsRepository.findStarsByPelada(pelada),
-                mensalistaRepository.findUserIdsByPelada(pelada), subscriptionGuard.summary(pelada));
+                mensalistaRepository.findUserIdsByPelada(pelada), subscriptionGuard.summary(pelada),
+                seasonRepository.findByPeladaIdAndFirstSeasonTrue(id).map(PeladaService::firstSeasonDTO).orElse(null));
+    }
+
+    @Transactional
+    public PeladaFirstSeasonDTO updateFirstSeason(Long peladaId, UpdateFirstSeasonRequestDTO request, String email) {
+        User caller = userAuthHelper.getAuthenticatedUser(email);
+        // Serialize with administrator, subscription and pelada lifecycle changes.
+        Pelada pelada = peladaRepository.findByIdForUpdate(peladaId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
+        accessHelper.requireAdmin(pelada, caller);
+        subscriptionGuard.requireWritable(pelada);
+
+        PeladaSeason season = seasonRepository.findByPeladaIdAndFirstSeasonTrue(peladaId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Primeira temporada não configurada"));
+        season.changeEnd(validFirstSeasonEnd(request.firstSeasonEndsOn(), season.getStartsOn()));
+        return firstSeasonDTO(season);
+    }
+
+    private static LocalDate validFirstSeasonEnd(String value, LocalDate startsOn) {
+        LocalDate endsOn;
+        try {
+            endsOn = LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw AppException.field("firstSeasonEndsOn", UpdateFirstSeasonRequestDTO.INVALID_DATE);
+        }
+        if (endsOn.isBefore(startsOn) || endsOn.getYear() != startsOn.getYear()) {
+            throw AppException.field("firstSeasonEndsOn", "Escolha uma data entre o início da temporada e 31 de dezembro do mesmo ano");
+        }
+        return endsOn;
+    }
+
+    private static PeladaFirstSeasonDTO firstSeasonDTO(PeladaSeason season) {
+        return new PeladaFirstSeasonDTO(season.getStartsOn(), season.endsOn());
     }
 
     @Transactional

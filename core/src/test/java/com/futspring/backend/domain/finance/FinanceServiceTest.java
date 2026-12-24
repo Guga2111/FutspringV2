@@ -405,7 +405,7 @@ class FinanceServiceTest extends BaseIntegrationTest {
         assertThat(managerRows.findByPeladaId(id())).extracting(FinanceManager::getUserId).containsExactly(other.getId());
     }
     @Test void theCreatorOfANewPeladaIsItsResponsavel() {
-        var created = peladaService.createPelada(new CreatePeladaRequestDTO("Nova", "FRIDAY", "20:00", 1f, null, null, false, 2, 5, null, 0), member.getEmail());
+        var created = peladaService.createPelada(new CreatePeladaRequestDTO("Nova", "FRIDAY", "20:00", 1f, null, null, false, 2, 5, null, 0, null), member.getEmail());
         var permissions = reads.overview(created.id(), member.getEmail(), 0, 50).permissions();
         assertThat(permissions.manage()).isTrue(); assertThat(permissions.appointManagers()).isTrue();
     }

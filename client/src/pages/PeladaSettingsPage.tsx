@@ -3,6 +3,7 @@ import { PageContainer } from "@/components/layout/PageContainer"
 import { Link, useParams } from "react-router-dom"
 import { AutomationCard } from "@/components/pelada-settings/AutomationCard"
 import { DangerZone } from "@/components/pelada-settings/DangerZone"
+import { FirstSeasonCard } from "@/components/pelada-settings/FirstSeasonCard"
 import { usePeladaSettings } from "@/components/pelada-settings/hooks/usePeladaSettings"
 import { InfoCard } from "@/components/pelada-settings/InfoCard"
 import { PeladaPageHeader } from "@/components/pelada/PeladaPageHeader"
@@ -10,7 +11,7 @@ import { LocationCard } from "@/components/pelada-settings/LocationCard"
 import { ScheduleCard } from "@/components/pelada-settings/ScheduleCard"
 import { SettingsNav, type SettingsSection } from "@/components/pelada-settings/SettingsNav"
 import { SlotsCard } from "@/components/pelada-settings/SlotsCard"
-import { SettingsGroup } from "@/components/SettingsCard"
+import { SettingsCard, SettingsGroup } from "@/components/SettingsCard"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -25,6 +26,7 @@ const SECTIONS: SettingsSection[] = [
   { id: "local", label: "Local" },
   { id: "vagas", label: "Vagas" },
   { id: "automacao", label: "Automação" },
+  { id: "temporadas", label: "Temporadas" },
   { id: "transferir", label: "Transferir pelada" },
   { id: "excluir", label: "Excluir pelada" },
 ]
@@ -80,6 +82,18 @@ export default function PeladaSettingsPage() {
           <SettingsGroup label="Sessões">
             <SlotsCard pelada={pelada} nextDaily={nextDaily} onSaved={merge} />
             <AutomationCard pelada={pelada} onSaved={merge} />
+          </SettingsGroup>
+          <SettingsGroup label="Temporadas">
+            {pelada.firstSeason ? (
+              <FirstSeasonCard
+                peladaId={pelada.id}
+                season={pelada.firstSeason}
+                locked={pelada.subscription?.writable === false}
+                onSaved={merge}
+              />
+            ) : (
+              <SettingsCard id="temporadas" title="Primeira temporada" description="Nenhuma primeira temporada configurada." />
+            )}
           </SettingsGroup>
           <SettingsGroup label="Zona de perigo">
             <DangerZone pelada={pelada} isCreator={isCreator} onTransferred={merge} />
