@@ -5,10 +5,11 @@ import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { createPelada, uploadPeladaImage } from "@/api/peladas"
 import { applyServerErrors } from "@/lib/form-errors"
-import { createPeladaSchema, type CreatePeladaValues } from "@/schemas/pelada"
+import { latestFirstSeasonEnd, makeCreatePeladaSchema, type CreatePeladaValues } from "@/schemas/pelada"
 import { validateImageFile } from "@/schemas/upload"
+import { todayInZone } from "@/utils/dates"
 
-const DEFAULT_VALUES: CreatePeladaValues = {
+const DEFAULT_VALUES: Omit<CreatePeladaValues, "firstSeasonEndsOn"> = {
   name: "",
   dayOfWeek: "MONDAY",
   timeOfDay: "",
@@ -23,9 +24,11 @@ const DEFAULT_VALUES: CreatePeladaValues = {
 // The create pelada Sheet: the form, the optional photo (kept outside the form, like InfoCard) and the submit
 export function useCreatePeladaForm(onCreated: () => void) {
   const navigate = useNavigate()
+  const [timeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const startsOn = todayInZone(timeZone)
   const form = useForm<CreatePeladaValues>({
-    resolver: zodResolver(createPeladaSchema),
-    defaultValues: DEFAULT_VALUES,
+    resolver: zodResolver(makeCreatePeladaSchema(() => todayInZone(timeZone))),
+    defaultValues: { ...DEFAULT_VALUES, firstSeasonEndsOn: latestFirstSeasonEnd(startsOn) },
   })
   const [image, setImage] = useState<File | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
@@ -43,7 +46,7 @@ export function useCreatePeladaForm(onCreated: () => void) {
     let peladaId: number
     try {
       // The sessions' date and time are in the creator's zone; admins can change it in the settings
-      const pelada = await createPelada({ ...values, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      const pelada = await createPelada({ ...values, timeZone })
       peladaId = pelada.id
     } catch (error) {
       applyServerErrors(form, error, "Não foi possível criar a pelada")
@@ -68,5 +71,5 @@ export function useCreatePeladaForm(onCreated: () => void) {
     navigate(`/pelada/${peladaId}`)
   })
 
-  return { form, imageError, pickImage, submit }
+  return { form, imageError, pickImage, startsOn, submit }
 }

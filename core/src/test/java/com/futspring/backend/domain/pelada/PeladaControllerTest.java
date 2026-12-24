@@ -91,7 +91,7 @@ class PeladaControllerTest extends BaseIntegrationTest {
     @Test
     void createPelada_success() throws Exception {
         CreatePeladaRequestDTO req = new CreatePeladaRequestDTO(
-                "New Pelada", "SATURDAY", "10:00", 1.5f, null, null, false, 2, 5, null, 0);
+                "New Pelada", "SATURDAY", "10:00", 1.5f, null, null, false, 2, 5, null, 0, null);
 
         mockMvc.perform(post("/api/v1/peladas")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -669,7 +669,7 @@ class PeladaControllerTest extends BaseIntegrationTest {
     @Test
     void createPelada_portugueseDayOfWeek_returnsValidationError() throws Exception {
         CreatePeladaRequestDTO req = new CreatePeladaRequestDTO(
-                "New Pelada", "Sabado", "10:00", 1.5f, null, null, false, 2, 5, null, 0);
+                "New Pelada", "Sabado", "10:00", 1.5f, null, null, false, 2, 5, null, 0, null);
 
         mockMvc.perform(post("/api/v1/peladas")
                 .contentType(MediaType.APPLICATION_JSON)

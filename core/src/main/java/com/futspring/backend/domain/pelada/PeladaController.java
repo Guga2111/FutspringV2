@@ -9,11 +9,13 @@ import com.futspring.backend.domain.pelada.dto.BulkSetMensalistaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.BulkSetStarsRequestDTO;
 import com.futspring.backend.domain.pelada.dto.CreatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaDetailResponseDTO;
+import com.futspring.backend.domain.pelada.dto.PeladaFirstSeasonDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaMemberDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.dto.SetAdminRequestDTO;
 import com.futspring.backend.domain.pelada.dto.SetMensalistaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.TransferCreatorRequestDTO;
+import com.futspring.backend.domain.pelada.dto.UpdateFirstSeasonRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePlayerStarsRequestDTO;
 import com.futspring.backend.domain.stats.AttendanceService;
@@ -65,6 +67,15 @@ public class PeladaController {
             @AuthenticationPrincipal String email
     ) {
         return ResponseEntity.ok(peladaService.getPeladaDetail(id, email));
+    }
+
+    @PutMapping("/{id}/first-season")
+    public ResponseEntity<PeladaFirstSeasonDTO> updateFirstSeason(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateFirstSeasonRequestDTO request,
+            @AuthenticationPrincipal String email
+    ) {
+        return ResponseEntity.ok(peladaService.updateFirstSeason(id, request, email));
     }
 
     @DeleteMapping("/{id}/players/{userId}")

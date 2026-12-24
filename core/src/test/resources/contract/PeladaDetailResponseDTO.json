@@ -27,5 +27,9 @@
     "status" : "TRIAL",
     "validUntil" : "2026-10-31T23:00:00Z",
     "writable" : true
+  },
+  "firstSeason" : {
+    "startsOn" : "2026-10-31",
+    "endsOn" : "2026-10-31"
   }
 }

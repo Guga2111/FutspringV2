@@ -486,10 +486,15 @@ test("dialog finalize", async ({ page }) => {
 // still opens the new pelada (an error there made people create it twice)
 test("sheet create pelada", async ({ page }) => {
   let body: unknown = null
+  let attempts = 0
   await open(page, "/home", true, "h1, h2", async (p) => {
     await p.route(/\/api\/v1\/peladas$/, (route) => {
       if (route.request().method() !== "POST") return route.fallback()
       body = route.request().postDataJSON()
+      if (++attempts === 1) return route.fulfill({
+        status: 400,
+        json: { errors: { firstSeasonEndsOn: "Escolha outra data para a temporada" } },
+      })
       return route.fulfill({ status: 201, json: { ...peladaDetail, id: PELADA_ID } })
     })
     await p.route(/\/api\/v1\/peladas\/\d+\/image$/, (route) =>
@@ -514,11 +519,46 @@ test("sheet create pelada", async ({ page }) => {
   await sheet.getByLabel("Nome *").fill("Pelada Nova")
   await sheet.getByLabel("Horário *").fill("21:00")
   await sheet.getByRole("button", { name: /Outras opções/ }).click()
+  await sheet.getByLabel("Endereço (opcional)").fill("Quadra A")
   await sheet.getByLabel("Imagem (opcional)").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: Buffer.from("png") })
+  await sheet.getByRole("button", { name: "Criar Pelada" }).click()
+  await expect(sheet.getByText("Escolha outra data para a temporada")).toBeVisible()
+  await expect(sheet.getByLabel("Nome *")).toHaveValue("Pelada Nova")
+  await expect(sheet.getByLabel("Horário *")).toHaveValue("21:00")
+  await expect(sheet.getByLabel("Endereço (opcional)")).toHaveValue("Quadra A")
+
+  await sheet.getByLabel("Fim da primeira temporada").click()
+  await page.getByRole("button", { name: /20 de dezembro de 2026/ }).click()
   await sheet.getByRole("button", { name: "Criar Pelada" }).click()
   await expect(page.getByText("Pelada criada, mas a foto não foi enviada. Envie de novo nas configurações.")).toBeVisible()
   await expect(page).toHaveURL(PELADA)
-  expect(body).toMatchObject({ name: "Pelada Nova", timeOfDay: "21:00", dayOfWeek: "MONDAY", timeZone: "America/Sao_Paulo" })
+  expect(body).toMatchObject({
+    name: "Pelada Nova",
+    timeOfDay: "21:00",
+    dayOfWeek: "MONDAY",
+    timeZone: "America/Sao_Paulo",
+    address: "Quadra A",
+    firstSeasonEndsOn: "2026-12-20",
+  })
+})
+
+test("pelada settings: edit first season", async ({ page }) => {
+  let body: unknown
+  await open(page, `${PELADA}/settings#temporadas`, true, "#temporadas", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/first-season`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      body = route.request().postDataJSON()
+      return route.fulfill({ json: { startsOn: "2026-11-04", endsOn: "2026-12-20" } })
+    }))
+  const season = page.locator("#temporadas")
+  await expect(season.getByText("04/11 – 31/12/2026")).toBeVisible()
+  await season.getByRole("button", { name: "Editar período" }).click()
+  await season.getByLabel("Fim da primeira temporada").click()
+  await page.getByRole("button", { name: /20 de dezembro de 2026/ }).click()
+  await season.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(season.getByText("04/11 – 20/12/2026")).toBeVisible()
+  await expect(season.getByRole("button", { name: "Salvar alterações" })).toBeDisabled()
+  expect(body).toEqual({ firstSeasonEndsOn: "2026-12-20" })
 })
 
 // Import from a WhatsApp message: an empty text and unresolved or repeated names show on their field / row;

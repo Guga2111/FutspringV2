@@ -32,6 +32,7 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 | Set a member's stars in the pelada | admin; any member, the creator and the caller included (target must be a member, else 404); one member or a list (atomic) |
 | Mark/unmark a member as mensalista | admin; any member, the creator and the caller included (target must be a member, else 404; 409 past `maxMensalistas`); one member or a list (atomic: a batch that doesn't fit changes nobody) |
 | Delete pelada (cascades dailies, results, teams, attendance, messages, rankings; rebuilds global Stats) | creator; blocked permanently after any published financial list or cash movement |
+| Edit first season (`PUT /peladas/{id}/first-season`) | admin of that pelada; writable subscription; authorization checked under the pelada row lock |
 | Transfer the pelada (`PUT /peladas/{id}/creator`) | creator; the target must be an admin of the pelada; the old creator stays admin |
 | Create daily, change status, delete daily, sort/swap teams, save teams manually, submit results, finalize, populate, champion image | admin of the daily's pelada; writable subscription (else 402, see [Subscriptions](subscriptions.md#subscriptions-domainsubscription)), except cancelling the session |
 | Confirm attendance (self) | member; diaristas only inside their window and while there are spots (see [Attendance](domain-model.md#attendance-mensalistas-and-diaristas)); writable subscription (402) |

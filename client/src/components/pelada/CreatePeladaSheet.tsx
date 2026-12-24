@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Controller, useWatch } from "react-hook-form"
+import { differenceInCalendarDays, format } from "date-fns"
+import { ptBR } from "date-fns/locale"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowDown01Icon, Location01Icon } from "@hugeicons/core-free-icons"
 import { DAYS_OF_WEEK } from "@/lib/constants"
@@ -15,6 +17,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { cn } from "@/lib/utils"
 import type { CreatePeladaValues } from "@/schemas/pelada"
 import { useCreatePeladaForm } from "@/components/pelada/hooks/useCreatePeladaForm"
+import { FirstSeasonEndField } from "@/components/pelada/FirstSeasonEndField"
+import { parseLocalDate } from "@/utils/dates"
 
 interface CreatePeladaSheetProps {
   onClose: () => void
@@ -22,7 +26,7 @@ interface CreatePeladaSheetProps {
 }
 
 export function CreatePeladaSheet({ onClose, onCreated }: CreatePeladaSheetProps) {
-  const { form, imageError, pickImage, submit } = useCreatePeladaForm(onCreated)
+  const { form, imageError, pickImage, startsOn, submit } = useCreatePeladaForm(onCreated)
   const [formatOpen, setFormatOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [duration, numberOfTeams, playersPerTeam, autoCreate, address] = useWatch({
@@ -38,7 +42,7 @@ export function CreatePeladaSheet({ onClose, onCreated }: CreatePeladaSheetProps
   // Hidden fields keep their values. Validation reveals their section before focusing the first error.
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     await submit(event)
-    const fields: (keyof CreatePeladaValues)[] = ["name", "dayOfWeek", "timeOfDay", "duration", "numberOfTeams", "playersPerTeam", "address", "reference", "autoCreateDailyEnabled"]
+    const fields: (keyof CreatePeladaValues)[] = ["name", "dayOfWeek", "timeOfDay", "firstSeasonEndsOn", "duration", "numberOfTeams", "playersPerTeam", "address", "reference", "autoCreateDailyEnabled"]
     const invalid = fields.filter((name) => form.getFieldState(name).error)
     if (invalid.some((name) => ["duration", "numberOfTeams", "playersPerTeam"].includes(name))) setFormatOpen(true)
     if (imageError || invalid.some((name) => ["address", "reference", "autoCreateDailyEnabled"].includes(name))) setOptionsOpen(true)
@@ -117,6 +121,25 @@ export function CreatePeladaSheet({ onClose, onCreated }: CreatePeladaSheetProps
                 )}
               />
             </FieldGroup>
+
+            <Controller
+              name="firstSeasonEndsOn"
+              control={form.control}
+              render={({ field, fieldState }) => {
+                const start = parseLocalDate(startsOn)
+                const days = differenceInCalendarDays(parseLocalDate(field.value), start) + 1
+                const duration = days > 0 ? ` · ${days} ${days === 1 ? "dia" : "dias"}` : ""
+                return (
+                  <FirstSeasonEndField
+                    id="cp-first-season-end"
+                    startsOn={startsOn}
+                    {...field}
+                    error={fieldState.error}
+                    description={`Começa hoje, ${format(start, "d 'de' MMMM", { locale: ptBR })}${duration}`}
+                  />
+                )
+              }}
+            />
 
             <Collapsible open={formatOpen} onOpenChange={setFormatOpen} className="rounded-inset bg-muted">
               <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-3 rounded-inset p-4 text-left transition-colors hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

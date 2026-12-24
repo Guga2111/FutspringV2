@@ -9,5 +9,6 @@
   "numberOfTeams": 3,
   "playersPerTeam": 5,
   "timeZone": "America/Sao_Paulo",
-  "maxMensalistas": 8
+  "maxMensalistas": 8,
+  "firstSeasonEndsOn": "2026-12-20"
 }

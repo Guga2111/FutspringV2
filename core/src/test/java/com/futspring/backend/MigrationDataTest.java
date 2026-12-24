@@ -515,6 +515,37 @@ class MigrationDataTest {
         }
     }
 
+    @Test
+    void v27_preservesHistoricalSeasonsAndEnforcesOneCreationSeasonInItsYear() throws SQLException {
+        flyway("26").migrate();
+        seedSeasonPeladas();
+        execute("""
+                INSERT INTO pelada_seasons (id, pelada_id, starts_on, ends_before)
+                VALUES (101, 1, '2025-01-01', '2026-01-01')
+                """);
+        flyway(null).migrate();
+        try (Connection c = connect(); Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT id, starts_on, ends_before, first_season FROM pelada_seasons")) {
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getLong("id")).isEqualTo(101);
+            assertThat(rs.getString("starts_on")).isEqualTo("2025-01-01");
+            assertThat(rs.getString("ends_before")).isEqualTo("2026-01-01");
+            assertThat(rs.getBoolean("first_season")).isFalse();
+            assertThat(rs.next()).isFalse();
+        }
+        execute("""
+                INSERT INTO pelada_seasons (pelada_id, starts_on, ends_before, first_season)
+                VALUES (1, '2026-12-31', '2027-01-01', true)
+                """);
+        assertThatThrownBy(() -> execute("""
+                INSERT INTO pelada_seasons (pelada_id, starts_on, ends_before, first_season)
+                VALUES (1, '2027-01-01', '2028-01-01', true)
+                """)).isInstanceOf(SQLException.class).hasMessageContaining("uq_pelada_first_season");
+        assertThatThrownBy(() -> execute("""
+                UPDATE pelada_seasons SET ends_before = '2027-01-02' WHERE pelada_id = 1 AND first_season
+                """)).isInstanceOf(SQLException.class).hasMessageContaining("ck_pelada_first_season_year");
+    }
+
     private static Flyway flyway(String target) {
         var config = Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
