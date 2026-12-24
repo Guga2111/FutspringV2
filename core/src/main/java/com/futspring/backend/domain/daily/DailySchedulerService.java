@@ -48,9 +48,9 @@ public class DailySchedulerService {
 
         peladas.forEach(pelada -> {
             try {
-                // Reloaded inside the transaction: the listed peladas are detached, and SESSION_CREATED reads the
-                // lazy members
-                transaction.executeWithoutResult(status -> peladaRepository.findById(pelada.getId())
+                // The same lock as manual creation serializes slot writes and keeps the current settings in force.
+                transaction.executeWithoutResult(status -> peladaRepository.findByIdForUpdate(pelada.getId())
+                        .filter(Pelada::isAutoCreateDailyEnabled)
                         .ifPresent(managed -> createNextDailyIfDue(managed, now)));
             } catch (RuntimeException e) {
                 log.error("Auto-create daily failed for pelada {} (dayOfWeek={})", pelada.getId(), pelada.getDayOfWeek(), e);

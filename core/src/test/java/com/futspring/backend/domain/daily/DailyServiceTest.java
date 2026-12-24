@@ -130,7 +130,7 @@ class DailyServiceTest {
     @Test
     void createDaily_success_returnsDTO() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
+        when(peladaRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(pelada));
         when(dailyRepository.save(any(Daily.class))).thenAnswer(inv -> {
             Daily d = inv.getArgument(0);
             ReflectionTestUtils.setField(d, "id", 100L);
@@ -160,7 +160,7 @@ class DailyServiceTest {
     @Test
     void createDaily_peladaNotFound_throwsNotFound() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(999L)).thenReturn(Optional.empty());
+        when(peladaRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
         CreateDailyRequestDTO req = new CreateDailyRequestDTO(LocalDate.now().plusDays(7), "18:00");
 
@@ -172,7 +172,7 @@ class DailyServiceTest {
     @Test
     void createDaily_callerNotAdmin_throwsForbidden() {
         when(userAuthHelper.getAuthenticatedUser("member@example.com")).thenReturn(member);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
+        when(peladaRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(pelada));
 
         CreateDailyRequestDTO req = new CreateDailyRequestDTO(LocalDate.now().plusDays(7), "18:00");
 

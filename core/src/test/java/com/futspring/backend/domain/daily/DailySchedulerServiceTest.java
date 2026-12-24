@@ -60,11 +60,11 @@ class DailySchedulerServiceTest {
         return LocalDate.of(2026, 10, 30);
     }
 
-    // The peladas the run lists; each is reloaded by id inside its own transaction
+    // The peladas the run lists; each is reloaded under its row lock inside its own transaction.
     private void enabled(Pelada... peladas) {
         when(peladaRepository.findByAutoCreateDailyEnabledTrue()).thenReturn(List.of(peladas));
         for (Pelada pelada : peladas) {
-            lenient().when(peladaRepository.findById(pelada.getId())).thenReturn(Optional.of(pelada));
+            lenient().when(peladaRepository.findByIdForUpdate(pelada.getId())).thenReturn(Optional.of(pelada));
         }
     }
 
@@ -87,6 +87,19 @@ class DailySchedulerServiceTest {
 
         verify(dailyRepository, never()).save(any());
         verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void autoCreateDailies_disabledWhileWaitingForTheLock_doesNothing() {
+        Pelada listed = peladaForDay(tomorrow().getDayOfWeek());
+        Pelada locked = peladaForDay(tomorrow().getDayOfWeek());
+        locked.setAutoCreateDailyEnabled(false);
+        when(peladaRepository.findByAutoCreateDailyEnabledTrue()).thenReturn(List.of(listed));
+        when(peladaRepository.findByIdForUpdate(listed.getId())).thenReturn(Optional.of(locked));
+
+        schedulerService.autoCreateDailies();
+
+        verifyNoInteractions(dailyRepository, eventPublisher);
     }
 
     @Test

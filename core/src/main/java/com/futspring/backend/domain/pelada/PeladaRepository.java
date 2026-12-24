@@ -14,7 +14,7 @@ import java.util.Optional;
 
 public interface PeladaRepository extends JpaRepository<Pelada, Long> {
 
-    // Row lock on the pelada: two admins marking mensalistas at once can't go past the limit
+    // Serializes pelada-wide changes, including membership, subscription and daily creation.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pelada p WHERE p.id = :id")
     Optional<Pelada> findByIdForUpdate(@Param("id") Long id);
