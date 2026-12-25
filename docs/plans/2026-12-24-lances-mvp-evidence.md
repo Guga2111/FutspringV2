@@ -98,3 +98,32 @@ The offer now uses the last season that has started in the pelada's calendar. Wh
 | `python3 scripts/check-docs-links.py`, `git diff --check` and migration diff against `ec006f8` | 83 Markdown files, zero broken links and zero whitespace errors. V26, V27 and V28 file contents are unchanged. |
 
 Trail of Bits `differential-review` `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked base and merge base `edf51f419b70414bbd063ba08a49e423533f6006` through code head `852f87e4bceb3a1c4d7fe56b15c9c845d796e52b`. The review covered the batched local-calendar selection, parent-locked edits, linked-game bounds, fallback and existing permissions. It found no unresolved issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_306_BACKFILL.md`. Recovery runs forward from the most recent period that has started. Production-volume rollover timing remains unmeasured.
+
+## #307 — Interseason game classification
+
+The [approved design](2026-12-25-lances-jogos-intervalo-design.md) covers the admin setting and date-based classification. The starting HEAD, integration target and merge base were all `f633c812c3c18b24fc5644ceeaa02b967c28a568`. Remote `main` was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. Both branches were checked using `git ls-remote` and their migration trees. Integration ends at V28 and main at V25, leaving V29 available. V26–V28 are byte-identical to the integration base.
+
+| Command | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw test` | 1,290 passed with zero failures, errors or skips. PostgreSQL 17.12 ran 13 Flyway schema/HTTP checks and 21 migration-data cases. The new cases cover the last and first local days, setting changes during the gap, manual and scheduled creation, link preservation, automatic and manual renewal and replay without double counting. The read-only suite passed all 31 cases. |
+| `PLATFORM=linux/amd64 bun run test:visual:docker --grep pelada.settings --workers=1` | Six passed across mobile-dark and desktop-dark. The existing full-page settings references changed only at the new card and the content displaced below it. The new card regression checks keyboard focus and selection, cancel and the save payload. |
+| `bun install --offline --frozen-lockfile` and `bun run lint && bun run build && bun run test` | Install, lint and build passed. 582 Vitest checks passed across 62 files. Existing React Compiler and build-tool warnings were present. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 84 Markdown files checked, zero broken links and whitespace errors. |
+| Impeccable detector on the updated settings sources | Zero findings. |
+
+### Dark browser checks
+
+`playwright-cli` ran the `/validar-ui` matrix in Chromium against the local API, PostgreSQL 17 and Redis with a synthetic admin. Selecting the other option by arrow key moved the visible focus. The API saved the preference and the choice survived reload. A read-only response disabled the radios and a member response showed access denied. The only browser console error on the target route was the existing SockJS unload-policy message.
+
+| Route | Width | Result |
+| --- | --- | --- |
+| `/pelada/1/settings#jogos-entre-temporadas` | 375 × 812 | Stacked options and no horizontal overflow |
+| `/pelada/1/settings#jogos-entre-temporadas` | 1280 × 800 | Options side by side and no horizontal overflow |
+
+Screenshots are in the ignored `output/playwright/lances-307/` directory. The dev seed hit the existing detached-entity error in `SubscriptionService.start`. The final browser run used a synthetic fixture in a disposable database with the seed disabled.
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` assessed the integration base and merge base above through code head `1269b66bce2e4a64b321f21e016c36c0bb82874e`. It examined authorization, subscription, serial writes, tenant isolation and historical integrity. No unresolved security findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_307.md`. The follow-up commit changes snapshots and evidence only.
+
+Apply V29 before starting the new backend. Sessions created by an older binary during rolling deployment retain the old classification behavior. A pending preseason link is resolved when the successor is created or confirmed. Manual dates beyond the next available default follow the persisted calendar at creation. All-time statistics use the existing aggregate flow. Season filters ship in #308. Production-volume migration timing was outside this validation.
