@@ -45,10 +45,11 @@ public class PeladaSummaryAssembler {
     private final PeladaMensalistaRepository mensalistaRepository;
     private final SubscriptionGuard subscriptionGuard;
     private final FinancePreservation financePreservation;
+    private final PeladaSeasonRepository seasonRepository;
     private final Clock clock;
 
     // Member counts, admin and finance-manager flags, next sessions and subscriptions in grouped queries instead of one per pelada
-    public List<PeladaResponseDTO> toSummaries(List<Pelada> peladas, User caller) {
+    public List<PeladaResponseDTO> toSummaries(List<Pelada> peladas, User caller, boolean includeRenewal) {
         if (peladas.isEmpty()) {
             return List.of();
         }
@@ -86,6 +87,10 @@ public class PeladaSummaryAssembler {
                 : bumpRepository.findUnseenByUserAndDailyIn(caller.getId(), nextIds).stream()
                         .collect(Collectors.toMap(b -> b.getDaily().getId(), AttendanceBumpDTO::from, (newest, older) -> newest));
         Map<Long, SubscriptionSummaryDTO> subscriptions = subscriptionGuard.summaries(ids);
+        Map<Long, List<PeladaSeason>> renewalPeriods = includeRenewal && !administered.isEmpty()
+                ? seasonRepository.findLatestPeriods(administered).stream()
+                        .collect(Collectors.groupingBy(s -> s.getPelada().getId()))
+                : Map.of();
 
         return peladas.stream()
                 .map(p -> {
@@ -106,7 +111,9 @@ public class PeladaSummaryAssembler {
                             .build();
                     return PeladaResponseDTO.from(p, memberCounts.getOrDefault(p.getId(), 0),
                             administered.contains(p.getId()), financeManaged.contains(p.getId()), nextDaily,
-                            subscriptions.get(p.getId()));
+                            subscriptions.get(p.getId()), PeladaSeasonRenewalService.offer(
+                                    renewalPeriods.getOrDefault(p.getId(), List.of()),
+                                    PeladaSeasonRenewalService.localDay(p, now)));
                 })
                 .toList();
     }

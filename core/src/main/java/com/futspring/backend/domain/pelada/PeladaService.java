@@ -106,7 +106,7 @@ public class PeladaService {
     @Transactional(readOnly = true)
     public List<PeladaResponseDTO> getMyPeladas(String currentUserEmail) {
         User user = userAuthHelper.getAuthenticatedUser(currentUserEmail);
-        return summaryAssembler.toSummaries(peladaRepository.findByMembersContaining(user), user);
+        return summaryAssembler.toSummaries(peladaRepository.findByMembersContaining(user), user, true);
     }
 
     /** Peladas that both the caller and {@code userId} belong to (profile page). */
@@ -116,7 +116,7 @@ public class PeladaService {
         if (!userRepository.existsByIdAndDeletedAtIsNull(userId)) {
             throw new AppException(HttpStatus.NOT_FOUND, "Usuário não encontrado");
         }
-        return summaryAssembler.toSummaries(peladaRepository.findSharedPeladas(caller.getId(), userId), caller);
+        return summaryAssembler.toSummaries(peladaRepository.findSharedPeladas(caller.getId(), userId), caller, false);
     }
 
     @Transactional(readOnly = true)
@@ -126,7 +126,7 @@ public class PeladaService {
         accessHelper.requireMember(pelada, user);
         return PeladaDetailResponseDTO.from(pelada, playerStarsRepository.findStarsByPelada(pelada),
                 mensalistaRepository.findUserIdsByPelada(pelada), subscriptionGuard.summary(pelada),
-                seasonRepository.findByPeladaIdAndFirstSeasonTrue(id).map(PeladaService::firstSeasonDTO).orElse(null));
+                seasonRepository.findByPeladaIdAndFirstSeasonTrue(id).map(season -> firstSeasonDTO(pelada, season)).orElse(null));
     }
 
     @Transactional
@@ -140,8 +140,11 @@ public class PeladaService {
 
         PeladaSeason season = seasonRepository.findByPeladaIdAndFirstSeasonTrue(peladaId)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Primeira temporada não configurada"));
-        season.changeEnd(validFirstSeasonEnd(request.firstSeasonEndsOn(), season.getStartsOn()));
-        return firstSeasonDTO(season);
+        if (!isFirstSeasonEditable(pelada, season)) {
+            throw new AppException(HttpStatus.CONFLICT, "A primeira temporada já encerrou ou tem uma sucessora");
+        }
+        season.changePeriod(season.getStartsOn(), validFirstSeasonEnd(request.firstSeasonEndsOn(), season.getStartsOn()));
+        return firstSeasonDTO(pelada, season);
     }
 
     private static LocalDate validFirstSeasonEnd(String value, LocalDate startsOn) {
@@ -157,8 +160,14 @@ public class PeladaService {
         return endsOn;
     }
 
-    private static PeladaFirstSeasonDTO firstSeasonDTO(PeladaSeason season) {
-        return new PeladaFirstSeasonDTO(season.getStartsOn(), season.endsOn());
+    private PeladaFirstSeasonDTO firstSeasonDTO(Pelada pelada, PeladaSeason season) {
+        return new PeladaFirstSeasonDTO(season.getStartsOn(), season.endsOn(), isFirstSeasonEditable(pelada, season));
+    }
+
+    private boolean isFirstSeasonEditable(Pelada pelada, PeladaSeason season) {
+        LocalDate today = PeladaSeasonRenewalService.localDay(pelada, clock.instant());
+        return season.getClosedAt() == null && today.isBefore(season.getEndsBefore())
+                && !seasonRepository.existsByPeladaIdAndStartsOnAfter(pelada.getId(), season.getStartsOn());
     }
 
     @Transactional

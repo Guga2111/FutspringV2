@@ -12,11 +12,13 @@ import com.futspring.backend.domain.pelada.dto.PeladaDetailResponseDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaFirstSeasonDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaMemberDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
+import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
 import com.futspring.backend.domain.pelada.dto.SetAdminRequestDTO;
 import com.futspring.backend.domain.pelada.dto.SetMensalistaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.TransferCreatorRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdateFirstSeasonRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePeladaRequestDTO;
+import com.futspring.backend.domain.pelada.dto.UpdateSeasonRenewalRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePlayerStarsRequestDTO;
 import com.futspring.backend.domain.stats.AttendanceService;
 import com.futspring.backend.domain.stats.AwardsService;
@@ -42,6 +44,7 @@ import java.util.List;
 public class PeladaController {
 
     private final PeladaService peladaService;
+    private final PeladaSeasonRenewalService seasonRenewalService;
     private final PeladaMemberService peladaMemberService;
     private final RankingService rankingService;
     private final ChatService chatService;
@@ -76,6 +79,16 @@ public class PeladaController {
             @AuthenticationPrincipal String email
     ) {
         return ResponseEntity.ok(peladaService.updateFirstSeason(id, request, email));
+    }
+
+    @PutMapping("/{id}/season-renewal")
+    public ResponseEntity<PeladaSeasonRenewalDTO> updateSeasonRenewal(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateSeasonRenewalRequestDTO request,
+            @AuthenticationPrincipal String email
+    ) {
+        PeladaSeasonRenewalDTO upcoming = seasonRenewalService.updateRenewal(id, request, email);
+        return upcoming == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(upcoming);
     }
 
     @DeleteMapping("/{id}/players/{userId}")

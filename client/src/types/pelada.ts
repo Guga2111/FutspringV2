@@ -37,6 +37,7 @@ export interface PeladaResponse {
   nextDaily: NextDaily | null
   // only filled by /peladas/my and /users/{id}/peladas (null in command responses and without a row: writable)
   subscription: SubscriptionSummary | null
+  seasonRenewal?: PeladaSeasonRenewal | null
 }
 
 // mirrors PeladaResponseDTO.NextDailyDTO
@@ -61,7 +62,7 @@ export interface NextDaily {
 }
 
 // mirrors PeladaDetailResponseDTO: no caller flags (isAdmin comes from members[]) and no next session
-export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDaily"> {
+export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDaily" | "seasonRenewal"> {
   creatorId: number | null
   // how many members can be mensalistas (0 ≤ max ≤ numberOfTeams × playersPerTeam)
   maxMensalistas: number
@@ -73,6 +74,18 @@ export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDail
 export interface PeladaFirstSeason {
   startsOn: string
   endsOn: string
+  editable: boolean
+}
+
+export interface PeladaSeasonRenewal {
+  seasonId: number
+  revision: number
+  confirmed: boolean
+  startsOn: string
+  endsOn: string
+  earliestStart: string
+  suggestedStart: string
+  suggestedEnd: string
 }
 
 export interface AwardWinner {

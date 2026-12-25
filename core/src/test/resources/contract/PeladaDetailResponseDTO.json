@@ -30,6 +30,7 @@
   },
   "firstSeason" : {
     "startsOn" : "2026-10-31",
-    "endsOn" : "2026-10-31"
+    "endsOn" : "2026-10-31",
+    "editable" : true
   }
 }

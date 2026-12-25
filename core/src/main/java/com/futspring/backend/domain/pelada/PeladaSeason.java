@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
@@ -32,20 +33,44 @@ public class PeladaSeason {
     @Column(name = "first_season", nullable = false)
     private boolean firstSeason;
 
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    @Column(name = "period_revision", nullable = false)
+    private int periodRevision;
+
+    @Column(name = "confirmed_renewal", nullable = false)
+    private boolean confirmedRenewal;
+
     static PeladaSeason first(Pelada pelada, LocalDate startsOn, LocalDate endsOn) {
-        PeladaSeason season = new PeladaSeason();
-        season.pelada = pelada;
-        season.startsOn = startsOn;
+        PeladaSeason season = new PeladaSeason(pelada, startsOn, endsOn);
         season.firstSeason = true;
-        season.changeEnd(endsOn);
         return season;
+    }
+
+    static PeladaSeason successor(Pelada pelada, LocalDate startsOn, LocalDate endsOn, boolean confirmed) {
+        PeladaSeason season = new PeladaSeason(pelada, startsOn, endsOn);
+        season.confirmedRenewal = confirmed;
+        return season;
+    }
+
+    private PeladaSeason(Pelada pelada, LocalDate startsOn, LocalDate endsOn) {
+        this.pelada = pelada;
+        this.startsOn = startsOn;
+        this.endsBefore = endsOn.plusDays(1);
     }
 
     LocalDate endsOn() {
         return endsBefore.minusDays(1);
     }
 
-    void changeEnd(LocalDate endsOn) {
+    void changePeriod(LocalDate startsOn, LocalDate endsOn) {
+        this.startsOn = startsOn;
         endsBefore = endsOn.plusDays(1);
+        periodRevision++;
+    }
+
+    void close(Instant now) {
+        closedAt = now;
     }
 }

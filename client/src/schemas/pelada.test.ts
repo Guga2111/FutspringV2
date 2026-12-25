@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import {
   makeCreatePeladaSchema,
   makeUpdateFirstSeasonSchema,
+  makeSeasonRenewalSchema,
   makeDeletePeladaSchema,
   makeTransferPeladaSchema,
   peladaInfoSchema,
@@ -144,5 +145,23 @@ describe("first season end", () => {
     const values = { ...fields, firstSeasonEndsOn: "2026-12-31" }
     expect(create.parse(values)).toEqual(values)
     expect(update.parse({ firstSeasonEndsOn: "2026-12-31" })).toEqual({ firstSeasonEndsOn: "2026-12-31" })
+  })
+})
+
+describe("makeSeasonRenewalSchema", () => {
+  const schema = makeSeasonRenewalSchema("2028-02-28")
+  const period = { seasonId: 42, revision: 0, startsOn: "2028-02-29", endsOn: "2028-02-29" }
+
+  it("accepts a single leap day and carries the review token", () => {
+    expect(schema.parse(period)).toEqual(period)
+  })
+
+  it.each([
+    { startsOn: "2028-02-27" },
+    { endsOn: "2028-02-28" },
+    { endsOn: "2029-02-29" },
+    { revision: -1 },
+  ])("rejects an invalid change %j", (change) => {
+    expect(schema.safeParse({ ...period, ...change }).success).toBe(false)
   })
 })

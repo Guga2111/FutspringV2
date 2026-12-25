@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { getMyPeladas } from "@/api/peladas"
 import { useReload } from "@/hooks/useReload"
-import type { NextDaily, PeladaResponse } from "@/types/pelada"
+import type { NextDaily, PeladaResponse, PeladaSeasonRenewal } from "@/types/pelada"
 
 // The user's peladas. Each item already carries memberCount, isAdmin, isFinanceManager and nextDaily, so there is
 // one request. Used once by AppLayout and shared through MyPeladasContext.
@@ -39,5 +39,9 @@ export function useMyPeladas() {
     )
   }, [])
 
-  return { peladas, loading, error, reload, updateNextDaily }
+  const updateSeasonRenewal = useCallback((peladaId: number, seasonRenewal: PeladaSeasonRenewal | null) => {
+    setPeladas((prev) => prev.map((p) => p.id === peladaId ? { ...p, seasonRenewal } : p))
+  }, [])
+
+  return { peladas, loading, error, reload, updateNextDaily, updateSeasonRenewal }
 }

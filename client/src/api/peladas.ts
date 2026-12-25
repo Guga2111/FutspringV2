@@ -1,6 +1,6 @@
 import apiClient from "./client"
-import type { PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
-import type { UpdateFirstSeasonValues } from "@/schemas/pelada"
+import type { PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import type { UpdateFirstSeasonValues, UpdateSeasonRenewalValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -68,6 +68,11 @@ export async function updatePelada(id: number, data: UpdatePeladaData): Promise<
 export async function updateFirstSeason(id: number, data: UpdateFirstSeasonValues): Promise<PeladaFirstSeason> {
   const response = await apiClient.put<PeladaFirstSeason>(`/api/v1/peladas/${id}/first-season`, data)
   return response.data
+}
+
+export async function updateSeasonRenewal(id: number, data: UpdateSeasonRenewalValues): Promise<PeladaSeasonRenewal | null> {
+  const response = await apiClient.put<PeladaSeasonRenewal>(`/api/v1/peladas/${id}/season-renewal`, data)
+  return response.status === 204 ? null : response.data
 }
 
 export async function deletePelada(id: number): Promise<void> {

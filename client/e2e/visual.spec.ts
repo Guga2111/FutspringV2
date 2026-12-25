@@ -215,6 +215,58 @@ test("home ticket stays in place when attendance changes and the trophy expands 
   expect(unmatched).toEqual([])
 })
 
+test("home shows and edits a season renewal for its admin", async ({ page }) => {
+  let renewal = {
+    seasonId: 10, revision: 0, confirmed: false,
+    startsOn: "2027-01-01", endsOn: "2027-10-29",
+    earliestStart: "2026-11-04", suggestedStart: "2027-01-01", suggestedEnd: "2027-10-29",
+  }
+  let saved: unknown
+  const unmatched = await open(page, "/home", true, "h1", async (p) => {
+    await p.route("**/api/v1/peladas/my", async (route) => route.fulfill({
+      json: myPeladas.map((pelada) => ({
+        ...pelada,
+        isAdmin: pelada.id === PELADA_ID,
+        seasonRenewal: renewal,
+      })),
+    }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/season-renewal`, async (route) => {
+      saved = route.request().postDataJSON()
+      renewal = { ...renewal, ...route.request().postDataJSON(), seasonId: 11, confirmed: true }
+      await route.fulfill({ json: renewal })
+    })
+  })
+
+  const notice = page.getByRole("region", { name: "Próxima temporada · Pelada do Fut" })
+  await expect(page.getByRole("region", { name: /Próxima temporada/ })).toHaveCount(1)
+  await expect(notice).toHaveScreenshot("home-season-renewal.png")
+  const edit = notice.getByRole("button", { name: "Alterar datas" })
+  await edit.focus()
+  await edit.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Próxima temporada" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveScreenshot("dialog-season-renewal.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  await expect(edit).toBeFocused()
+
+  await edit.click()
+  await dialog.getByRole("button", { name: "Próximo mês" }).click()
+  await expect(dialog.getByText("fevereiro 2027", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "Mês anterior" }).click()
+  await dialog.getByRole("button", { name: /\b3 de janeiro de 2027/ }).click()
+  await dialog.getByRole("button", { name: /Fim/ }).click()
+  await dialog.getByRole("button", { name: /30 de outubro de 2027/ }).click()
+  await dialog.getByRole("button", { name: "Confirmar datas" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(saved).toEqual({ seasonId: 10, revision: 0, startsOn: "2027-01-03", endsOn: "2027-10-30" })
+  const confirmed = page.getByRole("region", { name: "Período confirmado · Pelada do Fut" })
+  await expect(confirmed.getByRole("button", { name: "Confirmar datas" })).toHaveCount(0)
+  await expect(confirmed.getByText("03/01/2027 a 30/10/2027")).toBeVisible()
+  await expect(confirmed).toHaveScreenshot("home-season-confirmed.png")
+  expect(unmatched).toEqual([])
+})
+
 test.describe("home on an iPhone", () => {
   test.use({ userAgent: USER_AGENTS.ios })
 

@@ -66,6 +66,8 @@ export const dailyStatusLabel: Record<DailyStatus, string> = {
 
 `Record<Enum, …>` makes TypeScript fail when a value is added, instead of `switch`/`if` chains spread across components.
 
+Admins receive an optional `PeladaSeasonRenewal` on their own pelada summaries. Home sends the offer's season ID and revision with the inclusive dates through `updateSeasonRenewal` in `api/peladas.ts`. The form schema in `schemas/pelada.ts` uses the earliest available start returned by the API. A saved upcoming period replaces the proposal in the shared list. HTTP 204 clears the notice when the period starts today, and HTTP 409 reloads the offer.
+
 The Home session response and the next-session preview fields are validated with `src/schemas/home.ts`. Home reuses the existing career `StatsDTO`. The chart reads the bounded `HomeSessions.recent` series without requesting full profile history or loading a daily per pelada.
 
 ## Authenticated photos

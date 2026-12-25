@@ -63,7 +63,7 @@ function AppShell() {
     () => ({ context: headerContext, areas: headerAreas, settings: headerSettings }),
     [headerContext, headerAreas, headerSettings],
   )
-  const { peladas, loading, error, reload, updateNextDaily } = useMyPeladas()
+  const { peladas, loading, error, reload, updateNextDaily, updateSeasonRenewal } = useMyPeladas()
   // A bump notification read in the panel also clears the "Você perdeu a vaga" alert on Home
   const clearBumps = useCallback(
     (dailyId: number | null) => {
@@ -86,8 +86,8 @@ function AppShell() {
   }, [userId])
 
   const contextValue = useMemo<MyPeladasContextValue>(
-    () => ({ peladas, loading, error, reload, updateNextDaily, openCreatePelada: () => setCreateOpen(true) }),
-    [peladas, loading, error, reload, updateNextDaily],
+    () => ({ peladas, loading, error, reload, updateNextDaily, updateSeasonRenewal, openCreatePelada: () => setCreateOpen(true) }),
+    [peladas, loading, error, reload, updateNextDaily, updateSeasonRenewal],
   )
 
   const handleSidebarOpenChange = useCallback((open: boolean) => {

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -30,6 +31,8 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
 
     @Autowired private UserRepository userRepository;
     @Autowired private PeladaRepository peladaRepository;
+    @Autowired private PeladaSeasonRepository seasonRepository;
+    @Autowired private Clock clock;
     @Autowired private FinanceManagerRepository financeManagerRepository;
     @Autowired private PeladaService peladaService;
     @Autowired private DailyRepository dailyRepository;
@@ -71,11 +74,31 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
     @Test
     void myPeladas_runsAConstantNumberOfStatements() {
         for (int i = 0; i < 2; i++) createUpcomingPelada("Pequena " + i);
-        long few = statementsOfMyPeladas();
+        long few = statementsOfMyPeladas(manager);
         for (int i = 0; i < 18; i++) createUpcomingPelada("Grande " + i);
-        long many = statementsOfMyPeladas();
+        long many = statementsOfMyPeladas(manager);
 
         assertThat(many).isEqualTo(few);
+    }
+
+    @Test
+    void renewalNoticesUseTheSameNumberOfQueriesForTwoOrTwentyAdministeredPeladas() {
+        for (int i = 0; i < 2; i++) createPeladaWithRenewal("Pequena " + i);
+        long few = statementsOfMyPeladas(creator);
+        for (int i = 0; i < 18; i++) createPeladaWithRenewal("Grande " + i);
+        long many = statementsOfMyPeladas(creator);
+
+        assertThat(many).isEqualTo(few);
+        assertThat(peladaService.getMyPeladas(creator.getEmail())).hasSize(20)
+                .allSatisfy(p -> assertThat(p.seasonRenewal()).isNotNull());
+        assertThat(peladaService.getSharedPeladas(member.getId(), creator.getEmail())).hasSize(20)
+                .allSatisfy(p -> assertThat(p.seasonRenewal()).isNull());
+    }
+
+    private void createPeladaWithRenewal(String name) {
+        Pelada pelada = pelada(name);
+        LocalDate today = PeladaSeasonRenewalService.localDay(pelada, clock.instant());
+        seasonRepository.save(PeladaSeason.first(pelada, today, today));
     }
 
     @Test
@@ -114,12 +137,12 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
                 .dailyTime("18:00").build());
     }
 
-    private long statementsOfMyPeladas() {
+    private long statementsOfMyPeladas(User caller) {
         entityManager.flush();
         entityManager.clear();
-        peladaService.getMyPeladas(manager.getEmail()); // warm-up
+        peladaService.getMyPeladas(caller.getEmail()); // warm-up
         entityManager.clear();
-        return queryCounter.statements(() -> peladaService.getMyPeladas(manager.getEmail()));
+        return queryCounter.statements(() -> peladaService.getMyPeladas(caller.getEmail()));
     }
 
     private void expectFlag(User caller, String path, boolean isAdmin, boolean isFinanceManager) throws Exception {

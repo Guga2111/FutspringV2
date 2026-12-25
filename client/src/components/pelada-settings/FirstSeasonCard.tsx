@@ -23,6 +23,8 @@ export function FirstSeasonCard({ peladaId, season, locked, onSaved }: FirstSeas
     <SettingsCard id="temporadas" title="Primeira temporada" description={period}>
       {locked ? (
         <p className="text-sm text-muted-foreground">A pelada está em modo somente leitura.</p>
+      ) : season.editable === false ? (
+        <p className="text-sm text-muted-foreground">Período fechado para edição.</p>
       ) : (
         <Collapsible>
           <CollapsibleTrigger asChild>

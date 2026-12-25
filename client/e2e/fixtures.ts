@@ -127,7 +127,7 @@ export const peladaDetail: PeladaDetail = {
   creatorId: 1,
   maxMensalistas: 4,
   members,
-  firstSeason: { startsOn: "2026-11-04", endsOn: "2026-12-31" },
+  firstSeason: { startsOn: "2026-11-04", endsOn: "2026-12-31", editable: true },
 }
 
 export const dailies: DailyListItem[] = [
