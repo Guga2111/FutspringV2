@@ -91,6 +91,11 @@ class SubscriptionReadOnlyTest extends BaseIntegrationTest {
 
     static Stream<Arguments> lockedCommands() {
         return Stream.of(
+                locked("classificar jogos entre temporadas", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/interseason-policy"),
+                        """
+                        {"interseasonPolicy":"PRESEASON"}
+                        """))),
                 locked("editar primeira temporada", t -> t.asAdmin(json(
                         put("/api/v1/peladas/" + t.pelada.getId() + "/first-season"),
                         "{\"firstSeasonEndsOn\":\"2026-12-31\"}"))),

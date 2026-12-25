@@ -29,6 +29,7 @@ import com.futspring.backend.domain.subscription.SubscriptionGuard;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStarsRepository;
 import com.futspring.backend.domain.pelada.PeladaRepository;
+import com.futspring.backend.domain.pelada.PeladaSeasonAssignmentService;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
 import com.futspring.backend.shared.helper.UserAuthenticationHelper;
@@ -75,6 +76,7 @@ public class DailyService {
     private final NotificationRepository notificationRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final SubscriptionGuard subscriptionGuard;
+    private final PeladaSeasonAssignmentService seasonAssignment;
 
     @Transactional
     public DailyListItemDTO createDaily(Long peladaId, CreateDailyRequestDTO request, String currentUserEmail) {
@@ -84,13 +86,7 @@ public class DailyService {
         accessHelper.requireAdmin(pelada, caller);
         subscriptionGuard.requireWritable(pelada);
 
-        Daily daily = Daily.builder()
-                .pelada(pelada)
-                .dailyDate(request.dailyDate())
-                .dailyTime(request.dailyTime())
-                .build();
-
-        Daily saved = dailyRepository.save(daily);
+        Daily saved = dailyRepository.save(seasonAssignment.prepareDaily(pelada, request.dailyDate(), request.dailyTime()));
         eventPublisher.publishEvent(new DailyCreatedEvent(saved, caller));
         return dailyListItemAssembler.toNewListItem(saved, caller);
     }

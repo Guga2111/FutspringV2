@@ -12,6 +12,15 @@ import java.util.List;
 import java.util.Optional;
 
 interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
+    Optional<PeladaSeason> findFirstByPeladaIdAndStartsOnLessThanEqualOrderByStartsOnDesc(Long peladaId, LocalDate date);
+
+    @Modifying
+    @Query("""
+        UPDATE Daily d SET d.seasonId = :successorId, d.preseasonAfterId = null
+        WHERE d.pelada.id = :peladaId AND d.preseasonAfterId = :previousId
+        """)
+    void linkPreseason(Long peladaId, Long previousId, Long successorId);
+
     Optional<PeladaSeason> findByPeladaIdAndFirstSeasonTrue(Long peladaId);
 
     Optional<PeladaSeason> findFirstByPeladaIdAndStartsOnAfterOrderByStartsOn(Long peladaId, LocalDate startsOn);

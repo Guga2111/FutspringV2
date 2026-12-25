@@ -66,7 +66,7 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 | `useProfile` | `profile/hooks` | profile page (`loading \| ready \| forbidden \| notFound \| error`) |
 | `useSeasonRenewal` | `home/season` | Confirms or edits the proposed period, merges the saved state and refreshes offers after a conflict. |
 | `useHomeData`, `useUpcomingAttendance` | `home/hooks` | Account-keyed totals and Home session summary in parallel. Confirm / withdraw merges the server count and caller state into the shared list, then reloads the three-player preview. |
-| `usePeladaSettings`, `useSettingsSubmit`, `useFirstSeasonSettings` | `pelada-settings/hooks` | the settings page's pelada, each card's submit and the first-season form |
+| `usePeladaSettings`, `useSettingsSubmit`, `useFirstSeasonSettings`, `useInterseasonSettings` | `pelada-settings/hooks` | the settings page's pelada, each card's submit and the season settings forms |
 | `useProfileSettings`, `useChangePassword`, `useDeletionBlockers`, `useAccountExport`, `useDeleteAccount` | `account-settings/hooks` | the `/settings` cards |
 | `useNotificationPreferences`, `useEmailUnsubscribe` | `notification-settings/hooks` | notification preferences and the unsubscribe page |
 | `useLoginForm`, `useRegisterForm`, `useForgotPasswordForm`, `useResetPasswordForm` | `auth/hooks` | the auth forms |

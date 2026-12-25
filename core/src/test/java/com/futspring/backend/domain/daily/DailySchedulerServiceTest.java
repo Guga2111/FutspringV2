@@ -6,6 +6,7 @@ import com.futspring.backend.domain.daily.DailyStatus;
 import com.futspring.backend.domain.daily.DailyRepository;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.pelada.PeladaRepository;
+import com.futspring.backend.domain.pelada.PeladaSeasonAssignmentService;
 import com.futspring.backend.domain.subscription.PeladaSubscriptionRepository;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,10 +46,14 @@ class DailySchedulerServiceTest {
 
     DailySchedulerService schedulerService;
 
+    @Mock PeladaSeasonAssignmentService seasonAssignment;
+
     @BeforeEach
     void setUp() {
+        lenient().when(seasonAssignment.prepareDaily(any(), any(), any())).thenAnswer(call -> Daily.builder()
+                .pelada(call.getArgument(0)).dailyDate(call.getArgument(1)).dailyTime(call.getArgument(2)).build());
         schedulerService = new DailySchedulerService(peladaRepository, dailyRepository, eventPublisher,
-                transactionManager, Clock.fixed(NOW, ZoneOffset.UTC), writableGuard());
+                transactionManager, Clock.fixed(NOW, ZoneOffset.UTC), writableGuard(), seasonAssignment);
         lenient().when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
     }
 
@@ -208,7 +213,7 @@ class DailySchedulerServiceTest {
     @Test
     void autoCreateDailies_usesEachPeladasTimeZone() {
         schedulerService = new DailySchedulerService(peladaRepository, dailyRepository, eventPublisher,
-                transactionManager, Clock.fixed(Instant.parse("2026-10-30T02:30:00Z"), ZoneOffset.UTC), writableGuard());
+                transactionManager, Clock.fixed(Instant.parse("2026-10-30T02:30:00Z"), ZoneOffset.UTC), writableGuard(), seasonAssignment);
         Pelada saoPaulo = peladaForDay(DayOfWeek.FRIDAY);
         Pelada tokyo = Pelada.builder().id(2L).name("Tokyo").dayOfWeek("SATURDAY").timeOfDay("10:00")
                 .duration(1f).autoCreateDailyEnabled(true).timeZone("Asia/Tokyo").build();

@@ -10,6 +10,7 @@ import com.futspring.backend.domain.notification.NotificationRepository;
 import com.futspring.backend.domain.pelada.dto.CreatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaDetailResponseDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaFirstSeasonDTO;
+import com.futspring.backend.domain.pelada.dto.InterseasonPolicyDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.dto.UpdateFirstSeasonRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePeladaRequestDTO;
@@ -130,6 +131,17 @@ public class PeladaService {
     }
 
     @Transactional
+    public InterseasonPolicyDTO updateInterseasonPolicy(Long peladaId, InterseasonPolicyDTO request, String email) {
+        User caller = userAuthHelper.getAuthenticatedUser(email);
+        Pelada pelada = peladaRepository.findByIdForUpdate(peladaId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
+        accessHelper.requireAdmin(pelada, caller);
+        subscriptionGuard.requireWritable(pelada);
+        pelada.setInterseasonPolicy(request.interseasonPolicy());
+        return request;
+    }
+
+    @Transactional
     public PeladaFirstSeasonDTO updateFirstSeason(Long peladaId, UpdateFirstSeasonRequestDTO request, String email) {
         User caller = userAuthHelper.getAuthenticatedUser(email);
         // Serialize with administrator, subscription and pelada lifecycle changes.
@@ -143,7 +155,11 @@ public class PeladaService {
         if (!isFirstSeasonEditable(pelada, season)) {
             throw new AppException(HttpStatus.CONFLICT, "A primeira temporada já encerrou ou tem uma sucessora");
         }
-        season.changePeriod(season.getStartsOn(), validFirstSeasonEnd(request.firstSeasonEndsOn(), season.getStartsOn()));
+        LocalDate endsOn = validFirstSeasonEnd(request.firstSeasonEndsOn(), season.getStartsOn());
+        if (seasonRepository.excludesInPeriodSessions(peladaId, season.getId(), season.getStartsOn(), endsOn)) {
+            throw AppException.field("firstSeasonEndsOn", "Mantenha no período as sessões já vinculadas à temporada");
+        }
+        season.changePeriod(season.getStartsOn(), endsOn);
         return firstSeasonDTO(pelada, season);
     }
 

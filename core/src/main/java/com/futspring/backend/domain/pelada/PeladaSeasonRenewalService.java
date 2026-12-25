@@ -79,7 +79,7 @@ public class PeladaSeasonRenewalService {
         while (!today.isBefore(suggestedStart(current)) && window.beforeUpcoming(suggestedEnd(current))) {
             PeladaSeason next = PeladaSeason.successor(pelada, suggestedStart(current), suggestedEnd(current), false);
             if (!today.isBefore(next.getEndsBefore())) next.close(now);
-            current = seasonRepository.save(next);
+            current = saveSuccessor(current, next);
         }
     }
 
@@ -115,11 +115,18 @@ public class PeladaSeasonRenewalService {
             }
             upcoming.confirmRenewal(startsOn, endsOn);
             confirmed = upcoming;
+            seasonRepository.linkPreseason(peladaId, window.current().getId(), confirmed.getId());
         } else {
             if (upcoming != null) requireEndBefore(endsOn, upcoming);
-            confirmed = seasonRepository.save(PeladaSeason.successor(pelada, startsOn, endsOn, true));
+            confirmed = saveSuccessor(window.current(), PeladaSeason.successor(pelada, startsOn, endsOn, true));
         }
         return today.isBefore(startsOn) ? new RenewalWindow(window.current(), confirmed).offer(today) : null;
+    }
+
+    PeladaSeason saveSuccessor(PeladaSeason previous, PeladaSeason next) {
+        PeladaSeason saved = seasonRepository.save(next);
+        seasonRepository.linkPreseason(previous.getPelada().getId(), previous.getId(), saved.getId());
+        return saved;
     }
 
     static PeladaSeasonRenewalDTO offer(List<PeladaSeason> periods, LocalDate today) {
@@ -169,11 +176,11 @@ public class PeladaSeasonRenewalService {
         }
     }
 
-    private static LocalDate suggestedStart(PeladaSeason previous) {
+    static LocalDate suggestedStart(PeladaSeason previous) {
         return previous.endsOn().withDayOfYear(1).plusYears(1);
     }
 
-    private static LocalDate suggestedEnd(PeladaSeason previous) {
+    static LocalDate suggestedEnd(PeladaSeason previous) {
         return previous.endsOn().plusYears(1);
     }
 
