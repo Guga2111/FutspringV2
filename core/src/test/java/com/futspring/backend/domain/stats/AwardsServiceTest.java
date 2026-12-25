@@ -2,6 +2,7 @@ package com.futspring.backend.domain.stats;
 
 import com.futspring.backend.domain.daily.Daily;
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.shared.exception.AppException;
@@ -67,15 +68,16 @@ class AwardsServiceTest {
     }
 
     @Test
-    void getAwards_returns4Categories() {
+    void getAwards_defaultsToGoalsAndAssists() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(Collections.emptyList()));
 
         PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
-        assertThat(result.totalCategories()).isEqualTo(4);
-        assertThat(result.categories()).hasSize(4);
+        assertThat(result.totalCategories()).isEqualTo(2);
+        assertThat(result.categories()).extracting(PeladaAwardsDTO.AwardCategoryDTO::type)
+                .containsExactly("ARTILHEIRO", "GARCOM");
     }
 
     @Test
@@ -153,6 +155,7 @@ class AwardsServiceTest {
 
     @Test
     void getAwards_sortedDescendingByCount() {
+        pelada.setAwardMask(AwardType.maskOf(List.of(AwardType.PUSKAS)));
         Daily d1 = Daily.builder().id(1L).pelada(pelada).dailyDate(java.time.LocalDate.now()).dailyTime("18:00").build();
         Daily d2 = Daily.builder().id(2L).pelada(pelada).dailyDate(java.time.LocalDate.now().minusDays(7)).dailyTime("18:00").build();
 

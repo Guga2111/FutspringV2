@@ -33,5 +33,6 @@
     "endsOn" : "2026-10-31",
     "editable" : true
   },
-  "interseasonPolicy" : "FRIENDLY"
+  "interseasonPolicy" : "FRIENDLY",
+  "enabledAwards" : [ "ARTILHEIRO" ]
 }

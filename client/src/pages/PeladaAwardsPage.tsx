@@ -54,7 +54,7 @@ export default function PeladaAwardsPage() {
   } else if (empty) {
     content = (
       <Card className="p-8 text-center text-body text-muted-foreground">
-        Nenhum prêmio distribuído neste período.
+        Nenhum prêmio ativo nesta pelada.
       </Card>
     )
   } else {

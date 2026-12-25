@@ -69,6 +69,7 @@ export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDail
   members: PeladaMember[]
   firstSeason: PeladaFirstSeason | null
   interseasonPolicy: InterseasonPolicy
+  enabledAwards: AwardType[]
 }
 
 export type InterseasonPolicy = "FRIENDLY" | "PRESEASON"
@@ -89,6 +90,17 @@ export interface PeladaSeasonRenewal {
   earliestStart: string
   suggestedStart: string
   suggestedEnd: string
+}
+
+export const AWARD_TYPES = [
+  "ARTILHEIRO", "GARCOM", "PLAYMAKER", "PUSKAS", "BOLA_MURCHA",
+  "MAIOR_VENCEDOR", "MAIS_PRESENTE", "REI_DA_PELADA",
+] as const
+
+export type AwardType = (typeof AWARD_TYPES)[number]
+
+export interface AwardSettings {
+  enabledAwards: AwardType[]
 }
 
 export interface AwardWinner {

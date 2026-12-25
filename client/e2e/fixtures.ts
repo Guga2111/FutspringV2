@@ -124,6 +124,7 @@ export const myPeladas: PeladaResponse[] = [
 // the detail has no caller flags; the extra summary fields are ignored by the client
 export const peladaDetail: PeladaDetail = {
   interseasonPolicy: "FRIENDLY",
+  enabledAwards: ["ARTILHEIRO", "GARCOM"],
   ...myPeladas[0],
   creatorId: 1,
   maxMensalistas: 4,
@@ -190,14 +191,11 @@ export const ranking: RankingDTO[] = members.map((m, i) => ({
 }))
 
 export const awards: PeladaAwards = {
-  totalCategories: 4,
-  totalAwardsDistributed: 28,
+  totalCategories: 2,
+  totalAwardsDistributed: 24,
   categories: [
-    ["ARTILHEIRO", "Artilheiro", "Mais gols na sessão"],
-    ["GARCOM", "Garçom", "Mais assistências na sessão"],
-    ["PUSKAS", "Puskás", "Gol mais bonito"],
-    // the type AwardsService sends (notifications call it WILTBALL)
-    ["BOLA_MURCHA", "Bola Murcha", "Pior desempenho da sessão"],
+    ["ARTILHEIRO", "Artilheiro", "Mais gols"],
+    ["GARCOM", "Garçom", "Mais assistências"],
   ].map(([type, name, description], c) => ({
     type,
     name,

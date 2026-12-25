@@ -44,6 +44,7 @@
 | V27 | Marks the season created with a pelada. A partial unique index allows one such row per pelada and a check limits it to the starting year. Existing rows default to unmarked. Additive |
 | V28 | Adds the closure timestamp, confirmation flag and period revision. Pending offers use the last period that has started and the next stored period in the pelada calendar. Adds indexes for finding eligible and recent seasons, with no historical period rewrites. Additive |
 | V29 | Adds the default friendly policy to peladas, the nullable session classification and a same-pelada predecessor reference for preseason sessions awaiting renewal. Constraints enforce a single resolved or pending season link. Existing rows and aggregates keep their values. Additive |
+| V30 | Adds the pelada award selection as a non-null integer bit mask (0–255), default 3 for Artilheiro and Garçom. Existing seasons, results and winner rows are preserved. Additive |
 
 V26 requires `btree_gist`, a trusted PostgreSQL extension. The migration role must be able to install it, or it must already be installed. The backfill and exclusion-index creation take table locks on `dailies` until the migration commits. Schedule the migration for a quiet window if session writes are active. The previous binary can still create sessions with a null `season_id`. V29 leaves existing links intact. Sessions already stored without a link remain in all-time history.
 

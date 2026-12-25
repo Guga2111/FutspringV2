@@ -91,6 +91,9 @@ class SubscriptionReadOnlyTest extends BaseIntegrationTest {
 
     static Stream<Arguments> lockedCommands() {
         return Stream.of(
+                locked("configurar prêmios", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/award-settings"),
+                        "{\"enabledAwards\":[]}"))),
                 locked("classificar jogos entre temporadas", t -> t.asAdmin(json(
                         put("/api/v1/peladas/" + t.pelada.getId() + "/interseason-policy"),
                         """

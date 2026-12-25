@@ -1,6 +1,6 @@
 import apiClient from "./client"
-import type { PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
-import { peladaSeasonCatalogSchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import type { AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import { awardSettingsSchema, peladaSeasonCatalogSchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -68,6 +68,11 @@ export async function updatePelada(id: number, data: UpdatePeladaData): Promise<
 export async function updateFirstSeason(id: number, data: UpdateFirstSeasonValues): Promise<PeladaFirstSeason> {
   const response = await apiClient.put<PeladaFirstSeason>(`/api/v1/peladas/${id}/first-season`, data)
   return response.data
+}
+
+export async function updateAwardSettings(id: number, data: AwardSettings): Promise<AwardSettings> {
+  const response = await apiClient.put<unknown>(`/api/v1/peladas/${id}/award-settings`, data)
+  return awardSettingsSchema.parse(response.data)
 }
 
 export async function updateInterseasonPolicy(id: number, data: InterseasonPolicyValues): Promise<InterseasonPolicyValues> {
