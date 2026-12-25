@@ -45,7 +45,7 @@ public class PeladaSeasonRenewalService {
     private final PlatformTransactionManager transactionManager;
     private final Clock clock;
 
-    @Scheduled(cron = "0 * * * * *")
+    @Scheduled(cron = "${app.seasons.rollover-cron:0 * * * * *}")
     public void closeAndRenewSeasons() {
         Instant now = clock.instant();
         LocalDate earliestLocalDay = now.atOffset(EARLIEST_CALENDAR).toLocalDate();
