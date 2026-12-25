@@ -19,6 +19,7 @@ import com.futspring.backend.domain.pelada.dto.TransferCreatorRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdateFirstSeasonRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdateSeasonRenewalRequestDTO;
+import com.futspring.backend.domain.pelada.dto.InterseasonPolicyDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePlayerStarsRequestDTO;
 import com.futspring.backend.domain.stats.AttendanceService;
 import com.futspring.backend.domain.stats.AwardsService;
@@ -79,6 +80,13 @@ public class PeladaController {
             @AuthenticationPrincipal String email
     ) {
         return ResponseEntity.ok(peladaService.updateFirstSeason(id, request, email));
+    }
+
+    @PutMapping("/{id}/interseason-policy")
+    public ResponseEntity<InterseasonPolicyDTO> updateInterseasonPolicy(
+            @PathVariable Long id, @Valid @RequestBody InterseasonPolicyDTO request,
+            @AuthenticationPrincipal String email) {
+        return ResponseEntity.ok(peladaService.updateInterseasonPolicy(id, request, email));
     }
 
     @PutMapping("/{id}/season-renewal")

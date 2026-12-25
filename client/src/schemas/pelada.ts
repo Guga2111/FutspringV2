@@ -95,6 +95,13 @@ export function makeUpdateFirstSeasonSchema(startsOn: string) {
 }
 export type UpdateFirstSeasonValues = z.infer<ReturnType<typeof makeUpdateFirstSeasonSchema>>
 
+export const interseasonPolicySchema = z.object({
+  interseasonPolicy: z.enum(["FRIENDLY", "PRESEASON"], {
+    error: "Escolha como classificar os jogos entre temporadas",
+  }),
+})
+export type InterseasonPolicyValues = z.infer<typeof interseasonPolicySchema>
+
 // Mirrors UpdateSeasonRenewalRequestDTO. The server supplies the earliest allowed start.
 export function makeSeasonRenewalSchema(earliestStart: string) {
   return z.object({

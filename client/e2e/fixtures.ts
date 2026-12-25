@@ -123,6 +123,7 @@ export const myPeladas: PeladaResponse[] = [
 
 // the detail has no caller flags; the extra summary fields are ignored by the client
 export const peladaDetail: PeladaDetail = {
+  interseasonPolicy: "FRIENDLY",
   ...myPeladas[0],
   creatorId: 1,
   maxMensalistas: 4,

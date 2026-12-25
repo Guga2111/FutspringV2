@@ -4,6 +4,7 @@ import com.futspring.backend.shared.entity.EntityIdentity;
 import com.futspring.backend.domain.user.User;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -11,6 +12,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
+@DynamicUpdate
 @Table(name = "peladas")
 @Getter
 @Setter
@@ -66,6 +68,11 @@ public class Pelada {
     @Column(name = "max_mensalistas", nullable = false)
     @Builder.Default
     private int maxMensalistas = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    @Builder.Default
+    private InterseasonPolicy interseasonPolicy = InterseasonPolicy.FRIENDLY;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

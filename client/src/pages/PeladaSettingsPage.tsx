@@ -5,6 +5,7 @@ import { AutomationCard } from "@/components/pelada-settings/AutomationCard"
 import { DangerZone } from "@/components/pelada-settings/DangerZone"
 import { FirstSeasonCard } from "@/components/pelada-settings/FirstSeasonCard"
 import { usePeladaSettings } from "@/components/pelada-settings/hooks/usePeladaSettings"
+import { InterseasonCard } from "@/components/pelada-settings/InterseasonCard"
 import { InfoCard } from "@/components/pelada-settings/InfoCard"
 import { PeladaPageHeader } from "@/components/pelada/PeladaPageHeader"
 import { LocationCard } from "@/components/pelada-settings/LocationCard"
@@ -94,6 +95,7 @@ export default function PeladaSettingsPage() {
             ) : (
               <SettingsCard id="temporadas" title="Primeira temporada" description="Nenhuma primeira temporada configurada." />
             )}
+            <InterseasonCard pelada={pelada} onSaved={merge} />
           </SettingsGroup>
           <SettingsGroup label="Zona de perigo">
             <DangerZone pelada={pelada} isCreator={isCreator} onTransferred={merge} />

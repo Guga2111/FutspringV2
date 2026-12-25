@@ -5,6 +5,7 @@ import com.futspring.backend.domain.daily.DailyStatus;
 import com.futspring.backend.domain.daily.DailyRepository;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.pelada.PeladaRepository;
+import com.futspring.backend.domain.pelada.PeladaSeasonAssignmentService;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -36,6 +37,7 @@ public class DailySchedulerService {
     private final PlatformTransactionManager transactionManager;
     private final Clock clock;
     private final SubscriptionGuard subscriptionGuard;
+    private final PeladaSeasonAssignmentService seasonAssignment;
 
     // Hourly: creates the next daily of each pelada once its day starts at most 24 h from now, in the pelada's zone.
     // A read-only pelada (subscription) gets none.
@@ -74,12 +76,7 @@ public class DailySchedulerService {
         if (!subscriptionGuard.isWritable(pelada)) {
             return;
         }
-        Daily daily = dailyRepository.save(Daily.builder()
-                .pelada(pelada)
-                .dailyDate(nextOccurrence)
-                .dailyTime(pelada.getTimeOfDay())
-                .status(DailyStatus.SCHEDULED)
-                .build());
+        Daily daily = dailyRepository.save(seasonAssignment.prepareDaily(pelada, nextOccurrence, pelada.getTimeOfDay()));
         // No actor: every member hears about it
         eventPublisher.publishEvent(new DailyCreatedEvent(daily, null));
     }

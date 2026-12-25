@@ -613,6 +613,42 @@ test("pelada settings: edit first season", async ({ page }) => {
   expect(body).toEqual({ firstSeasonEndsOn: "2026-12-20" })
 })
 
+test("pelada settings: classify interseason games", async ({ page }) => {
+  let body: unknown
+  const anchor = "#jogos-entre-temporadas"
+  await open(page, `${PELADA}/settings${anchor}`, true, anchor, (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/interseason-policy`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      body = route.request().postDataJSON()
+      return route.fulfill({ json: body })
+    }))
+  const card = page.locator(anchor)
+  const friendly = card.getByRole("radio", { name: "Amistosos" })
+  const preseason = card.getByRole("radio", { name: "Pré-temporada" })
+  const save = card.getByRole("button", { name: "Salvar alterações" })
+  await expect(friendly).toBeChecked()
+  await expect(save).toBeDisabled()
+  await expect(card.getByText("Entram só no histórico geral.")).toBeVisible()
+  await expect(card.getByText("Pontuam na próxima temporada e no geral.")).toBeVisible()
+  await expect(card).toHaveScreenshot("settings-interseason.png")
+
+  await friendly.focus()
+  // Radix updates roving focus on the next tick while the arrow is held.
+  await page.keyboard.down("ArrowDown")
+  await expect(preseason).toBeFocused()
+  await expect(preseason).toBeChecked()
+  await page.keyboard.up("ArrowDown")
+  await expect(save).toBeEnabled()
+  expect(body).toBeUndefined()
+  await card.getByRole("button", { name: "Cancelar" }).click()
+  await expect(friendly).toBeChecked()
+  await preseason.click()
+  await save.click()
+  await expect(save).toBeDisabled()
+  await expect(preseason).toBeChecked()
+  expect(body).toEqual({ interseasonPolicy: "PRESEASON" })
+})
+
 // Import from a WhatsApp message: an empty text and unresolved or repeated names show on their field / row;
 // the body sends the parsed colors and matches with the linked players only
 test("dialog import message", async ({ page }) => {

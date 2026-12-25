@@ -68,7 +68,10 @@ export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDail
   maxMensalistas: number
   members: PeladaMember[]
   firstSeason: PeladaFirstSeason | null
+  interseasonPolicy: InterseasonPolicy
 }
+
+export type InterseasonPolicy = "FRIENDLY" | "PRESEASON"
 
 // Inclusive ISO calendar dates in the pelada's creation year.
 export interface PeladaFirstSeason {

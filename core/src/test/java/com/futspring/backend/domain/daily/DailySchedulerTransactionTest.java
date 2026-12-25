@@ -11,6 +11,10 @@ import com.futspring.backend.domain.notification.NotificationService;
 import com.futspring.backend.domain.notification.NotificationType;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.pelada.PeladaRepository;
+import com.futspring.backend.domain.pelada.PeladaSeasonAssignmentService;
+import com.futspring.backend.domain.pelada.PeladaSeasonRenewalService;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import com.futspring.backend.domain.subscription.PeladaSubscription;
 import com.futspring.backend.domain.subscription.PeladaSubscriptionRepository;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
@@ -43,6 +47,7 @@ import static org.mockito.Mockito.verify;
  * read their members.
  */
 @DataJpaTest
+@Import(PeladaSeasonAssignmentService.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class DailySchedulerTransactionTest {
 
@@ -58,6 +63,9 @@ class DailySchedulerTransactionTest {
     @Autowired private UserRepository userRepository;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private PeladaSubscriptionRepository subscriptionRepository;
+
+    @Autowired private PeladaSeasonAssignmentService seasonAssignment;
+    @MockitoBean private PeladaSeasonRenewalService renewal;
 
     private final NotificationDelivery delivery = mock(NotificationDelivery.class);
 
@@ -89,7 +97,7 @@ class DailySchedulerTransactionTest {
         };
 
         new DailySchedulerService(peladaRepository, dailyRepository, publisher, transactionManager, clock,
-                new SubscriptionGuard(subscriptionRepository, clock)).autoCreateDailies();
+                new SubscriptionGuard(subscriptionRepository, clock), seasonAssignment).autoCreateDailies();
 
         List<Daily> dailies = dailyRepository.findAll();
         assertThat(dailies).singleElement().satisfies(d -> {
@@ -115,7 +123,7 @@ class DailySchedulerTransactionTest {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
         new DailySchedulerService(peladaRepository, dailyRepository, event -> { }, transactionManager, clock,
-                new SubscriptionGuard(subscriptionRepository, clock)).autoCreateDailies();
+                new SubscriptionGuard(subscriptionRepository, clock), seasonAssignment).autoCreateDailies();
 
         assertThat(dailyRepository.findAll()).singleElement()
                 .satisfies(d -> assertThat(d.getPelada().getId()).isEqualTo(trial.getId()));
