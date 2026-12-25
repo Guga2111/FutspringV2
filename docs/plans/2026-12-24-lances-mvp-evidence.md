@@ -51,3 +51,50 @@ Screenshots are in the local `output/playwright/lances-305/` directory. The Impe
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` assessed the authenticated creation and edit inputs, atomic writes, parent scoping, role and subscription checks under lock, and V27 integrity constraints. Restricted report: `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-24_305.md`.
 
 Apply V27 before starting the new backend. The migration leaves the V26 historical seasons unmarked. While an older API binary is serving traffic, peladas it creates lack the creation season and appear with the empty settings state. A browser sheet opened across a local date change may require selecting a new end after validation. The dev seed has an existing detached-entity error in `SubscriptionService.start`; the local UI run used the synthetic users already seeded and restarted the API without reseeding.
+
+## #306 — Season closure and renewal
+
+The [design](2026-12-24-lances-renovacao-design.md) covers the local-day boundary, admin review window and default renewal. The worktree and remote integration target both started at `edf51f419b70414bbd063ba08a49e423533f6006`. Remote `main` was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. Both refs were rechecked before opening the PR. Integration ends at V27 and main at V25. V28 was free on both refs, and V26 and V27 are unchanged.
+
+| Command | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw test` in `core/` | 1,281 tests passed with zero failures, errors or skips. PostgreSQL 17.12 ran 20 migration-data cases and 8 Flyway/schema/HTTP cases. It covered a linked game on the last local date, closure at midnight in Recife and Kiritimati, replay, leap-day fallback, concurrent confirmation and editing, stale first-season proposals and wrong-tenant requests. The subscription suite covers 402 and the summary test validates a constant number of statements. |
+| `bun run lint && bun run build && bun run test` in `client/` | 582 Vitest checks across 62 files passed. Build and lint passed with the existing React Compiler and build-tool warnings. |
+| `PLATFORM=linux/amd64 bun run test:visual:update --grep season.renewal --workers=1` | Six reviewed reference images for proposed, confirmed and edit states in the two dark projects. The new regression changes both dates, checks month navigation and verifies Escape and focus restoration. |
+| `PLATFORM=linux/amd64 bun run test:visual:docker` with `--workers=1` and grep for renewal, home, home ticket, pelada settings and first-season edit | Ten checks passed. An earlier run with two workers hit the desktop home-ticket timeout during image hover. The existing test passed in the final run at both widths. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 83 Markdown files, zero broken links and zero whitespace errors. |
+| `impeccable detect` on the five affected UI sources | No source findings. Browser visual inspection covered the rendered positions, color and focus. |
+
+### Dark browser checks
+
+`playwright-cli` ran `/validar-ui` against this worktree's API, a disposable PostgreSQL 17 database and Redis. Confirmation and later editing both survived page reload. A read-only pelada showed dates with neither action, and a regular member saw no renewal notice. The only console error was the existing SockJS unload-policy message.
+
+| Surface | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| `/home`, proposed and confirmed | No horizontal overflow | No horizontal overflow |
+| `/home`, edit dates | Bottom drawer, keyboard focus and Escape verified | Centered dialog, keyboard focus and Escape verified |
+| `/pelada/:id/settings#temporadas`, first season with a successor | Edit control absent, no horizontal overflow | Edit control absent, no horizontal overflow |
+
+Local screenshots are in the ignored `output/playwright/lances-306/` directory. The notice includes the pelada name when several peladas appear together. The editor describes date selection because session assignment ships in #307.
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed base and merge base `edf51f419b70414bbd063ba08a49e423533f6006` and implementation `0058a6cf797edb40767a13d3013b3b77728540f5`. The review covered admin and tenant checks, subscription guards, stale writes, calendar concurrency and V28 integrity. It found no unresolved issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_306.md`. The later commit adds this evidence only.
+
+Apply V28 before the new backend starts. When the job has been offline, it fills missed default periods on recovery. A legacy pelada with no stored season has no period to close. During an API outage the job cannot persist closure until service resumes. No production-size backfill was timed.
+
+### Follow-up for future sessions imported by V26
+
+The integration target is still `edf51f419b70414bbd063ba08a49e423533f6006`. Two fixed-clock HTTP tests reproduced the missing offer on the previous PR head `ec006f835d42e2bdd852d24b3384c526d7741798`. A V25 fixture with a final-day game and future scheduled sessions produced V26 calendars for 2026, 2027 and 2029. Applying V27 and V28 preserved the row IDs and game links.
+
+The offer now uses the last season that has started in the pelada's calendar. When the suggested January 1 already has an imported calendar, confirmation reuses its ID and compatible changes preserve all in-calendar sessions. The old dates remain the default for that import. The regression demonstrates a November game preserving the December end after an October closing the preceding year. An import farther out caps new periods and leaves intervening years eligible. Pre-existing explicit links outside a season's dates remain attached.
+
+| Command | Result |
+| --- | --- |
+| `./mvnw -Dtest='FlywayMigrationTest#renewalReusesTheAdjacentBackfillWithoutLosingScheduledGames+unansweredRolloverKeepsAdjacentBackfillAndFillsTheGapBeforeDistantBackfill' test` on the previous implementation with the new regressions | Both cases failed because the home API omitted the renewal offer. |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw test` on the final code | 1,284 passed, zero failures, errors or skips. PostgreSQL 17.12 ran 10 Flyway schema/HTTP cases and 21 migration-data cases. A prior full run counted an extra statement in the account deletion query-count test during the wall-clock schedule. Tests now disable that background trigger and exercise the rollover job directly. The account test passed in the final run. |
+| `bun run lint && bun run build && bun run test` | 582 Vitest checks passed across 62 files, and lint and build passed with existing warnings. |
+| `PLATFORM=linux/amd64 bun run test:visual:docker` with the earlier home, ticket, renewal and first-season filter and `--workers=1` | Ten checks passed in the dark mobile and desktop projects. The follow-up changes the backend's choice of calendar while keeping the same UI and API payload. |
+| `python3 scripts/check-docs-links.py`, `git diff --check` and migration diff against `ec006f8` | 83 Markdown files, zero broken links and zero whitespace errors. V26, V27 and V28 file contents are unchanged. |
+
+Trail of Bits `differential-review` `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked base and merge base `edf51f419b70414bbd063ba08a49e423533f6006` through code head `852f87e4bceb3a1c4d7fe56b15c9c845d796e52b`. The review covered the batched local-calendar selection, parent-locked edits, linked-game bounds, fallback and existing permissions. It found no unresolved issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_306_BACKFILL.md`. Recovery runs forward from the most recent period that has started. Production-volume rollover timing remains unmeasured.

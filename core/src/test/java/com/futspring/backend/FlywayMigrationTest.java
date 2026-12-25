@@ -1,8 +1,10 @@
 package com.futspring.backend;
 
 import com.futspring.backend.domain.auth.JwtService;
+import com.futspring.backend.domain.pelada.PeladaSeasonRenewalService;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,8 +26,12 @@ import java.sql.Statement;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
@@ -75,11 +81,30 @@ class FlywayMigrationTest {
     @Autowired
     private DataSource dataSource;
 
+    @Autowired
+    private PeladaSeasonRenewalService renewalService;
+
+    private static final Instant DEFAULT_NOW = Instant.parse("2027-01-01T01:00:00Z");
+    private static final AtomicReference<Instant> NOW = new AtomicReference<>(DEFAULT_NOW);
+
     @TestBean
     private Clock clock;
 
     static Clock clock() {
-        return Clock.fixed(Instant.parse("2027-01-01T01:00:00Z"), ZoneOffset.UTC);
+        return clockAt(ZoneOffset.UTC);
+    }
+
+    private static Clock clockAt(ZoneId zone) {
+        return new Clock() {
+            @Override public ZoneId getZone() { return zone; }
+            @Override public Clock withZone(ZoneId newZone) { return clockAt(newZone); }
+            @Override public Instant instant() { return NOW.get(); }
+        };
+    }
+
+    @AfterEach
+    void resetClock() {
+        NOW.set(DEFAULT_NOW);
     }
 
     @Test
@@ -191,6 +216,267 @@ class FlywayMigrationTest {
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT ends_before FROM pelada_seasons WHERE pelada_id = ? AND first_season", LocalDate.class, otherId))
                 .isEqualTo(LocalDate.of(2027, 7, 1));
+    }
+
+    @Test
+    void rolloverIncludesTheLastLocalDayAndRunsOnceWithoutAnAdminOrSubscription() throws Exception {
+        long id = 301L;
+        long seasonId = seedRenewalPelada(id, "America/Recife", "2024-01-01", "2024-03-01");
+        jdbcTemplate.update("""
+                INSERT INTO dailies (pelada_id,daily_date,daily_time,status,is_finished,created_at,season_id)
+                VALUES (?,DATE '2024-02-29','23:45','FINISHED',true,now(),?)
+                """, id, seasonId);
+        jdbcTemplate.update("INSERT INTO pelada_subscriptions (pelada_id,kind,created_at,updated_at) VALUES (?,'PENDING',now(),now())", id);
+
+        NOW.set(Instant.parse("2024-03-01T02:59:59Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(seasonId)).isNull();
+        assertThat(renewalRows(id)).hasSize(1);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", renewalAdmin(id)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.startsOn").value("2025-01-01"))
+                .andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2025-02-28"));
+
+        Instant localMidnight = Instant.parse("2024-03-01T03:00:00Z");
+        NOW.set(localMidnight);
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(seasonId)).isEqualTo(localMidnight);
+        mockMvc.perform(put("/api/v1/peladas/{id}/first-season", id).header("Authorization", renewalAdmin(id))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"firstSeasonEndsOn\":\"2024-12-31\"}"))
+                .andExpect(status().isPaymentRequired());
+
+        NOW.set(Instant.parse("2025-01-01T02:59:59Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(id)).hasSize(1);
+
+        NOW.set(Instant.parse("2025-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(id)).containsExactly("2024-01-01/2024-03-01", "2025-01-01/2025-03-01");
+        NOW.set(Instant.parse("2025-01-02T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(id)).containsExactly("2024-01-01/2024-03-01", "2025-01-01/2025-03-01");
+        assertThat(closedAt(seasonId)).isEqualTo(localMidnight);
+        assertThat(jdbcTemplate.queryForObject("SELECT season_id FROM dailies WHERE pelada_id = ?", Long.class, id))
+                .isEqualTo(seasonId);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", renewalAdmin(id)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].seasonRenewal").doesNotExist());
+    }
+
+    @Test
+    void confirmationAndEditingSerializeAndRejectStaleOrUnrelatedRequests() throws Exception {
+        long id = 311L;
+        long seasonId = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        long otherId = 312L;
+        long otherSeason = seedRenewalPelada(otherId, "Pacific/Kiritimati", "2026-01-01", "2027-01-01");
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, otherId);
+        String admin = renewalAdmin(id);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", renewalAdmin(otherId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[*].seasonRenewal").isEmpty());
+
+        assertThat(renewalStatus(id, renewalAdmin(otherId), renewalBody(seasonId, 0, "2027-01-01", "2027-12-31")))
+                .isEqualTo(403);
+        assertThat(renewalStatus(id, admin, renewalBody(otherSeason, 0, "2027-01-01", "2027-12-31"))).isEqualTo(409);
+        assertThat(renewalStatus(id, admin, renewalBody(seasonId, 0, "2026-12-31", "2027-12-31"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(seasonId, 0, "2027-02-29", "2027-12-31"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(seasonId, 0, "2027-01-02", "2027-01-01"))).isEqualTo(400);
+
+        concurrentlyConfirmOrEdit(id, admin, seasonId, 0);
+        assertThat(renewalRows(id)).hasSize(2);
+        Long nextId = jdbcTemplate.queryForObject(
+                "SELECT id FROM pelada_seasons WHERE pelada_id = ? AND confirmed_renewal", Long.class, id);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.confirmed").value(true));
+        concurrentlyConfirmOrEdit(id, admin, nextId, 0);
+        assertThat(renewalRows(id)).hasSize(2);
+        mockMvc.perform(put("/api/v1/peladas/{id}/first-season", id).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"firstSeasonEndsOn\":\"2026-12-30\"}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/v1/peladas/{id}", id).header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.firstSeason.editable").value(false));
+
+        renewalService.closeAndRenewSeasons(); // 01:00 UTC is already January in Kiritimati, still December in Recife
+        assertThat(closedAt(seasonId)).isNull();
+        assertThat(closedAt(otherSeason)).isEqualTo(DEFAULT_NOW);
+        assertThat(renewalRows(otherId)).hasSize(2);
+        NOW.set(Instant.parse("2027-01-03T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(id)).hasSize(2);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].seasonRenewal").doesNotExist());
+    }
+
+    @Test
+    void renewalReusesTheAdjacentBackfillWithoutLosingScheduledGames() throws Exception {
+        long id = 331L;
+        long closing = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        long imported = seedBackfilledCalendar(id, 2027, "2027-01-09");
+        seedBackfilledCalendar(id, 2028, "2028-04-08");
+        // V26 already allows an explicit link to a session outside the receiving period.
+        seedLinkedScheduledSession(id, imported, "2026-12-31");
+        String admin = renewalAdmin(id);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.seasonId").value(closing))
+                .andExpect(jsonPath("$[0].seasonRenewal.confirmed").value(false))
+                .andExpect(jsonPath("$[0].seasonRenewal.startsOn").value("2027-01-01"))
+                .andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-12-31"));
+
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-10", "2027-09-30"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-01", "2027-01-08"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-01", "2028-01-01"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-02", "2027-09-30"))).isEqualTo(200);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-01", "2027-12-31"))).isEqualTo(409);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.seasonId").value(imported))
+                .andExpect(jsonPath("$[0].seasonRenewal.confirmed").value(true));
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(closing)).isEqualTo(NOW.get());
+        assertThat(renewalRows(id)).containsExactly("2026-01-01/2027-01-01", "2027-01-02/2027-10-01", "2028-01-01/2029-01-01");
+        assertThat(linkedSeason(id, "2026-12-31")).isEqualTo(imported);
+        assertThat(linkedSeason(id, "2027-01-09")).isEqualTo(imported);
+    }
+
+    @Test
+    void unansweredRolloverKeepsAdjacentBackfillAndFillsTheGapBeforeDistantBackfill() throws Exception {
+        long adjacent = 341L;
+        seedRenewalPelada(adjacent, "America/Recife", "2026-01-01", "2026-10-30");
+        long importedAdjacent = seedBackfilledCalendar(adjacent, 2027, "2027-11-13");
+        long distant = 342L;
+        long closing = seedRenewalPelada(distant, "America/Recife", "2026-01-01", "2026-10-30");
+        long importedDistant = seedBackfilledCalendar(distant, 2029, "2029-04-07");
+        String admin = renewalAdmin(distant);
+
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", renewalAdmin(adjacent)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-12-31"));
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.startsOn").value("2027-01-01"))
+                .andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-10-29"));
+        assertThat(renewalStatus(distant, admin, renewalBody(closing, 0, "2027-01-01", "2029-01-01"))).isEqualTo(400);
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(closing)).isEqualTo(DEFAULT_NOW);
+        assertThat(renewalRows(distant)).containsExactly("2026-01-01/2026-10-30", "2029-01-01/2030-01-01");
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(adjacent)).containsExactly("2026-01-01/2026-10-30", "2027-01-01/2028-01-01");
+        assertThat(renewalRows(distant)).containsExactly("2026-01-01/2026-10-30", "2027-01-01/2027-10-30", "2029-01-01/2030-01-01");
+        NOW.set(Instant.parse("2028-01-02T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(distant)).containsExactly("2026-01-01/2026-10-30", "2027-01-01/2027-10-30", "2028-01-01/2028-10-30", "2029-01-01/2030-01-01");
+        assertThat(linkedSeason(adjacent, "2027-11-13")).isEqualTo(importedAdjacent);
+        assertThat(linkedSeason(distant, "2029-04-07")).isEqualTo(importedDistant);
+    }
+
+    private long seedBackfilledCalendar(long peladaId, int year, String dailyDate) {
+        long seasonId = jdbcTemplate.queryForObject("""
+                INSERT INTO pelada_seasons (pelada_id,starts_on,ends_before) VALUES (?,?,?) RETURNING id
+                """, Long.class, peladaId, LocalDate.of(year, 1, 1), LocalDate.of(year + 1, 1, 1));
+        seedLinkedScheduledSession(peladaId, seasonId, dailyDate);
+        return seasonId;
+    }
+
+    private void seedLinkedScheduledSession(long peladaId, long seasonId, String dailyDate) {
+        jdbcTemplate.update("""
+                INSERT INTO dailies (pelada_id,daily_date,daily_time,status,is_finished,created_at,season_id)
+                VALUES (?,?,'20:00','SCHEDULED',false,TIMESTAMP '2026-12-01 00:00:00',?)
+                """, peladaId, LocalDate.parse(dailyDate), seasonId);
+    }
+
+    private long linkedSeason(long peladaId, String dailyDate) {
+        return jdbcTemplate.queryForObject("SELECT season_id FROM dailies WHERE pelada_id = ? AND daily_date = ?",
+                Long.class, peladaId, LocalDate.parse(dailyDate));
+    }
+
+    @Test
+    void firstSeasonEditInvalidatesAProposalBeforeConfirmation() throws Exception {
+        long id = 321L;
+        long seasonId = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-10-30");
+        NOW.set(Instant.parse("2026-10-29T22:00:00Z"));
+        String admin = renewalAdmin(id);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-10-29"));
+        mockMvc.perform(put("/api/v1/peladas/{id}/first-season", id).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"firstSeasonEndsOn\":\"2026-12-15\"}"))
+                .andExpect(status().isOk());
+        assertThat(renewalStatus(id, admin, renewalBody(seasonId, 0, "2027-01-01", "2027-10-29"))).isEqualTo(409);
+        NOW.set(Instant.parse("2026-12-16T03:00:00Z"));
+        // Lock the period at the calendar boundary, even before the job runs.
+        mockMvc.perform(put("/api/v1/peladas/{id}/first-season", id).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"firstSeasonEndsOn\":\"2026-12-31\"}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-12-15"));
+    }
+
+    private void concurrentlyConfirmOrEdit(long id, String admin, long seasonId, int revision) throws Exception {
+        var start = new CountDownLatch(1);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var first = workers.submit(() -> {
+                start.await();
+                return renewalStatus(id, admin, renewalBody(seasonId, revision, "2027-01-01", "2027-09-30"));
+            });
+            var second = workers.submit(() -> {
+                start.await();
+                return renewalStatus(id, admin, renewalBody(seasonId, revision, "2027-01-03", "2027-10-31"));
+            });
+            start.countDown();
+            assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, 409);
+        }
+    }
+
+    private long seedRenewalPelada(long id, String zone, String startsOn, String endsBefore) {
+        jdbcTemplate.update("INSERT INTO users (id,email,username,password,email_verified_at) VALUES (?,?,?,'hash',now())",
+                id, renewalEmail(id), "Renewal " + id);
+        jdbcTemplate.update("""
+                INSERT INTO peladas (id,name,day_of_week,time_of_day,duration,auto_create_daily_enabled,
+                    number_of_teams,players_per_team,created_at,creator_id,time_zone)
+                VALUES (?,'Renewal','MONDAY','19:00',1,false,2,5,now(),?,?)
+                """, id, id, zone);
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, id);
+        jdbcTemplate.update("INSERT INTO pelada_admins (pelada_id,user_id) VALUES (?,?)", id, id);
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO pelada_seasons (pelada_id,starts_on,ends_before,first_season)
+                VALUES (?,?,?,true) RETURNING id
+                """, Long.class, id, LocalDate.parse(startsOn), LocalDate.parse(endsBefore));
+    }
+
+    private List<String> renewalRows(long id) {
+        return jdbcTemplate.queryForList("""
+                SELECT starts_on || '/' || ends_before FROM pelada_seasons WHERE pelada_id = ? ORDER BY starts_on
+                """, String.class, id);
+    }
+
+    private Instant closedAt(long seasonId) {
+        return jdbcTemplate.queryForObject("SELECT closed_at FROM pelada_seasons WHERE id = ?",
+                (rs, row) -> rs.getTimestamp(1) == null ? null : rs.getTimestamp(1).toInstant(), seasonId);
+    }
+
+    private int renewalStatus(long id, String token, String body) throws Exception {
+        return mockMvc.perform(put("/api/v1/peladas/{id}/season-renewal", id).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private static String renewalBody(long seasonId, int revision, String startsOn, String endsOn) {
+        return """
+                {"seasonId":%d,"revision":%d,"startsOn":"%s","endsOn":"%s"}
+                """.formatted(seasonId, revision, startsOn, endsOn);
+    }
+
+    private String renewalAdmin(long id) {
+        return "Bearer " + jwtService.generateToken(id, renewalEmail(id), 0);
+    }
+
+    private static String renewalEmail(long id) {
+        return "renewal" + id + "@migration.test";
     }
 
     @Test

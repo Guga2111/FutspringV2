@@ -1,0 +1,191 @@
+package com.futspring.backend.domain.pelada;
+
+import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
+import com.futspring.backend.domain.pelada.dto.UpdateSeasonRenewalRequestDTO;
+import com.futspring.backend.domain.subscription.SubscriptionGuard;
+import com.futspring.backend.shared.exception.AppException;
+import com.futspring.backend.shared.helper.PeladaAccessHelper;
+import com.futspring.backend.shared.helper.UserAuthenticationHelper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+
+import static com.futspring.backend.domain.pelada.dto.UpdateFirstSeasonRequestDTO.INVALID_DATE;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PeladaSeasonRenewalService {
+
+    private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final int BATCH_SIZE = 100;
+    private static final ZoneOffset EARLIEST_CALENDAR = ZoneOffset.ofHours(-12);
+    private static final ZoneOffset LATEST_CALENDAR = ZoneOffset.ofHours(14);
+
+    private final PeladaRepository peladaRepository;
+    private final PeladaSeasonRepository seasonRepository;
+    private final UserAuthenticationHelper userAuthHelper;
+    private final PeladaAccessHelper accessHelper;
+    private final SubscriptionGuard subscriptionGuard;
+    private final PlatformTransactionManager transactionManager;
+    private final Clock clock;
+
+    @Scheduled(cron = "${app.seasons.rollover-cron:0 * * * * *}")
+    public void closeAndRenewSeasons() {
+        Instant now = clock.instant();
+        LocalDate earliestLocalDay = now.atOffset(EARLIEST_CALENDAR).toLocalDate();
+        LocalDate latestLocalDay = now.atOffset(LATEST_CALENDAR).toLocalDate();
+        LocalDate latestNewYear = latestLocalDay.withDayOfYear(1);
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        long afterId = 0;
+        while (true) {
+            List<Long> ids = seasonRepository.findDuePeladaIds(
+                    afterId, earliestLocalDay, latestLocalDay, latestNewYear, PageRequest.ofSize(BATCH_SIZE));
+            for (Long id : ids) {
+                try {
+                    transaction.executeWithoutResult(status -> peladaRepository.findByIdForUpdate(id)
+                            .ifPresent(pelada -> closeAndRenew(pelada, now)));
+                } catch (RuntimeException e) {
+                    log.error("Season rollover failed for pelada {}", id, e);
+                }
+            }
+            if (ids.size() < BATCH_SIZE) return;
+            afterId = ids.getLast();
+        }
+    }
+
+    private void closeAndRenew(Pelada pelada, Instant now) {
+        LocalDate today = localDay(pelada, now);
+        seasonRepository.closeEndedPeriods(pelada.getId(), today, now);
+        RenewalWindow window = RenewalWindow.around(seasonRepository.findPeriodsAround(List.of(pelada.getId()), today), today);
+        if (window == null || window.hasConfirmedSuccessor()) return;
+
+        PeladaSeason current = window.current();
+        while (!today.isBefore(suggestedStart(current)) && window.beforeUpcoming(suggestedEnd(current))) {
+            PeladaSeason next = PeladaSeason.successor(pelada, suggestedStart(current), suggestedEnd(current), false);
+            if (!today.isBefore(next.getEndsBefore())) next.close(now);
+            current = seasonRepository.save(next);
+        }
+    }
+
+    @Transactional
+    public PeladaSeasonRenewalDTO updateRenewal(Long peladaId, UpdateSeasonRenewalRequestDTO request, String email) {
+        var caller = userAuthHelper.getAuthenticatedUser(email);
+        Pelada pelada = peladaRepository.findByIdForUpdate(peladaId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
+        accessHelper.requireAdmin(pelada, caller);
+        subscriptionGuard.requireWritable(pelada);
+        LocalDate today = localDay(pelada, clock.instant());
+        RenewalWindow window = RenewalWindow.around(seasonRepository.findPeriodsAround(List.of(peladaId), today), today);
+        PeladaSeasonRenewalDTO offer = window == null ? null : window.offer(today);
+        if (offer == null || !offer.seasonId().equals(request.seasonId()) || offer.revision() != request.revision()) {
+            throw new AppException(HttpStatus.CONFLICT, "O período disponível mudou. Confira as datas atuais");
+        }
+        LocalDate startsOn = parseDate(request.startsOn(), "startsOn");
+        LocalDate endsOn = parseDate(request.endsOn(), "endsOn");
+        if (startsOn.isBefore(offer.earliestStart())) {
+            throw AppException.field("startsOn", "Escolha uma data a partir de " +
+                    offer.earliestStart().format(DISPLAY_DATE));
+        }
+        if (endsOn.isBefore(startsOn)) {
+            throw AppException.field("endsOn", "O fim deve ser no início ou depois dele");
+        }
+        PeladaSeason upcoming = window.upcoming();
+        PeladaSeason confirmed;
+        if (offer.confirmed() || window.hasAdjacentBackfill()) {
+            seasonRepository.findFirstByPeladaIdAndStartsOnAfterOrderByStartsOn(peladaId, upcoming.getStartsOn())
+                    .ifPresent(later -> requireEndBefore(endsOn, later));
+            if (seasonRepository.excludesInPeriodSessions(peladaId, upcoming.getId(), startsOn, endsOn)) {
+                throw new AppException(HttpStatus.BAD_REQUEST, "Mantenha no período as sessões já vinculadas à temporada");
+            }
+            upcoming.confirmRenewal(startsOn, endsOn);
+            confirmed = upcoming;
+        } else {
+            if (upcoming != null) requireEndBefore(endsOn, upcoming);
+            confirmed = seasonRepository.save(PeladaSeason.successor(pelada, startsOn, endsOn, true));
+        }
+        return today.isBefore(startsOn) ? new RenewalWindow(window.current(), confirmed).offer(today) : null;
+    }
+
+    static PeladaSeasonRenewalDTO offer(List<PeladaSeason> periods, LocalDate today) {
+        RenewalWindow window = RenewalWindow.around(periods, today);
+        return window == null ? null : window.offer(today);
+    }
+
+    private record RenewalWindow(PeladaSeason current, PeladaSeason upcoming) {
+        static RenewalWindow around(List<PeladaSeason> periods, LocalDate today) {
+            if (periods.isEmpty() || today.isBefore(periods.getFirst().getStartsOn())) return null;
+            return new RenewalWindow(periods.getFirst(), periods.size() == 2 ? periods.getLast() : null);
+        }
+
+        boolean hasConfirmedSuccessor() {
+            return upcoming != null && upcoming.isConfirmedRenewal();
+        }
+
+        boolean hasAdjacentBackfill() {
+            // The job creates only periods that have already started. A future unconfirmed calendar row comes from V26.
+            return upcoming != null && !upcoming.isFirstSeason() && !upcoming.isConfirmedRenewal()
+                    && upcoming.getStartsOn().equals(suggestedStart(current));
+        }
+
+        boolean beforeUpcoming(LocalDate endsOn) {
+            return upcoming == null || endsOn.isBefore(upcoming.getStartsOn());
+        }
+
+        PeladaSeasonRenewalDTO offer(LocalDate today) {
+            if (upcoming != null && (upcoming.isFirstSeason() || upcoming.getClosedAt() != null)) return null;
+            boolean confirmed = hasConfirmedSuccessor();
+            LocalDate defaultStart = suggestedStart(current);
+            if (!confirmed && (today.isBefore(current.endsOn()) || !today.isBefore(defaultStart))) return null;
+
+            PeladaSeason target = confirmed ? upcoming : current;
+            LocalDate defaultEnd = hasAdjacentBackfill() ? upcoming.endsOn() : suggestedEnd(current);
+            LocalDate earliest = today.isAfter(current.getEndsBefore()) ? today : current.getEndsBefore();
+            return new PeladaSeasonRenewalDTO(target.getId(), target.getPeriodRevision(), confirmed,
+                    confirmed ? upcoming.getStartsOn() : defaultStart, confirmed ? upcoming.endsOn() : defaultEnd,
+                    earliest, defaultStart, defaultEnd);
+        }
+    }
+
+    private static void requireEndBefore(LocalDate endsOn, PeladaSeason next) {
+        if (!endsOn.isBefore(next.getStartsOn())) {
+            throw AppException.field("endsOn", "Escolha um fim anterior ao próximo período, que começa em "
+                    + next.getStartsOn().format(DISPLAY_DATE));
+        }
+    }
+
+    private static LocalDate suggestedStart(PeladaSeason previous) {
+        return previous.endsOn().withDayOfYear(1).plusYears(1);
+    }
+
+    private static LocalDate suggestedEnd(PeladaSeason previous) {
+        return previous.endsOn().plusYears(1);
+    }
+
+    static LocalDate localDay(Pelada pelada, Instant now) {
+        return now.atZone(ZoneId.of(pelada.getTimeZone())).toLocalDate();
+    }
+
+    private static LocalDate parseDate(String value, String field) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw AppException.field(field, INVALID_DATE);
+        }
+    }
+}

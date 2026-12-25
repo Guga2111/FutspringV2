@@ -95,6 +95,23 @@ export function makeUpdateFirstSeasonSchema(startsOn: string) {
 }
 export type UpdateFirstSeasonValues = z.infer<ReturnType<typeof makeUpdateFirstSeasonSchema>>
 
+// Mirrors UpdateSeasonRenewalRequestDTO. The server supplies the earliest allowed start.
+export function makeSeasonRenewalSchema(earliestStart: string) {
+  return z.object({
+    seasonId: z.number().int().positive(),
+    revision: z.number().int().nonnegative(),
+    startsOn: z.iso.date("Escolha uma data válida").refine(
+      (date) => date >= earliestStart, "Escolha um início disponível",
+    ),
+    endsOn: z.iso.date("Escolha uma data válida"),
+  }).refine(({ startsOn, endsOn }) => endsOn >= startsOn, {
+    path: ["endsOn"],
+    message: "O fim deve ser no início ou depois dele",
+  })
+}
+
+export type UpdateSeasonRenewalValues = z.infer<ReturnType<typeof makeSeasonRenewalSchema>>
+
 // Client only: destructive actions ask for the pelada's name, typed as it is shown (surrounding spaces ignored)
 function typedName(peladaName: string) {
   return z.string().refine((value) => value.trim() === peladaName.trim(), "Digite o nome da pelada exatamente como aparece")

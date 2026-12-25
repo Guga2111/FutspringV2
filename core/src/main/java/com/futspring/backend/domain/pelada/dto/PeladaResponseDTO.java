@@ -5,6 +5,7 @@ import com.futspring.backend.domain.daily.DailyStatus;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.subscription.dto.SubscriptionSummaryDTO;
 import com.futspring.backend.domain.user.dto.PlayerIdentityDTO;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 
@@ -37,7 +38,8 @@ public record PeladaResponseDTO(
         // next SCHEDULED/CONFIRMED session from today on; only filled by GET /peladas/my and /users/{id}/peladas
         NextDailyDTO nextDaily,
         // only filled by GET /peladas/my and /users/{id}/peladas (null in command responses and without a row)
-        SubscriptionSummaryDTO subscription) {
+        SubscriptionSummaryDTO subscription,
+        @JsonInclude(JsonInclude.Include.NON_NULL) PeladaSeasonRenewalDTO seasonRenewal) {
 
     @Builder
     public record NextDailyDTO(
@@ -63,11 +65,12 @@ public record PeladaResponseDTO(
 
     /** Create/update responses: the caller is an admin (every such route requires it). */
     public static PeladaResponseDTO forAdmin(Pelada pelada, boolean isFinanceManager) {
-        return from(pelada, pelada.getMembers().size(), true, isFinanceManager, null, null);
+        return from(pelada, pelada.getMembers().size(), true, isFinanceManager, null, null, null);
     }
 
     public static PeladaResponseDTO from(Pelada pelada, int memberCount, boolean isAdmin, boolean isFinanceManager,
-                                         NextDailyDTO nextDaily, SubscriptionSummaryDTO subscription) {
+                                         NextDailyDTO nextDaily, SubscriptionSummaryDTO subscription,
+                                         PeladaSeasonRenewalDTO seasonRenewal) {
         return PeladaResponseDTO.builder()
                 .id(pelada.getId())
                 .name(pelada.getName())
@@ -85,6 +88,7 @@ public record PeladaResponseDTO(
                 .isAdmin(isAdmin)
                 .isFinanceManager(isFinanceManager)
                 .nextDaily(nextDaily)
+                .seasonRenewal(seasonRenewal)
                 .subscription(subscription)
                 .build();
     }

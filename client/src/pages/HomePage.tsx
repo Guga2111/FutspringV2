@@ -3,6 +3,7 @@ import { PageContainer } from "@/components/layout/PageContainer"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { BumpAlert } from "@/components/BumpAlert"
+import { SeasonRenewalNotice } from "@/components/home/season/SeasonRenewalNotice"
 import { HomeBanner } from "@/components/home/HomeBanner"
 import { HomeNumbers } from "@/components/home/HomeNumbers"
 import { HomeReadError } from "@/components/home/HomeReadError"
@@ -48,6 +49,9 @@ export default function HomePage() {
     <div className="page-enter flex flex-1 flex-col">
       <PageContainer className="lg:px-6">
         <HomeBanner onCreatePelada={openCreatePelada} />
+        {peladas.map((pelada) => pelada.isAdmin && pelada.seasonRenewal && (
+          <SeasonRenewalNotice key={pelada.id} pelada={pelada} renewal={pelada.seasonRenewal} />
+        ))}
         {upcoming.map((pelada) =>
           pelada.nextDaily.bump ? (
             <BumpAlert key={pelada.id} bump={pelada.nextDaily.bump} timeZone={pelada.timeZone}

@@ -83,7 +83,7 @@ class PeladaServiceImageTest {
                 subscriptionGuard,
                 new PeladaSummaryAssembler(peladaRepository, dailyRepository, attendanceRepository, bumpRepository,
                         mensalistaRepository, subscriptionGuard, mock(com.futspring.backend.domain.finance.FinancePreservation.class),
-                        java.time.Clock.fixed(java.time.Instant.parse("2026-11-15T01:00:00Z"), java.time.ZoneOffset.UTC)),
+                        mock(PeladaSeasonRepository.class), java.time.Clock.fixed(java.time.Instant.parse("2026-11-15T01:00:00Z"), java.time.ZoneOffset.UTC)),
                 mock(PeladaSeasonRepository.class),
                 java.time.Clock.fixed(java.time.Instant.parse("2027-01-01T01:00:00Z"), java.time.ZoneOffset.UTC));
 

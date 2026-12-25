@@ -11,7 +11,7 @@
 - `spring.flyway.baseline-on-migrate=true` + `baseline-version=1`: a database that already has tables but no `flyway_schema_history` (production, an old dev volume) is marked as V1 without running it, and only later versions run. An empty database runs V1 and builds the whole schema.
 - `V1__baseline.sql` is the schema Hibernate generated from the entities on 2026-10-03 (PostgreSQL 15, `pg_dump --schema-only`), not a dump of production. Production's tables were built by `ddl-auto=update` from the same entities. Checked against a copy of production on 2026-10-04: same columns and constraints, except two leftover nullable columns `daily_awards.puskas_winner_id` / `wiltball_winner_id` (all null, FKs to `users`) that no entity maps; V4 drops them.
 - Production (Supabase), dev (`docker-compose.dev.yml`) and the migration tests all run PostgreSQL 17, which Flyway 12 supports (no "newer than this version" warning).
-- Tests: H2 `create-drop` with Flyway disabled for the unit/integration tests; `FlywayMigrationTest` (Testcontainers, `postgres:17-alpine` like production, skipped without Docker) runs every migration on an empty Postgres and validates it against the entities; `MigrationDataTest` exercises upgrades against production-shaped rows, including the V26 season backfill and slot constraints and the V27 first-season constraints.
+- Tests: H2 `create-drop` with Flyway disabled for the unit/integration tests; `FlywayMigrationTest` (Testcontainers, `postgres:17-alpine` like production, skipped without Docker) runs every migration on an empty Postgres and validates it against the entities. It also covers V28 rollover and concurrent confirmation. `MigrationDataTest` exercises upgrades against production-shaped rows, including the V26 backfill of historical and future scheduled sessions, slot constraints and the V27 first-season constraints.
 
 | Version | What it does |
 |---------|--------------|
@@ -42,6 +42,7 @@
 | V25 | Adds `users.row_version BIGINT NOT NULL DEFAULT 0` for JPA optimistic locking; existing credentials and revocation counters unchanged; additive |
 | V26 | Creates `pelada_seasons` with disjoint date intervals per pelada. Backfills sessions into their local calendar years and adds nullable `dailies.season_id` with a same-pelada foreign key. A slot exclusion constraint prevents new duplicates while preserving all historical rows and aggregates. Additive |
 | V27 | Marks the season created with a pelada. A partial unique index allows one such row per pelada and a check limits it to the starting year. Existing rows default to unmarked. Additive |
+| V28 | Adds the closure timestamp, confirmation flag and period revision. Pending offers use the last period that has started and the next stored period in the pelada calendar. Adds indexes for finding eligible and recent seasons, with no historical period rewrites. Additive |
 
 V26 requires `btree_gist`, a trusted PostgreSQL extension. The migration role must be able to install it, or it must already be installed. The backfill and exclusion-index creation take table locks on `dailies` until the migration commits. Schedule the migration for a quiet window if session writes are active. The previous binary can still create sessions with a null `season_id`. Those sessions remain in all-time history until the season-assignment flow explicitly classifies them.
 

@@ -32,6 +32,7 @@
 
 - `src/test/resources/application.properties` **replaces** the main file: H2 in PostgreSQL mode, `create-drop`, Flyway off, a fixed JWT secret, 1 h TTL, uploads in a temp dir, the same management settings on a random port, Hibernate statistics on (for `QueryCounter`). A property a test needs is repeated there.
 - Time comes from the injected `Clock`: tests fix or mock it (`Clock.fixed`, `@MockitoBean Clock`).
+- The season rollover job runs every minute by default. Tests set `app.seasons.rollover-cron=-` to keep background queries out of Hibernate statistics. `FlywayMigrationTest` calls the job directly against PostgreSQL with a fixed instant for each rollover step.
 - Tests keep plain-text logs.
 
 ## Helpers
