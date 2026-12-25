@@ -24,9 +24,12 @@ const routes: [RegExp, Handler][] = [
   [/^\/peladas\/my$/, () => f.myPeladas],
   [/^\/peladas\/(\d+)$/, () => f.peladaDetail],
   [/^\/peladas\/\d+\/dailies$/, () => f.dailies],
-  [/^\/peladas\/\d+\/ranking$/, () => f.ranking],
+  [/^\/peladas\/\d+\/seasons$/, () => f.seasons],
+  [/^\/peladas\/\d+\/ranking$/, (_, url) => url.searchParams.get("seasonId") === "2" ? [] : f.ranking],
   [/^\/peladas\/\d+\/awards$/, () => f.awards],
-  [/^\/peladas\/\d+\/attendance$/, () => f.attendance],
+  [/^\/peladas\/\d+\/attendance$/, (_, url) => url.searchParams.get("seasonId") === "2"
+    ? { from: "2025-01-01", to: "2025-12-31", totalSessions: 0, rows: [] }
+    : f.attendance],
   [/^\/peladas\/\d+\/members\/(\d+)\/history$/, (m, url) =>
     f.playerHistory(Number(m[1]), url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : null)],
   [/^\/peladas\/\d+\/members\/(\d+)\/stats$/, (m) => f.playerPeladaStats(Number(m[1]))],

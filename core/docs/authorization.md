@@ -76,6 +76,9 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 | No unique constraint on `user_daily_stats(daily_id, user_id)` / `player_match_stats(match_id, user_id)` (the code never writes duplicates, but the database doesn't enforce it). Check production for duplicates before adding them | `V1__baseline.sql` |
 | A logout ends the refresh session, not the access token already issued: it stays valid until it expires (`JWT_EXPIRATION_MS`; the default is still 7 days, production sets 15 min through the GitHub variable) | `JwtService`, `JWT_EXPIRATION_MS` |
 
+
+Season catalog and statistics reads require current pelada membership. A supplied season id is resolved by both id and pelada, after the membership check. Player history and totals also require the player to be a current member of that pelada.
+
 ## Antipatterns
 
 Don't introduce these. Numbers are shared by the whole backend ([index](conventions.md#antipatterns-by-topic)). "Found in" lists where one still exists: fix it when the change is small, otherwise tell the user.

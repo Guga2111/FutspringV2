@@ -17,16 +17,16 @@ interface LoadedResult {
 
 // Loads the pelada's attendance ranking; idle until `enabled` (the dialog's first open).
 // Results are keyed by request, so another pelada's ranking never shows for this one.
-export function usePeladaAttendance(peladaId: number, enabled: boolean): PeladaAttendanceState {
+export function usePeladaAttendance(peladaId: number, enabled: boolean, seasonId: number): PeladaAttendanceState {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<LoadedResult | null>(null)
-  const requestKey = `${peladaId}:${attempt}`
+  const requestKey = `${peladaId}:${seasonId}:${attempt}`
 
   useEffect(() => {
     if (!enabled) return
 
     let cancelled = false
-    getPeladaAttendance(peladaId)
+    getPeladaAttendance(peladaId, seasonId)
       .then((data) => {
         if (!cancelled) setResult({ requestKey, data, error: false })
       })
@@ -37,7 +37,7 @@ export function usePeladaAttendance(peladaId: number, enabled: boolean): PeladaA
     return () => {
       cancelled = true
     }
-  }, [peladaId, enabled, requestKey])
+  }, [peladaId, enabled, seasonId, requestKey])
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
 

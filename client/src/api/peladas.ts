@@ -1,6 +1,6 @@
 import apiClient from "./client"
-import type { PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
-import type { InterseasonPolicyValues, UpdateFirstSeasonValues, UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import type { PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import { peladaSeasonCatalogSchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -154,31 +154,36 @@ export async function searchUsers(q: string): Promise<PublicUser[]> {
   return response.data
 }
 
-export async function getRanking(peladaId: number): Promise<RankingDTO[]> {
-  const response = await apiClient.get<RankingDTO[]>(`/api/v1/peladas/${peladaId}/ranking`)
+export async function getPeladaSeasons(peladaId: number, page = 0): Promise<PeladaSeasonCatalog> {
+  const response = await apiClient.get<unknown>(`/api/v1/peladas/${peladaId}/seasons`, { params: { page } })
+  return peladaSeasonCatalogSchema.parse(response.data)
+}
+
+export async function getRanking(peladaId: number, seasonId?: number): Promise<RankingDTO[]> {
+  const response = await apiClient.get<RankingDTO[]>(`/api/v1/peladas/${peladaId}/ranking`, { params: { seasonId } })
   return response.data
 }
 
-export async function getPeladaAwards(peladaId: number): Promise<PeladaAwards> {
-  const r = await apiClient.get<PeladaAwards>(`/api/v1/peladas/${peladaId}/awards`)
+export async function getPeladaAwards(peladaId: number, seasonId?: number): Promise<PeladaAwards> {
+  const r = await apiClient.get<PeladaAwards>(`/api/v1/peladas/${peladaId}/awards`, { params: { seasonId } })
   return r.data
 }
 
-export async function getPlayerPeladaStats(peladaId: number, userId: number): Promise<PlayerPeladaStatsDTO> {
-  const r = await apiClient.get<PlayerPeladaStatsDTO>(`/api/v1/peladas/${peladaId}/members/${userId}/stats`)
+export async function getPlayerPeladaStats(peladaId: number, userId: number, seasonId?: number): Promise<PlayerPeladaStatsDTO> {
+  const r = await apiClient.get<PlayerPeladaStatsDTO>(`/api/v1/peladas/${peladaId}/members/${userId}/stats`, { params: { seasonId } })
   return r.data
 }
 
 // limit = last N sessions (1–100); null = every session
-export async function getPlayerPeladaHistory(peladaId: number, userId: number, limit: number | null): Promise<PlayerPeladaHistoryDTO> {
+export async function getPlayerPeladaHistory(peladaId: number, userId: number, limit: number | null, seasonId?: number): Promise<PlayerPeladaHistoryDTO> {
   const r = await apiClient.get<PlayerPeladaHistoryDTO>(`/api/v1/peladas/${peladaId}/members/${userId}/history`, {
-    params: limit !== null ? { limit } : undefined,
+    params: { limit, seasonId },
   })
   return r.data
 }
 
-// Attendance ranking of the last 6 months (finalized sessions only)
-export async function getPeladaAttendance(peladaId: number): Promise<PeladaAttendanceDTO> {
-  const r = await apiClient.get<PeladaAttendanceDTO>(`/api/v1/peladas/${peladaId}/attendance`)
+// Without a seasonId, attendance uses the legacy six-month window.
+export async function getPeladaAttendance(peladaId: number, seasonId?: number): Promise<PeladaAttendanceDTO> {
+  const r = await apiClient.get<PeladaAttendanceDTO>(`/api/v1/peladas/${peladaId}/attendance`, { params: { seasonId } })
   return r.data
 }

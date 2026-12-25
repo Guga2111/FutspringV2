@@ -1,6 +1,9 @@
 package com.futspring.backend.domain.stats;
 
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
+import com.futspring.backend.domain.stats.model.UserDailyStatsRepository.SeasonTotals;
+import org.springframework.transaction.annotation.Isolation;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStars;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStarsRepository;
 import com.futspring.backend.domain.pelada.PeladaRepository;
@@ -41,30 +44,44 @@ public class RankingService {
     private final UserRepository userRepository;
     private final UserDailyStatsRepository userDailyStatsRepository;
     private final PeladaPlayerStarsRepository playerStarsRepository;
+    private final PeladaSeasonCatalog seasons;
 
     @Transactional(readOnly = true)
-    public List<RankingDTO> getRanking(Long peladaId, String callerEmail) {
+    public List<RankingDTO> getRanking(Long peladaId, Long seasonId, String callerEmail) {
         User caller = userAuthHelper.getAuthenticatedUser(callerEmail);
         Pelada pelada = findPelada(peladaId);
         accessHelper.requireMember(pelada, caller);
 
-        // Rankings with their users in one query; members without a ranking row show zeros
-        Map<Long, Ranking> rankingByUserId = rankingRepository.findByPeladaWithUser(pelada).stream()
-                .collect(Collectors.toMap(r -> r.getUser().getId(), r -> r));
+        var season = seasons.resolve(pelada, seasonId);
+        List<RankingDTO> rows;
+        if (season == null) {
+            Map<Long, Ranking> rankingByUserId = rankingRepository.findByPeladaWithUser(pelada).stream()
+                    .collect(Collectors.toMap(r -> r.getUser().getId(), r -> r));
+            rows = pelada.getMembers().stream()
+                    .map(member -> {
+                        Ranking ranking = rankingByUserId.get(member.getId());
+                        return ranking != null ? RankingDTO.fromRanking(ranking) : RankingDTO.fromUser(member);
+                    })
+                    .filter(row -> seasonId == null || row.matchesPlayed() > 0)
+                    .toList();
+        } else {
+            Map<Long, SeasonTotals> totals = userDailyStatsRepository.aggregateSeason(peladaId, season.getId(), null)
+                    .stream().collect(Collectors.toMap(SeasonTotals::getUserId, row -> row));
+            rows = pelada.getMembers().stream()
+                    .filter(member -> totals.containsKey(member.getId()))
+                    .map(member -> RankingDTO.fromSeason(member, totals.get(member.getId())))
+                    .toList();
+        }
 
-        return pelada.getMembers().stream()
-                .map(member -> {
-                    Ranking ranking = rankingByUserId.get(member.getId());
-                    return ranking != null ? RankingDTO.fromRanking(ranking) : RankingDTO.fromUser(member);
-                })
+        return rows.stream()
                 .sorted(Comparator.comparingInt(RankingDTO::goals).reversed()
                         .thenComparing(Comparator.comparingInt(RankingDTO::assists).reversed())
                         .thenComparing(RankingDTO::username, String.CASE_INSENSITIVE_ORDER))
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
-    public PlayerPeladaStatsDTO getPlayerPeladaStats(Long peladaId, Long userId, String callerEmail) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PlayerPeladaStatsDTO getPlayerPeladaStats(Long peladaId, Long userId, Long seasonId, String callerEmail) {
         User caller = userAuthHelper.getAuthenticatedUser(callerEmail);
         Pelada pelada = findPelada(peladaId);
         accessHelper.requireMember(pelada, caller);
@@ -75,9 +92,23 @@ public class RankingService {
             throw new AppException(HttpStatus.NOT_FOUND, "Jogador não encontrado nesta pelada");
         }
 
-        Ranking ranking = rankingRepository.findByPeladaAndUser(pelada, targetUser).orElse(null);
-        // The four award counts in one query
-        Map<String, Integer> awards = dailyAwardRepository.countAwardsByUserAndPelada(userId, peladaId).stream()
+        var season = seasons.resolve(pelada, seasonId);
+        RankingDTO ranking;
+        int matchWins;
+        List<Object[]> awardRows;
+        if (season == null) {
+            ranking = rankingRepository.findByPeladaAndUser(pelada, targetUser)
+                    .map(RankingDTO::fromRanking).orElseGet(() -> RankingDTO.fromUser(targetUser));
+            matchWins = userDailyStatsRepository.sumMatchWinsByUserAndPelada(targetUser, pelada);
+            awardRows = dailyAwardRepository.countAwardsByUserAndPelada(userId, peladaId);
+        } else {
+            SeasonTotals totals = userDailyStatsRepository.aggregateSeason(peladaId, season.getId(), userId)
+                    .stream().findFirst().orElse(null);
+            ranking = totals == null ? RankingDTO.fromUser(targetUser) : RankingDTO.fromSeason(targetUser, totals);
+            matchWins = totals == null ? 0 : Math.toIntExact(totals.getMatchWins());
+            awardRows = dailyAwardRepository.countSeasonAwardsByPlayer(peladaId, season.getId(), userId);
+        }
+        Map<String, Integer> awards = awardRows.stream()
                 .collect(Collectors.toMap(row -> (String) row[0], row -> ((Number) row[1]).intValue()));
 
         return PlayerPeladaStatsDTO.builder()
@@ -85,11 +116,11 @@ public class RankingService {
                 .stars(playerStarsRepository.findByPeladaAndUser(pelada, targetUser)
                         .map(PeladaPlayerStars::getStars)
                         .orElse(PeladaPlayerStars.DEFAULT_STARS))
-                .goals(ranking != null ? ranking.getGoals() : 0)
-                .assists(ranking != null ? ranking.getAssists() : 0)
-                .matchesPlayed(ranking != null ? ranking.getMatchesPlayed() : 0)
-                .wins(ranking != null ? ranking.getWins() : 0)
-                .matchWins(userDailyStatsRepository.sumMatchWinsByUserAndPelada(targetUser, pelada))
+                .goals(ranking.goals())
+                .assists(ranking.assists())
+                .matchesPlayed(ranking.matchesPlayed())
+                .wins(ranking.wins())
+                .matchWins(matchWins)
                 .artilheiroWins(awards.getOrDefault("ARTILHEIRO", 0))
                 .garcomWins(awards.getOrDefault("GARCOM", 0))
                 .puskasWins(awards.getOrDefault("PUSKAS", 0))
@@ -100,8 +131,9 @@ public class RankingService {
     public static final int MAX_HISTORY_LIMIT = 100;
 
     // limit = last N sessions (1..MAX_HISTORY_LIMIT); null = every session
-    @Transactional(readOnly = true)
-    public PlayerPeladaHistoryDTO getPlayerPeladaHistory(Long peladaId, Long userId, Integer limit, String callerEmail) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PlayerPeladaHistoryDTO getPlayerPeladaHistory(
+            Long peladaId, Long userId, Integer limit, Long seasonId, String callerEmail) {
         if (limit != null && (limit < 1 || limit > MAX_HISTORY_LIMIT)) {
             throw new AppException(HttpStatus.BAD_REQUEST,
                     "O limite deve estar entre 1 e " + MAX_HISTORY_LIMIT);
@@ -116,9 +148,12 @@ public class RankingService {
             throw new AppException(HttpStatus.NOT_FOUND, "Jogador não encontrado nesta pelada");
         }
 
+        seasons.resolve(pelada, seasonId);
         Pageable pageable = limit != null ? PageRequest.of(0, limit) : Pageable.unpaged();
-        List<PlayerPeladaHistoryDTO.Row> rows = userDailyStatsRepository
-                .findHistoryByUserAndPelada(userId, peladaId, pageable).stream()
+        var history = seasonId == null
+                ? userDailyStatsRepository.findHistoryByUserAndPelada(userId, peladaId, pageable)
+                : userDailyStatsRepository.findScopedHistory(userId, peladaId, seasonId, pageable);
+        List<PlayerPeladaHistoryDTO.Row> rows = history.stream()
                 .map(uds -> PlayerPeladaHistoryDTO.Row.builder()
                         .dailyId(uds.getDaily().getId())
                         .date(uds.getDaily().getDailyDate())
@@ -130,9 +165,12 @@ public class RankingService {
                         .build())
                 .collect(Collectors.toList());
 
-        long totalSessions = limit != null && rows.size() == limit
-                ? userDailyStatsRepository.countHistoryByUserAndPelada(userId, peladaId)
-                : rows.size();
+        long totalSessions = rows.size();
+        if (limit != null && rows.size() == limit) {
+            totalSessions = seasonId == null
+                    ? userDailyStatsRepository.countHistoryByUserAndPelada(userId, peladaId)
+                    : userDailyStatsRepository.countScopedHistory(userId, peladaId, seasonId);
+        }
 
         return PlayerPeladaHistoryDTO.builder()
                 .userId(userId)

@@ -10,6 +10,9 @@ import type { BulkMemberAction } from "@/utils/bulkMemberActions"
 import { useAuth } from "@/hooks/useAuth"
 import { useIsMobile } from "@/hooks/useIsMobile"
 import { useMobileHeader, useRefresh } from "@/hooks/useMobileShell"
+import { getPeladaAwards, getRanking } from "@/api/peladas"
+import { usePeladaSeasons } from "@/components/pelada/hooks/usePeladaSeasons"
+import { useSeasonStatistics } from "@/components/pelada/hooks/useSeasonStatistics"
 import { usePeladaDetail } from "@/components/pelada/hooks/usePeladaDetail"
 import { usePeladaActions } from "@/components/pelada/hooks/usePeladaActions"
 import type { PeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
@@ -50,6 +53,9 @@ export default function PeladaDetailPage() {
 
   const detail = usePeladaDetail(id)
   const { pelada, loading, accessDenied, refetchDailies, mergeDaily, mergeMembers, dropMembers } = detail
+  const seasons = usePeladaSeasons(pelada?.id, ownHeader)
+  const ranking = useSeasonStatistics(getRanking, pelada?.id, area === "members" ? undefined : area === "ranking" ? seasons.seasonId : null)
+  const awards = useSeasonStatistics(getPeladaAwards, pelada?.id, area === "awards" ? seasons.seasonId : null)
   const actions = usePeladaActions(pelada, refetchDailies, mergeDaily, mergeMembers, dropMembers)
 
   const [invitationVersion, setInvitationVersion] = useState(0)
@@ -80,7 +86,9 @@ export default function PeladaDetailPage() {
     pelada: pelada ? { image: pelada.image } : undefined,
     subtitle: chat && pelada ? `${memberCount} ${memberCount === 1 ? "membro" : "membros"}` : undefined,
   })
-  useRefresh(detail.refetch)
+  useRefresh(async () => {
+    await Promise.all([detail.refetch(), ownHeader && seasons.refetch(), ranking.refetch(), awards.refetch()])
+  })
 
   // the "+" of the mobile tabs opens a form here through the router state, once: closing it clears the state
   const intent = pelada ? createIntent(location.state) : null
@@ -138,6 +146,15 @@ export default function PeladaDetailPage() {
       ...detail,
       ...actions,
       pelada,
+      seasons,
+      ranking: ranking.data ?? [],
+      rankingLoading: ranking.loading || (ownHeader && seasons.loading),
+      rankingFailed: ranking.failed,
+      refetchRanking: ranking.refetch,
+      awards: awards.data,
+      awardsLoading: awards.loading || seasons.loading,
+      awardsFailed: awards.failed,
+      refetchAwards: awards.refetch,
       isAdmin,
       isCreator,
       role,
@@ -242,7 +259,7 @@ export default function PeladaDetailPage() {
     <div className="page-enter flex flex-1 flex-col">
       {content}
 
-      {pelada && historyMounted && (
+      {pelada && historyMounted && (area !== "ranking" || seasons.seasonId !== null) && (
         <Suspense fallback={null}>
           <PlayerHistoryDialog
             open={historyOpen}
@@ -250,6 +267,7 @@ export default function PeladaDetailPage() {
             peladaId={pelada.id}
             members={pelada.members}
             initialUserId={historyUserId}
+            seasonId={area === "ranking" ? seasons.seasonId ?? undefined : undefined}
           />
         </Suspense>
       )}

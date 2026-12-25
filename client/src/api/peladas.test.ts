@@ -9,6 +9,7 @@ import {
   uploadPeladaImage,
   searchUsers,
   getPeladaAttendance,
+  getPeladaSeasons,
   setMensalista,
   setAdmins,
   setMensalistas,
@@ -62,9 +63,25 @@ describe('getPeladaAttendance', () => {
     const mockGet = vi.mocked(apiClient.get)
     mockGet.mockResolvedValue({ data: { totalSessions: 0, rows: [] } })
 
-    await getPeladaAttendance(7)
+    await getPeladaAttendance(7, 23)
+    await getPeladaAttendance(7, 0)
 
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/peladas/7/attendance')
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/peladas/7/attendance', { params: { seasonId: 23 } })
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/peladas/7/attendance', { params: { seasonId: 0 } })
+  })
+})
+
+describe("getPeladaSeasons", () => {
+  it("validates the paged catalog and preserves its default", async () => {
+    const season = { id: 9, startsOn: "2026-01-01", endsOn: "2026-10-30" }
+    const catalog = { defaultSeason: season, interseason: true, seasons: [], hasMore: false }
+    const mockGet = vi.mocked(apiClient.get)
+    mockGet.mockResolvedValueOnce({ data: catalog })
+    await expect(getPeladaSeasons(7, 1)).resolves.toEqual(catalog)
+    expect(mockGet).toHaveBeenCalledWith("/api/v1/peladas/7/seasons", { params: { page: 1 } })
+
+    mockGet.mockResolvedValueOnce({ data: { ...catalog, defaultSeason: { ...season, startsOn: "2026-02-30" } } })
+    await expect(getPeladaSeasons(7)).rejects.toThrow()
   })
 })
 

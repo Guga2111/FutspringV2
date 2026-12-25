@@ -26,18 +26,19 @@ interface LoadedResult {
 export function usePlayerPeladaHistory(
   peladaId: number,
   userId: number | null,
-  limit: number | null
+  limit: number | null,
+  seasonId?: number,
 ): PlayerPeladaHistoryState {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<LoadedResult | null>(null)
-  const playerKey = `${peladaId}:${userId}`
+  const playerKey = `${peladaId}:${userId}:${seasonId}`
   const requestKey = `${playerKey}:${limit}:${attempt}`
 
   useEffect(() => {
     if (userId === null) return
 
     let cancelled = false
-    getPlayerPeladaHistory(peladaId, userId, limit)
+    getPlayerPeladaHistory(peladaId, userId, limit, seasonId)
       .then((history) => {
         if (cancelled) return
         setResult({
@@ -56,7 +57,7 @@ export function usePlayerPeladaHistory(
     return () => {
       cancelled = true
     }
-  }, [peladaId, userId, limit, playerKey, requestKey])
+  }, [peladaId, userId, limit, seasonId, playerKey, requestKey])
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
 

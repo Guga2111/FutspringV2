@@ -143,3 +143,16 @@ export const playerStarsSchema = z.object({
   stars: z.number().int().min(1, "Mínimo de 1 estrela").max(5, "Máximo de 5 estrelas"),
 })
 export type PlayerStarsValues = z.infer<typeof playerStarsSchema>
+
+const seasonPeriodSchema = z.object({
+  id: z.number().int().positive(),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+})
+
+export const peladaSeasonCatalogSchema = z.object({
+  defaultSeason: seasonPeriodSchema.nullable(),
+  interseason: z.boolean(),
+  seasons: z.array(seasonPeriodSchema),
+  hasMore: z.boolean(),
+})

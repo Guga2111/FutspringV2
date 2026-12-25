@@ -1,6 +1,7 @@
 package com.futspring.backend.domain.pelada;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +14,11 @@ import java.util.Optional;
 
 interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
     Optional<PeladaSeason> findFirstByPeladaIdAndStartsOnLessThanEqualOrderByStartsOnDesc(Long peladaId, LocalDate date);
+
+    Optional<PeladaSeason> findByIdAndPeladaId(Long id, Long peladaId);
+
+    Slice<PeladaSeason> findByPeladaIdAndStartsOnLessThanEqualOrderByStartsOnDesc(
+            Long peladaId, LocalDate today, Pageable pageable);
 
     @Modifying
     @Query("""

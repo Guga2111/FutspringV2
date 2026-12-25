@@ -87,6 +87,26 @@ public interface UserDailyStatsRepository extends JpaRepository<UserDailyStats, 
         """)
     List<Object[]> aggregateRankingByUsersAndPelada(@Param("users") Collection<User> users, @Param("pelada") Pelada pelada);
 
+    interface SeasonTotals {
+        Long getUserId();
+        long getGoals();
+        long getAssists();
+        long getMatchesPlayed();
+        long getSessionWins();
+        long getMatchWins();
+    }
+
+    @Query("""
+        SELECT uds.user.id AS userId, SUM(uds.goals) AS goals, SUM(uds.assists) AS assists,
+               SUM(uds.matchesPlayed) AS matchesPlayed, SUM(uds.wins) AS matchWins,
+               SUM(CASE WHEN uds.wonSession = true THEN 1 ELSE 0 END) AS sessionWins
+        FROM UserDailyStats uds
+        WHERE uds.daily.pelada.id = :peladaId AND uds.daily.seasonId = :seasonId
+          AND uds.daily.status = FINISHED AND (:userId IS NULL OR uds.user.id = :userId)
+        GROUP BY uds.user.id
+        """)
+    List<SeasonTotals> aggregateSeason(Long peladaId, Long seasonId, Long userId);
+
     // Batch aggregate for Stats rebuild (global)
     @Query("""
         SELECT uds.user.id,
@@ -114,6 +134,25 @@ public interface UserDailyStatsRepository extends JpaRepository<UserDailyStats, 
 
     @Query("SELECT COUNT(uds) FROM UserDailyStats uds WHERE uds.user.id = :userId AND uds.daily.pelada.id = :peladaId")
     long countHistoryByUserAndPelada(@Param("userId") Long userId, @Param("peladaId") Long peladaId);
+
+    String SCOPED_HISTORY = """
+        WHERE uds.user.id = :userId AND d.pelada.id = :peladaId AND d.status = FINISHED
+          AND (:seasonId = 0 OR d.seasonId = :seasonId)
+        """;
+
+    @Query("SELECT uds FROM UserDailyStats uds JOIN FETCH uds.daily d " + SCOPED_HISTORY
+            + " ORDER BY d.dailyDate DESC, d.id DESC")
+    List<UserDailyStats> findScopedHistory(Long userId, Long peladaId, Long seasonId, Pageable pageable);
+
+    @Query("SELECT COUNT(uds) FROM UserDailyStats uds JOIN uds.daily d " + SCOPED_HISTORY)
+    long countScopedHistory(Long userId, Long peladaId, Long seasonId);
+
+    @Query("""
+        SELECT uds.user.id, COUNT(uds) FROM UserDailyStats uds JOIN uds.daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED AND (:seasonId = 0 OR d.seasonId = :seasonId)
+        GROUP BY uds.user.id
+        """)
+    List<Object[]> countScopedAttendance(Long peladaId, Long seasonId);
 
     // [userId, sessionsAttended] over the pelada's sessions with `status` dated in [from, to], one grouped query
     @Query("""

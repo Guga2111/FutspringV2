@@ -13,6 +13,7 @@ import com.futspring.backend.domain.pelada.dto.PeladaFirstSeasonDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaMemberDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
+import com.futspring.backend.domain.pelada.dto.PeladaSeasonCatalogDTO;
 import com.futspring.backend.domain.pelada.dto.SetAdminRequestDTO;
 import com.futspring.backend.domain.pelada.dto.SetMensalistaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.TransferCreatorRequestDTO;
@@ -51,6 +52,7 @@ public class PeladaController {
     private final ChatService chatService;
     private final AwardsService awardsService;
     private final AttendanceService attendanceService;
+    private final PeladaSeasonCatalog seasonCatalog;
 
     @PostMapping
     public ResponseEntity<PeladaResponseDTO> createPelada(
@@ -206,21 +208,32 @@ public class PeladaController {
         return ResponseEntity.ok(peladaMemberService.transferCreator(id, request.userId(), email));
     }
 
+    @GetMapping("/{id}/seasons")
+    public ResponseEntity<PeladaSeasonCatalogDTO> getSeasons(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @AuthenticationPrincipal String email
+    ) {
+        return ResponseEntity.ok(seasonCatalog.list(id, page, email));
+    }
+
     @GetMapping("/{id}/ranking")
     public ResponseEntity<List<RankingDTO>> getRanking(
             @PathVariable Long id,
+            @RequestParam(required = false) Long seasonId,
             @AuthenticationPrincipal String email
     ) {
-        return ResponseEntity.ok(rankingService.getRanking(id, email));
+        return ResponseEntity.ok(rankingService.getRanking(id, seasonId, email));
     }
 
     @GetMapping("/{id}/members/{userId}/stats")
     public ResponseEntity<PlayerPeladaStatsDTO> getPlayerPeladaStats(
             @PathVariable Long id,
             @PathVariable Long userId,
+            @RequestParam(required = false) Long seasonId,
             @AuthenticationPrincipal String email
     ) {
-        return ResponseEntity.ok(rankingService.getPlayerPeladaStats(id, userId, email));
+        return ResponseEntity.ok(rankingService.getPlayerPeladaStats(id, userId, seasonId, email));
     }
 
     @GetMapping("/{id}/members/{userId}/history")
@@ -228,25 +241,28 @@ public class PeladaController {
             @PathVariable Long id,
             @PathVariable Long userId,
             @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) Long seasonId,
             @AuthenticationPrincipal String email
     ) {
-        return ResponseEntity.ok(rankingService.getPlayerPeladaHistory(id, userId, limit, email));
+        return ResponseEntity.ok(rankingService.getPlayerPeladaHistory(id, userId, limit, seasonId, email));
     }
 
     @GetMapping("/{id}/attendance")
     public ResponseEntity<PeladaAttendanceDTO> getAttendanceRanking(
             @PathVariable Long id,
+            @RequestParam(required = false) Long seasonId,
             @AuthenticationPrincipal String email
     ) {
-        return ResponseEntity.ok(attendanceService.getAttendanceRanking(id, email));
+        return ResponseEntity.ok(attendanceService.getAttendanceRanking(id, seasonId, email));
     }
 
     @GetMapping("/{id}/awards")
     public ResponseEntity<PeladaAwardsDTO> getAwards(
             @PathVariable Long id,
+            @RequestParam(required = false) Long seasonId,
             @AuthenticationPrincipal String email
     ) {
-        return ResponseEntity.ok(awardsService.getAwards(id, email));
+        return ResponseEntity.ok(awardsService.getAwards(id, seasonId, email));
     }
 
     @GetMapping("/{id}/messages")

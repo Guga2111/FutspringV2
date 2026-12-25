@@ -3,6 +3,7 @@ package com.futspring.backend.domain.stats;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStarsRepository;
 import com.futspring.backend.domain.daily.Daily;
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
@@ -53,6 +54,9 @@ class RankingServiceTest {
     @Mock
     PeladaPlayerStarsRepository playerStarsRepository;
 
+    @Mock
+    PeladaSeasonCatalog seasons;
+
     RankingService rankingService;
 
     User admin;
@@ -62,7 +66,7 @@ class RankingServiceTest {
 
     @BeforeEach
     void setUp() {
-        rankingService = new RankingService(peladaRepository, userAuthHelper, new PeladaAccessHelper(peladaRepository), rankingRepository, dailyAwardRepository, userRepository, userDailyStatsRepository, playerStarsRepository);
+        rankingService = new RankingService(peladaRepository, userAuthHelper, new PeladaAccessHelper(peladaRepository), rankingRepository, dailyAwardRepository, userRepository, userDailyStatsRepository, playerStarsRepository, seasons);
 
         admin = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(1L).email("admin@example.com").username("admin").password("hash").build();
         player = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(2L).email("player@example.com").username("player").password("hash").build();
@@ -96,7 +100,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(rankingRepository.findByPeladaWithUser(pelada)).thenReturn(List.of(ranking));
 
-        List<RankingDTO> result = rankingService.getRanking(10L, "admin@example.com");
+        List<RankingDTO> result = rankingService.getRanking(10L, null, "admin@example.com");
 
         assertThat(result).isNotEmpty();
         RankingDTO adminRank = result.stream()
@@ -112,7 +116,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(rankingRepository.findByPeladaWithUser(pelada)).thenReturn(Collections.emptyList());
 
-        List<RankingDTO> result = rankingService.getRanking(10L, "admin@example.com");
+        List<RankingDTO> result = rankingService.getRanking(10L, null, "admin@example.com");
 
         assertThat(result).hasSize(2); // both members included
         result.forEach(r -> {
@@ -130,7 +134,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(rankingRepository.findByPeladaWithUser(pelada)).thenReturn(List.of(r1, r2));
 
-        List<RankingDTO> result = rankingService.getRanking(10L, "admin@example.com");
+        List<RankingDTO> result = rankingService.getRanking(10L, null, "admin@example.com");
 
         // Both have 5 goals, player has more assists so should be first
         assertThat(result.get(0).userId()).isEqualTo(2L);
@@ -143,7 +147,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(rankingRepository.findByPeladaWithUser(pelada)).thenReturn(Collections.emptyList());
 
-        List<RankingDTO> result = rankingService.getRanking(10L, "admin@example.com");
+        List<RankingDTO> result = rankingService.getRanking(10L, null, "admin@example.com");
 
         // pelada has 2 members: admin and player
         assertThat(result).hasSize(2);
@@ -155,7 +159,7 @@ class RankingServiceTest {
     void getRanking_callerNotFound_throwsUnauthorized() {
         when(userAuthHelper.getAuthenticatedUser("ghost@example.com")).thenThrow(new AppException(HttpStatus.NOT_FOUND, "User not found"));
 
-        assertThatThrownBy(() -> rankingService.getRanking(10L, "ghost@example.com"))
+        assertThatThrownBy(() -> rankingService.getRanking(10L, null, "ghost@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -165,7 +169,7 @@ class RankingServiceTest {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> rankingService.getRanking(999L, "admin@example.com"))
+        assertThatThrownBy(() -> rankingService.getRanking(999L, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -175,7 +179,7 @@ class RankingServiceTest {
         when(userAuthHelper.getAuthenticatedUser("out@example.com")).thenReturn(outsider);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
 
-        assertThatThrownBy(() -> rankingService.getRanking(10L, "out@example.com"))
+        assertThatThrownBy(() -> rankingService.getRanking(10L, null, "out@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
     }
@@ -189,7 +193,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(rankingRepository.findByPeladaWithUser(pelada)).thenReturn(List.of(r1, r2));
 
-        List<RankingDTO> result = rankingService.getRanking(10L, "admin@example.com");
+        List<RankingDTO> result = rankingService.getRanking(10L, null, "admin@example.com");
 
         assertThat(result.get(0).assists()).isEqualTo(5);
         assertThat(result.get(1).assists()).isEqualTo(2);
@@ -208,7 +212,7 @@ class RankingServiceTest {
         when(userDailyStatsRepository.sumMatchWinsByUserAndPelada(player, pelada)).thenReturn(6);
         when(dailyAwardRepository.countAwardsByUserAndPelada(2L, 10L)).thenReturn(awardRows(1, 1, 0, 0));
 
-        PlayerPeladaStatsDTO result = rankingService.getPlayerPeladaStats(10L, 2L, "admin@example.com");
+        PlayerPeladaStatsDTO result = rankingService.getPlayerPeladaStats(10L, 2L, null, "admin@example.com");
 
         assertThat(result.userId()).isEqualTo(2L);
         assertThat(result.goals()).isEqualTo(7);
@@ -231,7 +235,7 @@ class RankingServiceTest {
         when(userDailyStatsRepository.sumMatchWinsByUserAndPelada(player, pelada)).thenReturn(0);
         when(dailyAwardRepository.countAwardsByUserAndPelada(2L, 10L)).thenReturn(awardRows(0, 0, 0, 0));
 
-        PlayerPeladaStatsDTO result = rankingService.getPlayerPeladaStats(10L, 2L, "admin@example.com");
+        PlayerPeladaStatsDTO result = rankingService.getPlayerPeladaStats(10L, 2L, null, "admin@example.com");
 
         assertThat(result.goals()).isEqualTo(0);
         assertThat(result.assists()).isEqualTo(0);
@@ -253,7 +257,7 @@ class RankingServiceTest {
         when(userDailyStatsRepository.sumMatchWinsByUserAndPelada(player, pelada)).thenReturn(0);
         when(dailyAwardRepository.countAwardsByUserAndPelada(2L, 10L)).thenReturn(awardRows(0, 0, 2, 1));
 
-        PlayerPeladaStatsDTO result = rankingService.getPlayerPeladaStats(10L, 2L, "admin@example.com");
+        PlayerPeladaStatsDTO result = rankingService.getPlayerPeladaStats(10L, 2L, null, "admin@example.com");
 
         assertThat(result.puskasWins()).isEqualTo(2);
         assertThat(result.bolaMurchaWins()).isEqualTo(1);
@@ -263,7 +267,7 @@ class RankingServiceTest {
     void getPlayerPeladaStats_callerNotFound_throwsNotFound() {
         when(userAuthHelper.getAuthenticatedUser("ghost@example.com")).thenThrow(new AppException(HttpStatus.NOT_FOUND, "User not found"));
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 2L, "ghost@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 2L, null, "ghost@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -273,7 +277,7 @@ class RankingServiceTest {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(999L, 2L, "admin@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(999L, 2L, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -283,7 +287,7 @@ class RankingServiceTest {
         when(userAuthHelper.getAuthenticatedUser("out@example.com")).thenReturn(outsider);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 2L, "out@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 2L, null, "out@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
     }
@@ -294,7 +298,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 999L, "admin@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 999L, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -305,7 +309,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(userRepository.findById(3L)).thenReturn(Optional.of(outsider));
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 3L, "admin@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaStats(10L, 3L, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
         verifyNoInteractions(rankingRepository, dailyAwardRepository, userDailyStatsRepository);
@@ -326,7 +330,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(userDailyStatsRepository.findHistoryByUserAndPelada(2L, 10L, Pageable.unpaged())).thenReturn(List.of(newerStats, olderStats));
 
-        PlayerPeladaHistoryDTO result = rankingService.getPlayerPeladaHistory(10L, 2L, null, "admin@example.com");
+        PlayerPeladaHistoryDTO result = rankingService.getPlayerPeladaHistory(10L, 2L, null, null, "admin@example.com");
 
         assertThat(result.userId()).isEqualTo(2L);
         assertThat(result.totalSessions()).isEqualTo(2);
@@ -349,7 +353,7 @@ class RankingServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(userDailyStatsRepository.findHistoryByUserAndPelada(1L, 10L, PageRequest.of(0, 5))).thenReturn(List.of());
 
-        PlayerPeladaHistoryDTO result = rankingService.getPlayerPeladaHistory(10L, 1L, 5, "player@example.com");
+        PlayerPeladaHistoryDTO result = rankingService.getPlayerPeladaHistory(10L, 1L, 5, null, "player@example.com");
 
         assertThat(result.userId()).isEqualTo(1L);
         assertThat(result.totalSessions()).isZero();
@@ -362,7 +366,7 @@ class RankingServiceTest {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(999L, 2L, null, "admin@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(999L, 2L, null, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -372,7 +376,7 @@ class RankingServiceTest {
         when(userAuthHelper.getAuthenticatedUser("out@example.com")).thenReturn(outsider);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(10L, 2L, null, "out@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(10L, 2L, null, null, "out@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
         verifyNoInteractions(userDailyStatsRepository);
@@ -383,7 +387,7 @@ class RankingServiceTest {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
 
-        assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(10L, 3L, null, "admin@example.com"))
+        assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(10L, 3L, null, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
         verifyNoInteractions(userDailyStatsRepository);
@@ -401,7 +405,7 @@ class RankingServiceTest {
         when(userDailyStatsRepository.findHistoryByUserAndPelada(2L, 10L, PageRequest.of(0, 2))).thenReturn(List.of(s1, s2));
         when(userDailyStatsRepository.countHistoryByUserAndPelada(2L, 10L)).thenReturn(9L);
 
-        PlayerPeladaHistoryDTO result = rankingService.getPlayerPeladaHistory(10L, 2L, 2, "admin@example.com");
+        PlayerPeladaHistoryDTO result = rankingService.getPlayerPeladaHistory(10L, 2L, 2, null, "admin@example.com");
 
         assertThat(result.rows()).extracting(PlayerPeladaHistoryDTO.Row::dailyId).containsExactly(31L, 30L);
         assertThat(result.totalSessions()).isEqualTo(9);
@@ -410,7 +414,7 @@ class RankingServiceTest {
     @Test
     void getPlayerPeladaHistory_limitOutOfRange_throwsBadRequest() {
         for (int limit : new int[]{0, RankingService.MAX_HISTORY_LIMIT + 1}) {
-            assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(10L, 2L, limit, "admin@example.com"))
+            assertThatThrownBy(() -> rankingService.getPlayerPeladaHistory(10L, 2L, limit, null, "admin@example.com"))
                     .isInstanceOf(AppException.class)
                     .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
         }

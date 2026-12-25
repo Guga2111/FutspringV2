@@ -1,6 +1,7 @@
 package com.futspring.backend.domain.stats.dto;
 
 import com.futspring.backend.domain.stats.model.Ranking;
+import com.futspring.backend.domain.stats.model.UserDailyStatsRepository.SeasonTotals;
 import com.futspring.backend.domain.user.User;
 import lombok.Builder;
 
@@ -25,6 +26,12 @@ public record RankingDTO(
                 .matchesPlayed(ranking.getMatchesPlayed())
                 .wins(ranking.getWins())
                 .build();
+    }
+
+    public static RankingDTO fromSeason(User user, SeasonTotals totals) {
+        return new RankingDTO(user.getId(), user.getUsername(), user.getImage(),
+                Math.toIntExact(totals.getGoals()), Math.toIntExact(totals.getAssists()),
+                Math.toIntExact(totals.getMatchesPlayed()), Math.toIntExact(totals.getSessionWins()));
     }
 
     public static RankingDTO fromUser(User user) {
