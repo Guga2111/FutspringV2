@@ -141,3 +141,29 @@ The PostgreSQL 17.12 reproducer at the earlier PR head `21e1b86500237ba0a53602a3
 The integration target and merge base remained `f633c812c3c18b24fc5644ceeaa02b967c28a568`. V26–V29 were unchanged from the prior PR head. The two new PostgreSQL HTTP cases cover the local cutoff, creation before and after renewal, retained policy and historical links, replay, and recovery with an imported successor. There are no client changes in the follow-up. The earlier six visual regressions and the 375/1280 dark browser matrix apply to the same client sources.
 
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked the full integration diff through code head `0c56a256e837d1f3e197dad4d8c903a282d632e4`, with focused review of the pending-reference update and the rollover recovery queries. It found no unresolved security issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_307_FAR_PRESEASON.md`. Already resolved links from earlier builds are preserved. Scheduler timing at production volume was outside this validation.
+
+## #308 — Season filters for standings and statistics
+
+[Approved design](2026-12-25-lances-filtro-temporada-design.md). The initial worktree HEAD and merge base matched the confirmed remote integration SHA `53a0e9f56de9eeb6963560f5613ad7e9b2b36b77`. Remote `main` was checked at `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`, with V25 as its latest migration. This delivery uses the existing schema from V26–V29 on the integration branch. The migration diff is empty.
+
+Ranking and Prêmios share the season selector. During the interval, the last edition that started remains selected by default and the control shows its official dates. The API scopes standings, individual totals and history, attendance, and awards by the persisted season ID. The general view includes friendlies and preseason without a resolved assignment. Account-level statistics keep their existing scope.
+
+| Check | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw test` in `core/` (final rerun) | 1,294 passed with zero failures, errors or skips. The first full run hit a Docker disk-space error starting the PostgreSQL container for `InvitationConcurrencyTest`. Its eight cases passed in isolation and again in the final full run. |
+| `./mvnw -Dtest=PeladaControllerTest,RankingServiceTest,AttendanceServiceTest,AwardsServiceTest test` | 109 focused tests passed. |
+| PostgreSQL 17.12 Flyway HTTP and schema suite | All 17 cases passed. The two added cases exercise the Recife midnight boundary, interval default, empty season, batched query counts, invalid inputs, cross-pelada rejection and season totals with regular, friendly, resolved and pending preseason sessions. |
+| `bun run lint && bun run build && bun run test` | Passed with 583 Vitest cases from 62 files. Existing TanStack compiler and Vite build warnings remain. |
+| Docker `bun run test:visual:update` and `bun run test:visual:docker` on the affected screens and dialogs | Four updated page snapshots reviewed. All 14 final regressions passed at the two dark viewports, including keyboard focus restoration and retention of the period across Ranking and Prêmios. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 85 Markdown files, zero broken links or whitespace errors. |
+
+`/validar-ui` used Chromium on the local app with PostgreSQL 17.12 and synthetic results. Captures are in `output/playwright/lances-308/`. The main affected requests succeeded and there were no uncaught errors. The console recorded the known SockJS unload permissions-policy message.
+
+| Route or interaction | 375 × 812, dark | 1280 × 800, dark |
+| --- | --- | --- |
+| `/pelada/1/ranking` | Interval and dates visible, no horizontal overflow | Interval and dates visible, no horizontal overflow |
+| Season selector and empty edition | Keyboard opens the menu, Escape returns focus, 2025 shows the empty state | Keyboard opens the menu, Escape returns focus, 2025 shows the empty state |
+| `/pelada/1/premios` | Selected edition follows navigation through Mais. Historical switch updates the award total. No horizontal overflow. | Selected edition follows navigation through the tab. Historical switch updates the award total. No horizontal overflow. |
+| Attendance dialog | The general view shows the same two finalized sessions | The general view shows the same two finalized sessions |
+
+Trail of Bits `differential-review` `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed the integration diff through code head `1410c53f649a618e9c9dc2e867bad2fc1c286c7a`. It found no unresolved security issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_308.md`. The constant-query regression covers larger synthetic batches. Production-volume latency and all-time history payload size were outside this validation.
