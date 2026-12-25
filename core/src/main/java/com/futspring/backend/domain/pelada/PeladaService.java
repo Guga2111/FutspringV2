@@ -167,7 +167,7 @@ public class PeladaService {
     private boolean isFirstSeasonEditable(Pelada pelada, PeladaSeason season) {
         LocalDate today = PeladaSeasonRenewalService.localDay(pelada, clock.instant());
         return season.getClosedAt() == null && today.isBefore(season.getEndsBefore())
-                && !seasonRepository.existsByPeladaIdAndStartsOnAfter(pelada.getId(), season.getStartsOn());
+                && !seasonRepository.existsByPeladaIdAndStartsOnAfterAndConfirmedRenewalTrue(pelada.getId(), season.getStartsOn());
     }
 
     @Transactional

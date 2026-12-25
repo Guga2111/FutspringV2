@@ -91,6 +91,32 @@ class MigrationDataTest {
     }
 
     @Test
+    void v26_backfillsScheduledSessionsEvenSeveralYearsInAdvance() throws SQLException {
+        flyway("25").migrate();
+        seedSeasonPeladas();
+        execute("""
+                INSERT INTO dailies (id,pelada_id,daily_date,daily_time,status,is_finished,created_at) VALUES
+                    (1,1,'2026-12-31','19:00','FINISHED',true,'2026-12-01 00:00'),
+                    (2,1,'2027-01-09','19:00','SCHEDULED',false,'2026-12-01 00:00'),
+                    (3,1,'2029-04-07','19:00','SCHEDULED',false,'2026-12-01 00:00');
+                """);
+        flyway("26").migrate();
+        String links = """
+                SELECT string_agg(d.id || ':' || d.status || ':' || s.starts_on || '/' || s.ends_before || '#' || s.id,
+                    ',' ORDER BY d.id)
+                FROM dailies d JOIN pelada_seasons s ON (d.pelada_id, d.season_id) = (s.pelada_id, s.id)
+                """;
+        String before = scalar(links);
+        assertThat(before).contains("1:FINISHED:2026-01-01/2027-01-01#", "2:SCHEDULED:2027-01-01/2028-01-01#",
+                "3:SCHEDULED:2029-01-01/2030-01-01#");
+
+        flyway("28").migrate();
+        assertThat(scalar(links)).isEqualTo(before);
+        assertThat(scalar("SELECT count(*) FROM pelada_seasons WHERE confirmed_renewal OR closed_at IS NOT NULL"))
+                .isEqualTo("0");
+    }
+
+    @Test
     void v26_allowsGapsAndExplicitAssignmentButEnforcesTenantAndSlotBoundaries() throws SQLException {
         flyway("26").migrate();
         seedSeasonPeladas();

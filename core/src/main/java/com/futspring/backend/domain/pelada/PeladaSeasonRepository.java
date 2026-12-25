@@ -14,19 +14,32 @@ import java.util.Optional;
 interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
     Optional<PeladaSeason> findByPeladaIdAndFirstSeasonTrue(Long peladaId);
 
-    Optional<PeladaSeason> findFirstByPeladaIdOrderByStartsOnDesc(Long peladaId);
+    Optional<PeladaSeason> findFirstByPeladaIdAndStartsOnAfterOrderByStartsOn(Long peladaId, LocalDate startsOn);
 
-    boolean existsByPeladaIdAndStartsOnAfter(Long peladaId, LocalDate startsOn);
+    boolean existsByPeladaIdAndStartsOnAfterAndConfirmedRenewalTrue(Long peladaId, LocalDate startsOn);
 
     @Query("""
         SELECT s FROM PeladaSeason s
         WHERE s.pelada.id IN :ids AND (
-            SELECT COUNT(later) FROM PeladaSeason later
-            WHERE later.pelada = s.pelada AND later.startsOn > s.startsOn
-        ) < 2
-        ORDER BY s.startsOn DESC
+            (s.startsOn <= :today AND NOT EXISTS (
+                SELECT 1 FROM PeladaSeason later
+                WHERE later.pelada = s.pelada AND later.startsOn > s.startsOn AND later.startsOn <= :today
+            )) OR (s.startsOn > :today AND NOT EXISTS (
+                SELECT 1 FROM PeladaSeason earlier
+                WHERE earlier.pelada = s.pelada AND earlier.startsOn < s.startsOn AND earlier.startsOn > :today
+            ))
+        )
+        ORDER BY s.startsOn
         """)
-    List<PeladaSeason> findLatestPeriods(Collection<Long> ids);
+    List<PeladaSeason> findPeriodsAround(Collection<Long> ids, LocalDate today);
+
+    @Query("""
+        SELECT COUNT(d) > 0 FROM Daily d, PeladaSeason s
+        WHERE s.pelada.id = :peladaId AND s.id = :seasonId AND d.pelada = s.pelada AND d.seasonId = s.id
+            AND d.dailyDate >= s.startsOn AND d.dailyDate < s.endsBefore
+            AND (d.dailyDate < :startsOn OR d.dailyDate > :endsOn)
+        """)
+    boolean excludesInPeriodSessions(Long peladaId, Long seasonId, LocalDate startsOn, LocalDate endsOn);
 
     // Conservative bounds for all time zones. The worker rechecks in the pelada's own zone under lock.
     @Query("""
@@ -34,12 +47,15 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
         WHERE s.pelada.id > :afterId AND (
             (s.closedAt IS NULL AND s.endsBefore <= :latestLocalDay)
             OR (s.endsBefore <= :latestNewYear AND NOT EXISTS (
-                SELECT 1 FROM PeladaSeason later WHERE later.pelada = s.pelada AND later.startsOn > s.startsOn
+                SELECT 1 FROM PeladaSeason later
+                WHERE later.pelada = s.pelada AND later.startsOn > s.startsOn
+                    AND (later.startsOn <= :earliestLocalDay OR later.confirmedRenewal)
             ))
         )
         ORDER BY s.pelada.id
         """)
-    List<Long> findDuePeladaIds(long afterId, LocalDate latestLocalDay, LocalDate latestNewYear, Pageable page);
+    List<Long> findDuePeladaIds(long afterId, LocalDate earliestLocalDay, LocalDate latestLocalDay,
+                               LocalDate latestNewYear, Pageable page);
 
     @Modifying
     @Query("""

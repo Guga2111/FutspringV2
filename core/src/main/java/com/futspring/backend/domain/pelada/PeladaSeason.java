@@ -70,6 +70,11 @@ public class PeladaSeason {
         periodRevision++;
     }
 
+    void confirmRenewal(LocalDate startsOn, LocalDate endsOn) {
+        changePeriod(startsOn, endsOn);
+        confirmedRenewal = true;
+    }
+
     void close(Instant now) {
         closedAt = now;
     }

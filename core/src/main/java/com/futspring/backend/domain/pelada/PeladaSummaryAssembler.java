@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The pelada cards of {@code /peladas/my} and {@code /users/{id}/peladas}: member count, the caller's admin and finance-manager flags,
@@ -88,7 +89,13 @@ public class PeladaSummaryAssembler {
                         .collect(Collectors.toMap(b -> b.getDaily().getId(), AttendanceBumpDTO::from, (newest, older) -> newest));
         Map<Long, SubscriptionSummaryDTO> subscriptions = subscriptionGuard.summaries(ids);
         Map<Long, List<PeladaSeason>> renewalPeriods = includeRenewal && !administered.isEmpty()
-                ? seasonRepository.findLatestPeriods(administered).stream()
+                ? byToday.entrySet().stream()
+                        .flatMap(entry -> {
+                            List<Long> adminIds = entry.getValue().stream().map(Pelada::getId)
+                                    .filter(administered::contains).toList();
+                            return adminIds.isEmpty() ? Stream.empty()
+                                    : seasonRepository.findPeriodsAround(adminIds, entry.getKey()).stream();
+                        })
                         .collect(Collectors.groupingBy(s -> s.getPelada().getId()))
                 : Map.of();
 

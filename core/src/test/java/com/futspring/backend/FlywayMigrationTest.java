@@ -307,6 +307,94 @@ class FlywayMigrationTest {
     }
 
     @Test
+    void renewalReusesTheAdjacentBackfillWithoutLosingScheduledGames() throws Exception {
+        long id = 331L;
+        long closing = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        long imported = seedBackfilledCalendar(id, 2027, "2027-01-09");
+        seedBackfilledCalendar(id, 2028, "2028-04-08");
+        // V26 already allows an explicit link to a session outside the receiving period.
+        seedLinkedScheduledSession(id, imported, "2026-12-31");
+        String admin = renewalAdmin(id);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.seasonId").value(closing))
+                .andExpect(jsonPath("$[0].seasonRenewal.confirmed").value(false))
+                .andExpect(jsonPath("$[0].seasonRenewal.startsOn").value("2027-01-01"))
+                .andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-12-31"));
+
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-10", "2027-09-30"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-01", "2027-01-08"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-01", "2028-01-01"))).isEqualTo(400);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-02", "2027-09-30"))).isEqualTo(200);
+        assertThat(renewalStatus(id, admin, renewalBody(closing, 0, "2027-01-01", "2027-12-31"))).isEqualTo(409);
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.seasonId").value(imported))
+                .andExpect(jsonPath("$[0].seasonRenewal.confirmed").value(true));
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(closing)).isEqualTo(NOW.get());
+        assertThat(renewalRows(id)).containsExactly("2026-01-01/2027-01-01", "2027-01-02/2027-10-01", "2028-01-01/2029-01-01");
+        assertThat(linkedSeason(id, "2026-12-31")).isEqualTo(imported);
+        assertThat(linkedSeason(id, "2027-01-09")).isEqualTo(imported);
+    }
+
+    @Test
+    void unansweredRolloverKeepsAdjacentBackfillAndFillsTheGapBeforeDistantBackfill() throws Exception {
+        long adjacent = 341L;
+        seedRenewalPelada(adjacent, "America/Recife", "2026-01-01", "2026-10-30");
+        long importedAdjacent = seedBackfilledCalendar(adjacent, 2027, "2027-11-13");
+        long distant = 342L;
+        long closing = seedRenewalPelada(distant, "America/Recife", "2026-01-01", "2026-10-30");
+        long importedDistant = seedBackfilledCalendar(distant, 2029, "2029-04-07");
+        String admin = renewalAdmin(distant);
+
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", renewalAdmin(adjacent)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-12-31"));
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRenewal.startsOn").value("2027-01-01"))
+                .andExpect(jsonPath("$[0].seasonRenewal.endsOn").value("2027-10-29"));
+        assertThat(renewalStatus(distant, admin, renewalBody(closing, 0, "2027-01-01", "2029-01-01"))).isEqualTo(400);
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(closing)).isEqualTo(DEFAULT_NOW);
+        assertThat(renewalRows(distant)).containsExactly("2026-01-01/2026-10-30", "2029-01-01/2030-01-01");
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(adjacent)).containsExactly("2026-01-01/2026-10-30", "2027-01-01/2028-01-01");
+        assertThat(renewalRows(distant)).containsExactly("2026-01-01/2026-10-30", "2027-01-01/2027-10-30", "2029-01-01/2030-01-01");
+        NOW.set(Instant.parse("2028-01-02T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        renewalService.closeAndRenewSeasons();
+        assertThat(renewalRows(distant)).containsExactly("2026-01-01/2026-10-30", "2027-01-01/2027-10-30", "2028-01-01/2028-10-30", "2029-01-01/2030-01-01");
+        assertThat(linkedSeason(adjacent, "2027-11-13")).isEqualTo(importedAdjacent);
+        assertThat(linkedSeason(distant, "2029-04-07")).isEqualTo(importedDistant);
+    }
+
+    private long seedBackfilledCalendar(long peladaId, int year, String dailyDate) {
+        long seasonId = jdbcTemplate.queryForObject("""
+                INSERT INTO pelada_seasons (pelada_id,starts_on,ends_before) VALUES (?,?,?) RETURNING id
+                """, Long.class, peladaId, LocalDate.of(year, 1, 1), LocalDate.of(year + 1, 1, 1));
+        seedLinkedScheduledSession(peladaId, seasonId, dailyDate);
+        return seasonId;
+    }
+
+    private void seedLinkedScheduledSession(long peladaId, long seasonId, String dailyDate) {
+        jdbcTemplate.update("""
+                INSERT INTO dailies (pelada_id,daily_date,daily_time,status,is_finished,created_at,season_id)
+                VALUES (?,?,'20:00','SCHEDULED',false,TIMESTAMP '2026-12-01 00:00:00',?)
+                """, peladaId, LocalDate.parse(dailyDate), seasonId);
+    }
+
+    private long linkedSeason(long peladaId, String dailyDate) {
+        return jdbcTemplate.queryForObject("SELECT season_id FROM dailies WHERE pelada_id = ? AND daily_date = ?",
+                Long.class, peladaId, LocalDate.parse(dailyDate));
+    }
+
+    @Test
     void firstSeasonEditInvalidatesAProposalBeforeConfirmation() throws Exception {
         long id = 321L;
         long seasonId = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-10-30");

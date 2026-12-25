@@ -28,6 +28,11 @@ public class Daily {
     @JoinColumn(name = "pelada_id", nullable = false)
     private Pelada pelada;
 
+    // Read V26's existing link for calendar validation. Session assignment owns writes to it.
+    @Setter(AccessLevel.NONE)
+    @Column(name = "season_id", insertable = false, updatable = false)
+    private Long seasonId;
+
     @Column(nullable = false)
     private LocalDate dailyDate;
 
