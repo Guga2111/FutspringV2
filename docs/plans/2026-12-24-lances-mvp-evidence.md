@@ -126,4 +126,18 @@ Screenshots are in the ignored `output/playwright/lances-307/` directory. The de
 
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` assessed the integration base and merge base above through code head `1269b66bce2e4a64b321f21e016c36c0bb82874e`. It examined authorization, subscription, serial writes, tenant isolation and historical integrity. No unresolved security findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_307.md`. The follow-up commit changes snapshots and evidence only.
 
-Apply V29 before starting the new backend. Sessions created by an older binary during rolling deployment retain the old classification behavior. A pending preseason link is resolved when the successor is created or confirmed. Manual dates beyond the next available default follow the persisted calendar at creation. All-time statistics use the existing aggregate flow. Season filters ship in #308. Production-volume migration timing was outside this validation.
+Apply V29 before starting the new backend. Sessions created by an older binary during rolling deployment retain the old classification behavior. A pending preseason link is resolved when the successor is created or confirmed. Creation uses the persisted calendar and the next available default. The follow-up below covers pending sessions dated beyond that default. All-time statistics use the existing aggregate flow. Season filters ship in #308. Production-volume migration timing was outside this validation.
+
+### #307 follow-up — Sessions after the next season's end
+
+The PostgreSQL 17.12 reproducer at the earlier PR head `21e1b86500237ba0a53602a30f97b718fcbc0640` ran `./mvnw '-Dtest=FlywayMigrationTest#farPreseasonWaitsForASeasonThatHasNotEndedOnTheSessionDate' test`. It failed as expected because the November 2027 session already had a 2027 season ID after renewal. In the correction, the session remains preseason and the pending reference advances until a successor ends after its date. The exclusive end itself is outside the period. Reserving a distant session creates no intervening calendars. When an imported successor is already stored, the job can reconcile pending references even if that period began during an outage.
+
+| Command | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw test` | 1,292 passed, zero failures, errors or skips. PostgreSQL 17.12 ran 15 Flyway schema and HTTP cases and 21 migration-data cases. |
+| `bun run lint && bun run build && bun run test` | Passed with the existing lint and build warnings. Vitest passed 582 checks across 62 files. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 84 Markdown files, zero broken links and whitespace errors. |
+
+The integration target and merge base remained `f633c812c3c18b24fc5644ceeaa02b967c28a568`. V26–V29 were unchanged from the prior PR head. The two new PostgreSQL HTTP cases cover the local cutoff, creation before and after renewal, retained policy and historical links, replay, and recovery with an imported successor. There are no client changes in the follow-up. The earlier six visual regressions and the 375/1280 dark browser matrix apply to the same client sources.
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked the full integration diff through code head `0c56a256e837d1f3e197dad4d8c903a282d632e4`, with focused review of the pending-reference update and the rollover recovery queries. It found no unresolved security issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_307_FAR_PRESEASON.md`. Already resolved links from earlier builds are preserved. Scheduler timing at production volume was outside this validation.
