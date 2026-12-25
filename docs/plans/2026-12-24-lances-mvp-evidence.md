@@ -82,3 +82,19 @@ Local screenshots are in the ignored `output/playwright/lances-306/` directory. 
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed base and merge base `edf51f419b70414bbd063ba08a49e423533f6006` and implementation `0058a6cf797edb40767a13d3013b3b77728540f5`. The review covered admin and tenant checks, subscription guards, stale writes, calendar concurrency and V28 integrity. It found no unresolved issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_306.md`. The later commit adds this evidence only.
 
 Apply V28 before the new backend starts. When the job has been offline, it fills missed default periods on recovery. A legacy pelada with no stored season has no period to close. During an API outage the job cannot persist closure until service resumes. No production-size backfill was timed.
+
+### Follow-up for future sessions imported by V26
+
+The integration target is still `edf51f419b70414bbd063ba08a49e423533f6006`. Two fixed-clock HTTP tests reproduced the missing offer on the previous PR head `ec006f835d42e2bdd852d24b3384c526d7741798`. A V25 fixture with a final-day game and future scheduled sessions produced V26 calendars for 2026, 2027 and 2029. Applying V27 and V28 preserved the row IDs and game links.
+
+The offer now uses the last season that has started in the pelada's calendar. When the suggested January 1 already has an imported calendar, confirmation reuses its ID and compatible changes preserve all in-calendar sessions. The old dates remain the default for that import. The regression demonstrates a November game preserving the December end after an October closing the preceding year. An import farther out caps new periods and leaves intervening years eligible. Pre-existing explicit links outside a season's dates remain attached.
+
+| Command | Result |
+| --- | --- |
+| `./mvnw -Dtest='FlywayMigrationTest#renewalReusesTheAdjacentBackfillWithoutLosingScheduledGames+unansweredRolloverKeepsAdjacentBackfillAndFillsTheGapBeforeDistantBackfill' test` on the previous implementation with the new regressions | Both cases failed because the home API omitted the renewal offer. |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw test` on the final code | 1,284 passed, zero failures, errors or skips. PostgreSQL 17.12 ran 10 Flyway schema/HTTP cases and 21 migration-data cases. A prior full run counted an extra statement in the account deletion query-count test during the wall-clock schedule. Tests now disable that background trigger and exercise the rollover job directly. The account test passed in the final run. |
+| `bun run lint && bun run build && bun run test` | 582 Vitest checks passed across 62 files, and lint and build passed with existing warnings. |
+| `PLATFORM=linux/amd64 bun run test:visual:docker` with the earlier home, ticket, renewal and first-season filter and `--workers=1` | Ten checks passed in the dark mobile and desktop projects. The follow-up changes the backend's choice of calendar while keeping the same UI and API payload. |
+| `python3 scripts/check-docs-links.py`, `git diff --check` and migration diff against `ec006f8` | 83 Markdown files, zero broken links and zero whitespace errors. V26, V27 and V28 file contents are unchanged. |
+
+Trail of Bits `differential-review` `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked base and merge base `edf51f419b70414bbd063ba08a49e423533f6006` through code head `852f87e4bceb3a1c4d7fe56b15c9c845d796e52b`. The review covered the batched local-calendar selection, parent-locked edits, linked-game bounds, fallback and existing permissions. It found no unresolved issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_306_BACKFILL.md`. Recovery runs forward from the most recent period that has started. Production-volume rollover timing remains unmeasured.
