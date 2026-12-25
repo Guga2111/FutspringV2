@@ -2,7 +2,7 @@
 // here instead of silently rendering a stale screen. Dates are relative to NOW (the frozen clock).
 import type { UserResponseDTO } from "../src/types/auth"
 import type { DeletionBlocker, ProfileDTO, PublicUser } from "../src/types/user"
-import type { PeladaAwards, PeladaAttendanceDTO, PeladaDetail, PeladaMember, PeladaResponse, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "../src/types/pelada"
+import type { PeladaAwards, PeladaAttendanceDTO, PeladaSeasonCatalog, PeladaDetail, PeladaMember, PeladaResponse, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "../src/types/pelada"
 import type { DailyDetail, DailyListItem, PlayerDTO, RankingDTO, TeamDTO } from "../src/types/daily"
 import type { HomeSessions, StatsDTO, UserMatchHistoryDTO, UserStatsTimelineDTO } from "../src/types/stats"
 import type { NotificationPreference, NotificationResponse } from "../src/types/notification"
@@ -171,6 +171,14 @@ export const dailies: DailyListItem[] = [
   }),
 ]
 
+const currentSeason = { id: 3, startsOn: "2026-01-01", endsOn: "2026-10-31" }
+export const seasons: PeladaSeasonCatalog = {
+  defaultSeason: currentSeason,
+  interseason: true,
+  seasons: [currentSeason, { id: 2, startsOn: "2025-01-01", endsOn: "2025-12-31" }],
+  hasMore: false,
+}
+
 export const ranking: RankingDTO[] = members.map((m, i) => ({
   userId: m.id,
   username: m.username,
@@ -229,8 +237,8 @@ export function playerPeladaStats(userId: number): PlayerPeladaStatsDTO {
 }
 
 export const attendance: PeladaAttendanceDTO = {
-  from: "2026-05-04",
-  to: "2026-11-04",
+  from: currentSeason.startsOn,
+  to: currentSeason.endsOn,
   totalSessions: 24,
   rows: members.map((m, i) => ({
     userId: m.id,

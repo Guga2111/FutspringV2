@@ -140,9 +140,22 @@ export interface PeladaAttendanceRow {
 }
 
 // mirrors PeladaAttendanceDTO (last 6 months, rows best rate first)
+export interface PeladaSeason {
+  id: number
+  startsOn: string
+  endsOn: string
+}
+
+export interface PeladaSeasonCatalog {
+  defaultSeason: PeladaSeason | null
+  interseason: boolean
+  seasons: PeladaSeason[]
+  hasMore: boolean
+}
+
 export interface PeladaAttendanceDTO {
-  from: string
-  to: string
+  from: string | null
+  to: string | null
   totalSessions: number
   rows: PeladaAttendanceRow[]
 }

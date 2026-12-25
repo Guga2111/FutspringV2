@@ -3,6 +3,7 @@ package com.futspring.backend;
 import com.futspring.backend.domain.auth.JwtService;
 import com.futspring.backend.domain.daily.DailySchedulerService;
 import com.futspring.backend.domain.pelada.PeladaSeasonRenewalService;
+import com.futspring.backend.support.QueryCounter;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.junit.jupiter.api.AfterEach;
@@ -81,6 +82,9 @@ class FlywayMigrationTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @Autowired
+    private QueryCounter queryCounter;
 
     @Autowired
     private PeladaSeasonRenewalService renewalService;
@@ -646,6 +650,141 @@ class FlywayMigrationTest {
         assertAssignment(missedRollover, "2027-11-10", "PRESEASON", importedMissed, null);
         assertAssignment(missedRollover, "2028-04-05", null, importedMissed, null);
         assertThat(renewalRows(missedRollover)).containsExactly("2026-01-01/2026-10-30", "2028-01-01/2029-01-01");
+    }
+
+    @Test
+    void seasonalStatisticsShareTheResolvedAssignmentAndStayBatched() throws Exception {
+        long id = 30801;
+        long previous = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-11-01");
+        long next = seedBackfilledCalendar(id, 2027, "2027-12-01");
+        long empty = seedBackfilledCalendar(id, 2028, "2028-12-01");
+        long other = 30802;
+        long otherSeason = seedRenewalPelada(other, "America/Recife", "2027-01-01", "2028-01-01");
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, other);
+        String token = renewalAdmin(id);
+        String base = "/api/v1/peladas/" + id;
+        String player = base + "/members/" + id;
+
+        seedStatistics(id, id, "2026-10-30", "REGULAR", previous, null, 2);
+        seedStatistics(id, id, "2026-11-06", "PRESEASON", next, null, 3);
+        seedStatistics(id, other, "2027-01-08", "REGULAR", next, null, 4);
+        seedStatistics(id, id, "2026-11-13", "FRIENDLY", null, null, 7);
+        seedStatistics(id, id, "2026-11-20", "PRESEASON", null, previous, 11);
+        seedStatistics(other, other, "2027-01-08", "REGULAR", otherSeason, null, 50);
+        jdbcTemplate.update("""
+                INSERT INTO rankings (pelada_id,user_id,goals,assists,matches_played,wins) VALUES
+                (?,?,23,4,8,4),(?,?,4,1,2,1)
+                """, id, id, id, other);
+
+        mockMvc.perform(get(base + "/ranking").header("Authorization", token).param("seasonId", Long.toString(next)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].userId").value(other)).andExpect(jsonPath("$[0].goals").value(4))
+                .andExpect(jsonPath("$[1].userId").value(id)).andExpect(jsonPath("$[1].goals").value(3));
+        mockMvc.perform(get(base + "/ranking").header("Authorization", token).param("seasonId", Long.toString(previous)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].goals").value(2));
+        mockMvc.perform(get(base + "/ranking").header("Authorization", token).param("seasonId", "0"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].goals").value(23));
+
+        mockMvc.perform(get(player + "/stats").header("Authorization", token).param("seasonId", Long.toString(next)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.goals").value(3))
+                .andExpect(jsonPath("$.assists").value(1)).andExpect(jsonPath("$.matchesPlayed").value(2))
+                .andExpect(jsonPath("$.wins").value(1)).andExpect(jsonPath("$.matchWins").value(2))
+                .andExpect(jsonPath("$.puskasWins").value(1));
+        mockMvc.perform(get(player + "/history").header("Authorization", token)
+                        .param("seasonId", Long.toString(next)).param("limit", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalSessions").value(1))
+                .andExpect(jsonPath("$.rows[0].date").value("2026-11-06"));
+
+        mockMvc.perform(get(base + "/attendance").header("Authorization", token).param("seasonId", Long.toString(next)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalSessions").value(2))
+                .andExpect(jsonPath("$.rows[0].rate").value(0.5));
+        mockMvc.perform(get(base + "/attendance").header("Authorization", token).param("seasonId", "0"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalSessions").value(5))
+                .andExpect(jsonPath("$.rows[0].rate").value(0.8));
+        mockMvc.perform(get(base + "/awards").header("Authorization", token).param("seasonId", Long.toString(next)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAwardsDistributed").value(2));
+        mockMvc.perform(get(base + "/awards").header("Authorization", token).param("seasonId", "0"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAwardsDistributed").value(5));
+
+        mockMvc.perform(get(base + "/ranking").header("Authorization", token).param("seasonId", Long.toString(empty)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get(base + "/attendance").header("Authorization", token).param("seasonId", Long.toString(empty)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalSessions").value(0))
+                .andExpect(jsonPath("$.rows[0].rate").value(0.0));
+
+        for (String path : List.of("/ranking", "/attendance", "/awards", "/members/" + id + "/stats",
+                "/members/" + id + "/history")) {
+            mockMvc.perform(get(base + path).header("Authorization", token).param("seasonId", Long.toString(otherSeason)))
+                    .andExpect(status().isNotFound());
+        }
+        mockMvc.perform(get(base + "/ranking").header("Authorization", token).param("seasonId", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(base + "/ranking").header("Authorization", token).param("seasonId", "invalid"))
+                .andExpect(status().isBadRequest());
+
+        long few = seasonalStatisticsStatements(base, token, next);
+        for (int i = 0; i < 18; i++) {
+            long memberId = id * 100 + i;
+            jdbcTemplate.update("INSERT INTO users (id,email,username,password,email_verified_at) VALUES (?,?,?,'hash',now())",
+                    memberId, renewalEmail(memberId), "Batch " + memberId);
+            jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, memberId);
+            seedStatistics(id, memberId, LocalDate.of(2027, 2, 1).plusDays(i).toString(), "REGULAR", next, null, i);
+        }
+        assertThat(seasonalStatisticsStatements(base, token, next)).isEqualTo(few).isPositive();
+    }
+
+    @Test
+    void seasonCatalogDefaultsToTheLastStartedEditionUntilLocalMidnight() throws Exception {
+        long id = 30803;
+        long previous = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-11-01");
+        long next = seedBackfilledCalendar(id, 2027, "2027-12-01");
+        long other = 30804;
+        seedRenewalPelada(other, "America/Recife", "2026-01-01", "2027-01-01");
+        String base = "/api/v1/peladas/" + id;
+
+        NOW.set(Instant.parse("2027-01-01T02:59:59Z"));
+        mockMvc.perform(get(base + "/seasons").header("Authorization", renewalAdmin(id)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.defaultSeason.id").value(previous))
+                .andExpect(jsonPath("$.defaultSeason.endsOn").value("2026-10-31"))
+                .andExpect(jsonPath("$.interseason").value(true))
+                .andExpect(jsonPath("$.seasons.length()").value(1));
+        mockMvc.perform(get(base + "/seasons").header("Authorization", renewalAdmin(other)))
+                .andExpect(status().isForbidden());
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        mockMvc.perform(get(base + "/seasons").header("Authorization", renewalAdmin(id)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.defaultSeason.id").value(next))
+                .andExpect(jsonPath("$.interseason").value(false))
+                .andExpect(jsonPath("$.seasons[1].id").value(previous));
+    }
+
+    private void seedStatistics(long peladaId, long userId, String date, String kind, Long seasonId, Long pending, int goals) {
+        long daily = jdbcTemplate.queryForObject("""
+                INSERT INTO dailies (pelada_id,daily_date,daily_time,status,is_finished,created_at,
+                                    season_kind,season_id,preseason_after_id)
+                VALUES (?,?,'20:00','FINISHED',true,now(),?,?,?) RETURNING id
+                """, Long.class, peladaId, LocalDate.parse(date), kind, seasonId, pending);
+        jdbcTemplate.update("""
+                INSERT INTO user_daily_stats (daily_id,user_id,goals,assists,matches_played,wins,won_session)
+                VALUES (?,?,?,1,2,2,true)
+                """, daily, userId, goals);
+        long award = jdbcTemplate.queryForObject("INSERT INTO daily_awards (daily_id) VALUES (?) RETURNING id",
+                Long.class, daily);
+        jdbcTemplate.update("INSERT INTO daily_award_puskas (daily_award_id,user_id) VALUES (?,?)", award, userId);
+    }
+
+    private long seasonalStatisticsStatements(String base, String token, long season) {
+        return queryCounter.statements(() -> {
+            for (String path : List.of("/ranking", "/attendance", "/awards")) {
+                try {
+                    mockMvc.perform(get(base + path).header("Authorization", token).param("seasonId", Long.toString(season)))
+                            .andExpect(status().isOk());
+                } catch (Exception error) {
+                    throw new AssertionError(error);
+                }
+            }
+        });
     }
 
     private void createDaily(long id, String date) throws Exception {

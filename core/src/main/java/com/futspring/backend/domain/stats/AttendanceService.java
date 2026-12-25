@@ -3,6 +3,8 @@ package com.futspring.backend.domain.stats;
 import com.futspring.backend.domain.daily.DailyStatus;
 import com.futspring.backend.domain.daily.DailyRepository;
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
+import org.springframework.transaction.annotation.Isolation;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.domain.stats.dto.PeladaAttendanceDTO;
@@ -38,23 +40,35 @@ public class AttendanceService {
     private final UserDailyStatsRepository userDailyStatsRepository;
     private final PeladaMensalistaRepository mensalistaRepository;
     private final Clock clock;
+    private final PeladaSeasonCatalog seasons;
 
     // Presence = being on a team of a finalized session (a UserDailyStats row); the denominator is every
     // finalized session of the pelada in the last PERIOD_MONTHS months. Constant number of queries.
-    @Transactional(readOnly = true)
-    public PeladaAttendanceDTO getAttendanceRanking(Long peladaId, String callerEmail) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PeladaAttendanceDTO getAttendanceRanking(Long peladaId, Long seasonId, String callerEmail) {
         User caller = userAuthHelper.getAuthenticatedUser(callerEmail);
         Pelada pelada = peladaRepository.findById(peladaId)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
         accessHelper.requireMember(pelada, caller);
 
-        LocalDate to = LocalDate.now(clock.withZone(ZoneId.of(pelada.getTimeZone())));
-        LocalDate from = to.minusMonths(PERIOD_MONTHS);
-
-        long totalSessions = dailyRepository.countByPeladaAndStatusInRange(
-                peladaId, DailyStatus.FINISHED, from, to);
-        Map<Long, Long> attendedByUserId = userDailyStatsRepository
-                .countAttendanceByUser(peladaId, DailyStatus.FINISHED, from, to).stream()
+        LocalDate from;
+        LocalDate to;
+        long totalSessions;
+        List<Object[]> counts;
+        if (seasonId == null) {
+            to = LocalDate.now(clock.withZone(ZoneId.of(pelada.getTimeZone())));
+            from = to.minusMonths(PERIOD_MONTHS);
+            totalSessions = dailyRepository.countByPeladaAndStatusInRange(peladaId, DailyStatus.FINISHED, from, to);
+            counts = userDailyStatsRepository.countAttendanceByUser(peladaId, DailyStatus.FINISHED, from, to);
+        } else {
+            var season = seasons.resolve(pelada, seasonId);
+            var period = dailyRepository.summarizeAttendance(peladaId, seasonId);
+            from = season == null ? period.getFirstDate() : season.getStartsOn();
+            to = season == null ? period.getLastDate() : season.getEndsBefore().minusDays(1);
+            totalSessions = period.getTotal();
+            counts = userDailyStatsRepository.countScopedAttendance(peladaId, seasonId);
+        }
+        Map<Long, Long> attendedByUserId = counts.stream()
                 .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).longValue()));
         Set<Long> mensalistaIds = mensalistaRepository.findUserIdsByPelada(pelada);
 

@@ -30,7 +30,7 @@
 | `/pelada/:id` | `PeladaDetailPage` (layout) → `PeladaOverviewPage` | private | the pelada layout ([navigation.md](navigation.md)); its index shows the banner, member and duration KPIs, the next session, recent sessions and area shortcuts |
 | `/pelada/:id/membros` | `PeladaMembersPage` | private | member rows grouped by membership type, filters, member actions and bulk selection (admins), invite |
 | `/pelada/:id/sessoes` | `PeladaSessionsPage` | private | next session and history by month or as a gallery of finished sessions |
-| `/pelada/:id/ranking` | `PeladaRankingPage` | private | podium of the sorted stat and the J V G A table with the caller's row; compare players, player history and attendance ranking |
+| `/pelada/:id/ranking` | `PeladaRankingPage` | private | podium of the sorted stat and the J V G A table with the caller's row and a season selector shared with Prêmios; compare players, player history and attendance ranking |
 | `/pelada/:id/premios` | `PeladaAwardsPage` | private | the award categories, each with its leader and the next winners |
 | `/pelada/:id/financeiro` (`/:listId`) | `PeladaFinancePage` | private | the finance area, optionally with one collection open ([finance.md](finance.md)) |
 | `/pelada/:id/financeiro/:listId/paguei` | `FinanceQuickReportPage` | private | the WhatsApp quick payment report, outside the pelada layout |

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AwardsSkeleton, AwardsTab } from "@/components/pelada/ranking/AwardsTab"
+import { SeasonSelector } from "@/components/pelada/ranking/SeasonSelector"
 import { usePeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
 
 export default function PeladaAwardsPage() {
@@ -53,7 +54,7 @@ export default function PeladaAwardsPage() {
   } else if (empty) {
     content = (
       <Card className="p-8 text-center text-body text-muted-foreground">
-        Os prêmios aparecem depois da primeira sessão finalizada.
+        Nenhum prêmio distribuído neste período.
       </Card>
     )
   } else {
@@ -63,7 +64,8 @@ export default function PeladaAwardsPage() {
   return (
     <>
       {w.headerSlot && createPortal(header, w.headerSlot)}
-      {content}
+      <SeasonSelector scope={w.seasons} />
+      {!w.seasons.failed && content}
     </>
   )
 }

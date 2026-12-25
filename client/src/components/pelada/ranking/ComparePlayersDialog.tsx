@@ -23,13 +23,14 @@ interface ComparePlayersDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   peladaId: number
+  seasonId: number
   members: PeladaMember[]
 }
 
-export function ComparePlayersDialog({ open, onOpenChange, peladaId, members }: ComparePlayersDialogProps) {
+export function ComparePlayersDialog({ open, onOpenChange, peladaId, seasonId, members }: ComparePlayersDialogProps) {
   const [playerAId, setPlayerAId] = useState<number | null>(null)
   const [playerBId, setPlayerBId] = useState<number | null>(null)
-  const { loading, error, playerA, playerB } = useComparePlayers(peladaId, playerAId, playerBId)
+  const { loading, error, playerA, playerB } = useComparePlayers(peladaId, playerAId, playerBId, seasonId)
 
   // Start empty the next time the dialog opens
   function handleOpenChange(next: boolean) {

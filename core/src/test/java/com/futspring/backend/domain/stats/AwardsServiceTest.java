@@ -2,6 +2,7 @@ package com.futspring.backend.domain.stats;
 
 import com.futspring.backend.domain.daily.Daily;
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
@@ -33,6 +34,9 @@ class AwardsServiceTest {
     @Mock
     DailyAwardRepository dailyAwardRepository;
 
+    @Mock
+    PeladaSeasonCatalog seasons;
+
     AwardsService awardsService;
 
     User admin;
@@ -43,7 +47,7 @@ class AwardsServiceTest {
 
     @BeforeEach
     void setUp() {
-        awardsService = new AwardsService(peladaRepository, userAuthHelper, new PeladaAccessHelper(peladaRepository), dailyAwardRepository);
+        awardsService = new AwardsService(peladaRepository, userAuthHelper, new PeladaAccessHelper(peladaRepository), dailyAwardRepository, seasons);
 
         admin = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(1L).email("admin@example.com").username("admin").password("hash").build();
         player1 = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(2L).email("player1@example.com").username("player1").password("hash").build();
@@ -68,7 +72,7 @@ class AwardsServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(Collections.emptyList()));
 
-        PeladaAwardsDTO result = awardsService.getAwards(10L, "admin@example.com");
+        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
         assertThat(result.totalCategories()).isEqualTo(4);
         assertThat(result.categories()).hasSize(4);
@@ -80,7 +84,7 @@ class AwardsServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(Collections.emptyList()));
 
-        PeladaAwardsDTO result = awardsService.getAwards(10L, "admin@example.com");
+        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
         result.categories().forEach(cat ->
                 assertThat(cat.topWinners()).isEmpty());
@@ -112,7 +116,7 @@ class AwardsServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award1, award2)));
 
-        PeladaAwardsDTO result = awardsService.getAwards(10L, "admin@example.com");
+        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
         PeladaAwardsDTO.AwardCategoryDTO artilheiro = result.categories().stream()
                 .filter(c -> "ARTILHEIRO".equals(c.type())).findFirst().orElseThrow();
@@ -138,7 +142,7 @@ class AwardsServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award)));
 
-        PeladaAwardsDTO result = awardsService.getAwards(10L, "admin@example.com");
+        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
         PeladaAwardsDTO.AwardCategoryDTO artilheiro = result.categories().stream()
                 .filter(c -> "ARTILHEIRO".equals(c.type())).findFirst().orElseThrow();
@@ -166,7 +170,7 @@ class AwardsServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award1, award2, award3)));
 
-        PeladaAwardsDTO result = awardsService.getAwards(10L, "admin@example.com");
+        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
         PeladaAwardsDTO.AwardCategoryDTO puskas = result.categories().stream()
                 .filter(c -> "PUSKAS".equals(c.type())).findFirst().orElseThrow();
@@ -193,7 +197,7 @@ class AwardsServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award)));
 
-        PeladaAwardsDTO result = awardsService.getAwards(10L, "admin@example.com");
+        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
         int sumFromCategories = result.categories().stream()
                 .flatMap(c -> c.topWinners().stream())
@@ -206,7 +210,7 @@ class AwardsServiceTest {
     void getAwards_callerNotFound_throwsUnauthorized() {
         when(userAuthHelper.getAuthenticatedUser("ghost@example.com")).thenThrow(new AppException(HttpStatus.NOT_FOUND, "User not found"));
 
-        assertThatThrownBy(() -> awardsService.getAwards(10L, "ghost@example.com"))
+        assertThatThrownBy(() -> awardsService.getAwards(10L, null, "ghost@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -216,7 +220,7 @@ class AwardsServiceTest {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> awardsService.getAwards(999L, "admin@example.com"))
+        assertThatThrownBy(() -> awardsService.getAwards(999L, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -226,7 +230,7 @@ class AwardsServiceTest {
         when(userAuthHelper.getAuthenticatedUser("out@example.com")).thenReturn(outsider);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
 
-        assertThatThrownBy(() -> awardsService.getAwards(10L, "out@example.com"))
+        assertThatThrownBy(() -> awardsService.getAwards(10L, null, "out@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
     }
@@ -246,7 +250,7 @@ class AwardsServiceTest {
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
         when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award)));
 
-        PeladaAwardsDTO result = awardsService.getAwards(10L, "admin@example.com");
+        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
         PeladaAwardsDTO.AwardCategoryDTO artilheiro = result.categories().stream()
                 .filter(c -> "ARTILHEIRO".equals(c.type())).findFirst().orElseThrow();

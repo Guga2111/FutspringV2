@@ -312,7 +312,7 @@ class AccountSettingsTest extends BaseIntegrationTest {
                 new FinanceRequests.Receipt(command(pelada), "40.00", null, PaymentMethod.PIX), creator.getEmail());
         long revision = revision(pelada);
         String balance = financeReads.overview(pelada.getId(), creator.getEmail(), 0, 50).balance();
-        List<RankingDTO> before = rankingService.getRanking(pelada.getId(), other.getEmail());
+        List<RankingDTO> before = rankingService.getRanking(pelada.getId(), null, other.getEmail());
         em.flush();
 
         mockMvc.perform(as(post("/api/v1/users/me/delete"), player).content(json(Map.of("password", PASSWORD))))
@@ -352,7 +352,7 @@ class AccountSettingsTest extends BaseIntegrationTest {
         assertThat(invitations.findById(invitation.getId()).orElseThrow().getStatus()).isEqualTo(InvitationStatus.CANCELED);
 
         // history: ranking without them and with the same numbers for the others, a finished session showing them
-        assertThat(rankingService.getRanking(pelada.getId(), other.getEmail()))
+        assertThat(rankingService.getRanking(pelada.getId(), null, other.getEmail()))
                 .containsExactlyElementsOf(before.stream().filter(r -> !r.userId().equals(player.getId())).toList());
         mockMvc.perform(as(get("/api/v1/dailies/" + finished.getId()), other))
                 .andExpect(status().isOk())

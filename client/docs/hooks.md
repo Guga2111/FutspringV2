@@ -53,7 +53,8 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 
 | Hook | Where | Owns |
 |---|---|---|
-| `usePeladaDetail` | `pelada/hooks` | pelada, sessions, ranking and awards of the pelada layout; `merge*` / `drop*` helpers; `rankingFailed` / `awardsFailed` (the first read failed, a failed reload keeps the data) with `refetchRanking` / `refetchAwards` |
+| `usePeladaDetail` | `pelada/hooks` | pelada and sessions of the pelada layout, with `merge*` / `drop*` helpers |
+| `usePeladaSeasons`, `useSeasonStatistics` | `pelada/hooks` | shared season selection and paged catalog, plus ranking and award reads keyed by pelada and selected period |
 | `usePeladaActions` | `pelada/hooks` | member commands (single and bulk) and the caller's attendance in the next session |
 | `usePeladaWorkspace` | `pelada/hooks` | what the pelada layout passes to its areas through `<Outlet context>` |
 | `usePeladaChat` | `pelada/hooks` | chat history, the pelada topic and the error queue |

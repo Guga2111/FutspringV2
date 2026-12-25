@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Dispatch, SetStateAction } from "react"
 import { toast } from "sonner"
-import { getPelada, getRanking, getPeladaAwards } from "@/api/peladas"
+import { getPelada } from "@/api/peladas"
 import { getDailiesForPelada } from "@/api/dailies"
 import { getErrorStatus } from "@/lib/errors"
-import type { PeladaDetail, PeladaAwards, PeladaMember } from "@/types/pelada"
-import type { DailyListItem, RankingDTO } from "@/types/daily"
+import type { PeladaDetail, PeladaMember } from "@/types/pelada"
+import type { DailyListItem } from "@/types/daily"
 
 // Results are stored with the pelada id they belong to, so navigating to another pelada shows the skeletons
 // instead of the previous pelada's data
@@ -33,8 +33,6 @@ export function usePeladaDetail(id: string | undefined) {
 
   const [main, setMain] = useState<Keyed<MainState> | null>(null)
   const [dailies, setDailies] = useState<Keyed<DailyListItem[]> | null>(null)
-  const [ranking, setRanking] = useState<Keyed<RankingDTO[]> | null>(null)
-  const [awards, setAwards] = useState<Keyed<PeladaAwards | null> | null>(null)
 
   // Each fetch returns its promise so callers can await the reload
   const fetchPelada = useCallback(async () => {
@@ -84,16 +82,6 @@ export function usePeladaDetail(id: string | undefined) {
     [fetchList],
   )
 
-  const fetchRanking = useCallback(
-    () => fetchList(getRanking, setRanking, [], "Não foi possível carregar o ranking"),
-    [fetchList],
-  )
-
-  const fetchAwards = useCallback(
-    () => fetchList<PeladaAwards | null>(getPeladaAwards, setAwards, null, "Não foi possível carregar os prêmios"),
-    [fetchList],
-  )
-
   useEffect(() => {
     void fetchPelada()
   }, [fetchPelada])
@@ -101,14 +89,6 @@ export function usePeladaDetail(id: string | undefined) {
   useEffect(() => {
     void fetchDailies()
   }, [fetchDailies])
-
-  useEffect(() => {
-    void fetchRanking()
-  }, [fetchRanking])
-
-  useEffect(() => {
-    void fetchAwards()
-  }, [fetchAwards])
 
   // Merge a mutation's result (confirm / unconfirm) into the sessions list
   const mergeDaily = useCallback(
@@ -167,34 +147,23 @@ export function usePeladaDetail(id: string | undefined) {
   )
 
   const refetch = useCallback(async () => {
-    await Promise.all([fetchPelada(), fetchDailies(), fetchRanking(), fetchAwards()])
-  }, [fetchPelada, fetchDailies, fetchRanking, fetchAwards])
+    await Promise.all([fetchPelada(), fetchDailies()])
+  }, [fetchPelada, fetchDailies])
 
   const current = <T,>(value: Keyed<T> | null) => (value !== null && value.peladaId === peladaId ? value : null)
   const mainState = current(main)?.data
   const dailiesState = current(dailies)
-  const rankingState = current(ranking)
-  const awardsState = current(awards)
 
   return {
     pelada: mainState?.pelada ?? null,
     dailies: dailiesState?.data ?? [],
-    ranking: rankingState?.data ?? [],
-    awards: awardsState?.data ?? null,
     loading: mainState === undefined,
-    rankingLoading: rankingState === null,
     dailiesLoading: dailiesState === null,
-    awardsLoading: awardsState === null,
-    // nothing to show because the read failed (a failed reload keeps the previous data and reports nothing here)
-    rankingFailed: rankingState?.failed ?? false,
-    awardsFailed: awardsState?.failed ?? false,
     accessDenied: mainState?.accessDenied ?? false,
     error: mainState?.error ?? null,
     refetch,
     refetchPelada: fetchPelada,
     refetchDailies: fetchDailies,
-    refetchRanking: fetchRanking,
-    refetchAwards: fetchAwards,
     mergeDaily,
     mergeMembers,
     dropMembers,

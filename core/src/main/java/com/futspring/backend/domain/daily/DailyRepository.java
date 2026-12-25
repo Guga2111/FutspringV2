@@ -37,6 +37,19 @@ public interface DailyRepository extends JpaRepository<Daily, Long> {
     long countByPeladaAndStatusInRange(@Param("peladaId") Long peladaId, @Param("status") DailyStatus status,
                                        @Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    interface AttendancePeriod {
+        long getTotal();
+        LocalDate getFirstDate();
+        LocalDate getLastDate();
+    }
+
+    @Query("""
+        SELECT COUNT(d) AS total, MIN(d.dailyDate) AS firstDate, MAX(d.dailyDate) AS lastDate
+        FROM Daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED AND (:seasonId = 0 OR d.seasonId = :seasonId)
+        """)
+    AttendancePeriod summarizeAttendance(Long peladaId, Long seasonId);
+
     // Sessions in one of `statuses` dated in [from, to], with their pelada (the scheduled notifications' candidates)
     @Query("""
         SELECT d FROM Daily d JOIN FETCH d.pelada

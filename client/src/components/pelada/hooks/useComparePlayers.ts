@@ -11,8 +11,8 @@ interface Result {
 
 // Profile + pelada stats of two players. Results are keyed by the pair, so changing a player never shows
 // the previous pair's data and no state is reset inside the effect.
-export function useComparePlayers(peladaId: number, playerAId: number | null, playerBId: number | null) {
-  const key = playerAId !== null && playerBId !== null ? `${peladaId}:${playerAId}:${playerBId}` : null
+export function useComparePlayers(peladaId: number, playerAId: number | null, playerBId: number | null, seasonId: number) {
+  const key = playerAId !== null && playerBId !== null ? `${peladaId}:${seasonId}:${playerAId}:${playerBId}` : null
   const [result, setResult] = useState<Result | null>(null)
 
   useEffect(() => {
@@ -20,9 +20,9 @@ export function useComparePlayers(peladaId: number, playerAId: number | null, pl
     let cancelled = false
     Promise.all([
       getUser(playerAId),
-      getPlayerPeladaStats(peladaId, playerAId),
+      getPlayerPeladaStats(peladaId, playerAId, seasonId),
       getUser(playerBId),
-      getPlayerPeladaStats(peladaId, playerBId),
+      getPlayerPeladaStats(peladaId, playerBId, seasonId),
     ])
       .then(([profileA, statsA, profileB, statsB]) => {
         if (!cancelled) {
@@ -36,7 +36,7 @@ export function useComparePlayers(peladaId: number, playerAId: number | null, pl
     return () => {
       cancelled = true
     }
-  }, [key, peladaId, playerAId, playerBId])
+  }, [key, peladaId, playerAId, playerBId, seasonId])
 
   const current = key !== null && result?.key === key ? result : null
   return {

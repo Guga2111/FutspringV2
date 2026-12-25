@@ -441,6 +441,49 @@ async function pickOption(page: Page, combobox: Locator, name: string) {
   await page.getByRole("option", { name, exact: true }).click()
 }
 
+test("ranking and awards share the selected season", async ({ page }) => {
+  await open(page, `${PELADA}/ranking`)
+  const season = page.getByRole("button", { name: /Selecionar temporada/ })
+  await expect(season).toHaveText("2026")
+  await expect(page.getByText(/Intervalo · 01\/01\/2026 a 31\/10\/2026/)).toBeVisible()
+
+  await season.focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("menuitemradio", { name: /Temporada 2026/ })).toHaveAttribute("aria-checked", "true")
+  await page.keyboard.press("Escape")
+  await expect(season).toBeFocused()
+  await season.click()
+  await page.getByRole("menuitemradio", { name: /Temporada 2025/ }).click()
+  await expect(page.getByText("Nenhum jogador classificado neste período.")).toBeVisible()
+  await expectNoHorizontalScroll(page)
+
+  const attendance = page.waitForRequest((request) => request.url().endsWith("/attendance?seasonId=2"))
+  await openRankingAction(page, "Presença", "Ranking de presença")
+  await attendance
+  await page.keyboard.press("Escape")
+
+  const awards = page.waitForRequest((request) => request.url().endsWith("/awards?seasonId=2"))
+  if (test.info().project.name.startsWith("mobile")) {
+    await page.getByRole("button", { name: "Mais áreas", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Prêmios" }).click()
+  } else {
+    await page.getByRole("link", { name: "Prêmios", exact: true }).click()
+  }
+  await awards
+  await expect(season).toHaveText("2025")
+
+  await season.click()
+  const overall = page.waitForRequest((request) => request.url().endsWith("/awards?seasonId=0"))
+  await page.getByRole("menuitemradio", { name: "Histórico geral" }).click()
+  await overall
+  await expect(season).toHaveText("Histórico geral")
+  await expectNoHorizontalScroll(page)
+
+  await page.getByRole("link", { name: "Ranking", exact: true }).click()
+  await expect(season).toHaveText("Histórico geral")
+  await expect(page.getByRole("table", { name: "Classificação" })).toBeVisible()
+})
+
 test("ranking: sorting from the keyboard keeps the column label in place", async ({ page }) => {
   await open(page, `${PELADA}/ranking`)
   const button = page.getByRole("button", { name: "Ordenar por assistências" })

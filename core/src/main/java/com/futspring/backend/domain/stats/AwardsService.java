@@ -1,6 +1,7 @@
 package com.futspring.backend.domain.stats;
 
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
@@ -25,9 +26,10 @@ public class AwardsService {
     private final UserAuthenticationHelper userAuthHelper;
     private final PeladaAccessHelper accessHelper;
     private final DailyAwardRepository dailyAwardRepository;
+    private final PeladaSeasonCatalog seasons;
 
     @Transactional(readOnly = true)
-    public PeladaAwardsDTO getAwards(Long peladaId, String callerEmail) {
+    public PeladaAwardsDTO getAwards(Long peladaId, Long seasonId, String callerEmail) {
         User caller = userAuthHelper.getAuthenticatedUser(callerEmail);
         Pelada pelada = peladaRepository.findById(peladaId)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
@@ -35,7 +37,10 @@ public class AwardsService {
 
         // Every winner of every category with their count, in one grouped query
         Map<String, List<AwardWinnerDTO>> winnersByCategory = new HashMap<>();
-        for (Object[] row : dailyAwardRepository.countWinnersByPelada(peladaId)) {
+        var season = seasons.resolve(pelada, seasonId);
+        var winners = season == null ? dailyAwardRepository.countWinnersByPelada(peladaId)
+                : dailyAwardRepository.countSeasonWinners(peladaId, season.getId());
+        for (Object[] row : winners) {
             winnersByCategory.computeIfAbsent((String) row[0], k -> new ArrayList<>()).add(AwardWinnerDTO.builder()
                     .userId(((Number) row[1]).longValue())
                     .username((String) row[2])
