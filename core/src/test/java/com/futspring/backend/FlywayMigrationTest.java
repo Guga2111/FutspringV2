@@ -579,6 +579,75 @@ class FlywayMigrationTest {
         assertThat(renewalRows(id)).containsExactly("2026-01-01/2026-10-30", "2027-01-01/2027-10-30");
     }
 
+    @Test
+    void farPreseasonWaitsForASeasonThatHasNotEndedOnTheSessionDate() throws Exception {
+        long id = 30705;
+        long previous = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-10-30");
+        NOW.set(Instant.parse("2026-11-01T12:00:00Z"));
+        assertThat(setInterseasonPolicy(id, renewalAdmin(id), "PRESEASON")).isEqualTo(200);
+        createDaily(id, "2026-11-10");
+        createDaily(id, "2027-10-30"); // Exclusive end of the projected 2027 season
+        createDaily(id, "2027-11-10");
+        assertAssignment(id, "2027-11-10", "PRESEASON", null, previous);
+        assertThat(renewalRows(id)).containsExactly("2026-01-01/2026-10-30");
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        long season2027 = linkedSeason(id, "2026-11-10");
+        assertAssignment(id, "2027-11-10", "PRESEASON", null, season2027);
+        assertAssignment(id, "2027-10-30", "PRESEASON", null, season2027);
+        createDaily(id, "2027-11-11");
+        assertAssignment(id, "2027-11-11", "PRESEASON", null, season2027);
+        assertThat(setInterseasonPolicy(id, renewalAdmin(id), "FRIENDLY")).isEqualTo(200);
+        createDaily(id, "2027-11-12");
+
+        NOW.set(Instant.parse("2028-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        renewalService.closeAndRenewSeasons();
+        long season2028 = linkedSeason(id, "2027-11-10");
+        assertThat(season2028).isNotEqualTo(season2027);
+        assertAssignment(id, "2026-11-10", "PRESEASON", season2027, null);
+        assertAssignment(id, "2027-11-10", "PRESEASON", season2028, null);
+        assertAssignment(id, "2027-10-30", "PRESEASON", season2028, null);
+        assertAssignment(id, "2027-11-11", "PRESEASON", season2028, null);
+        assertAssignment(id, "2027-11-12", "FRIENDLY", null, null);
+        assertThat(renewalRows(id)).containsExactly(
+                "2026-01-01/2026-10-30", "2027-01-01/2027-10-30", "2028-01-01/2028-10-30");
+    }
+
+    @Test
+    void renewalResolvesFarPreseasonWhenAnImportedSuccessorAlreadyExists() throws Exception {
+        long startsOnTime = 30706;
+        long missedRollover = 30707;
+        long firstOnTime = seedRenewalPelada(startsOnTime, "America/Recife", "2026-01-01", "2026-10-30");
+        long firstMissed = seedRenewalPelada(missedRollover, "America/Recife", "2026-01-01", "2026-10-30");
+        long importedOnTime = seedBackfilledCalendar(startsOnTime, 2028, "2028-04-05");
+        long importedMissed = seedBackfilledCalendar(missedRollover, 2028, "2028-04-05");
+
+        NOW.set(Instant.parse("2026-11-01T12:00:00Z"));
+        for (long id : List.of(startsOnTime, missedRollover)) {
+            assertThat(setInterseasonPolicy(id, renewalAdmin(id), "PRESEASON")).isEqualTo(200);
+            createDaily(id, "2027-11-10");
+        }
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(firstMissed)).isNotNull();
+        assertAssignment(startsOnTime, "2027-11-10", "PRESEASON", null, firstOnTime);
+        assertAssignment(missedRollover, "2027-11-10", "PRESEASON", null, firstMissed);
+
+        // Scheduling on the first day of the available 2027 default reserves only that season.
+        createDaily(startsOnTime, "2027-01-01");
+        assertAssignment(startsOnTime, "2027-11-10", "PRESEASON", importedOnTime, null);
+        assertAssignment(startsOnTime, "2028-04-05", null, importedOnTime, null);
+        assertThat(renewalRows(startsOnTime)).hasSize(3);
+
+        // Jump over 2027. The imported season starts without a calendar insert for this pelada.
+        NOW.set(Instant.parse("2028-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertAssignment(missedRollover, "2027-11-10", "PRESEASON", importedMissed, null);
+        assertAssignment(missedRollover, "2028-04-05", null, importedMissed, null);
+        assertThat(renewalRows(missedRollover)).containsExactly("2026-01-01/2026-10-30", "2028-01-01/2029-01-01");
+    }
+
     private void createDaily(long id, String date) throws Exception {
         mockMvc.perform(post("/api/v1/peladas/{id}/dailies", id).header("Authorization", renewalAdmin(id))
                         .contentType(MediaType.APPLICATION_JSON)

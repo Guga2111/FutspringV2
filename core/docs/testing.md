@@ -86,4 +86,4 @@ Start from these classes when changing an area; add the new case next to the exi
 | A new rate-limited or encoded path | a real-server test, encoded variant included |
 | A JJWT upgrade | `JwtServiceTest` keeps validating the token signed by the old code (HS256, expires in 2100), so nobody is logged out |
 
-`FlywayMigrationTest` exercises V29 season assignment for manual and scheduled sessions, the local rollover boundary, prospective policy changes and one-time resolution of pending preseason links.
+`FlywayMigrationTest` exercises V29 season assignment for manual and scheduled sessions, the local rollover boundary, prospective policy changes and one-time resolution of pending preseason links. It also exercises the exclusive end of a future successor, distant creation before and after renewal, and recovery when imported seasons already exist.

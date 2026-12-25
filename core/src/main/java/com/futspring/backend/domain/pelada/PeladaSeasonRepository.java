@@ -16,10 +16,32 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
 
     @Modifying
     @Query("""
-        UPDATE Daily d SET d.seasonId = :successorId, d.preseasonAfterId = null
+        UPDATE Daily d SET
+            d.seasonId = CASE WHEN d.dailyDate < :endsBefore THEN :successorId ELSE null END,
+            d.preseasonAfterId = CASE WHEN d.dailyDate < :endsBefore THEN null ELSE :successorId END
         WHERE d.pelada.id = :peladaId AND d.preseasonAfterId = :previousId
         """)
-    void linkPreseason(Long peladaId, Long previousId, Long successorId);
+    void advancePreseason(Long peladaId, Long previousId, Long successorId, LocalDate endsBefore);
+
+    interface PendingTransition {
+        Long getPreviousId();
+        Long getSuccessorId();
+        LocalDate getEndsBefore();
+    }
+
+    @Query("""
+        SELECT p.id AS previousId, s.id AS successorId, s.endsBefore AS endsBefore
+        FROM PeladaSeason p, PeladaSeason s
+        WHERE p.pelada.id = :peladaId AND s.pelada = p.pelada
+            AND s.startsOn > p.startsOn AND s.startsOn <= :today
+            AND EXISTS (SELECT 1 FROM Daily d WHERE d.pelada = p.pelada AND d.preseasonAfterId = p.id)
+            AND NOT EXISTS (
+                SELECT 1 FROM PeladaSeason betweenPeriods
+                WHERE betweenPeriods.pelada = p.pelada
+                    AND betweenPeriods.startsOn > p.startsOn AND betweenPeriods.startsOn < s.startsOn
+            )
+        """)
+    List<PendingTransition> findStartedPendingTransitions(Long peladaId, LocalDate today);
 
     Optional<PeladaSeason> findByPeladaIdAndFirstSeasonTrue(Long peladaId);
 
@@ -55,6 +77,14 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
         SELECT DISTINCT s.pelada.id FROM PeladaSeason s
         WHERE s.pelada.id > :afterId AND (
             (s.closedAt IS NULL AND s.endsBefore <= :latestLocalDay)
+            OR (
+                EXISTS (SELECT 1 FROM Daily d WHERE d.pelada = s.pelada AND d.preseasonAfterId = s.id)
+                AND EXISTS (
+                    SELECT 1 FROM PeladaSeason successor
+                    WHERE successor.pelada = s.pelada
+                        AND successor.startsOn > s.startsOn AND successor.startsOn <= :latestLocalDay
+                )
+            )
             OR (s.endsBefore <= :latestNewYear AND NOT EXISTS (
                 SELECT 1 FROM PeladaSeason later
                 WHERE later.pelada = s.pelada AND later.startsOn > s.startsOn

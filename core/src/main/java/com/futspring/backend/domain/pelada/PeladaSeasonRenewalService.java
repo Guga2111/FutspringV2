@@ -73,13 +73,21 @@ public class PeladaSeasonRenewalService {
         LocalDate today = localDay(pelada, now);
         seasonRepository.closeEndedPeriods(pelada.getId(), today, now);
         RenewalWindow window = RenewalWindow.around(seasonRepository.findPeriodsAround(List.of(pelada.getId()), today), today);
-        if (window == null || window.hasConfirmedSuccessor()) return;
-
-        PeladaSeason current = window.current();
-        while (!today.isBefore(suggestedStart(current)) && window.beforeUpcoming(suggestedEnd(current))) {
-            PeladaSeason next = PeladaSeason.successor(pelada, suggestedStart(current), suggestedEnd(current), false);
-            if (!today.isBefore(next.getEndsBefore())) next.close(now);
-            current = saveSuccessor(current, next);
+        if (window != null && !window.hasConfirmedSuccessor()) {
+            PeladaSeason current = window.current();
+            while (!today.isBefore(suggestedStart(current)) && window.beforeUpcoming(suggestedEnd(current))) {
+                PeladaSeason next = PeladaSeason.successor(pelada, suggestedStart(current), suggestedEnd(current), false);
+                if (!today.isBefore(next.getEndsBefore())) next.close(now);
+                current = saveSuccessor(current, next, window.upcoming());
+            }
+        }
+        // An imported next period can start without an insert, including during downtime.
+        List<PeladaSeasonRepository.PendingTransition> transitions;
+        while (!(transitions = seasonRepository.findStartedPendingTransitions(pelada.getId(), today)).isEmpty()) {
+            for (var transition : transitions) {
+                seasonRepository.advancePreseason(pelada.getId(), transition.getPreviousId(), transition.getSuccessorId(),
+                        transition.getEndsBefore());
+            }
         }
     }
 
@@ -108,25 +116,42 @@ public class PeladaSeasonRenewalService {
         PeladaSeason upcoming = window.upcoming();
         PeladaSeason confirmed;
         if (offer.confirmed() || window.hasAdjacentBackfill()) {
-            seasonRepository.findFirstByPeladaIdAndStartsOnAfterOrderByStartsOn(peladaId, upcoming.getStartsOn())
-                    .ifPresent(later -> requireEndBefore(endsOn, later));
+            PeladaSeason following = seasonRepository
+                    .findFirstByPeladaIdAndStartsOnAfterOrderByStartsOn(peladaId, upcoming.getStartsOn()).orElse(null);
+            if (following != null) requireEndBefore(endsOn, following);
             if (seasonRepository.excludesInPeriodSessions(peladaId, upcoming.getId(), startsOn, endsOn)) {
                 throw new AppException(HttpStatus.BAD_REQUEST, "Mantenha no período as sessões já vinculadas à temporada");
             }
             upcoming.confirmRenewal(startsOn, endsOn);
             confirmed = upcoming;
-            seasonRepository.linkPreseason(peladaId, window.current().getId(), confirmed.getId());
+            advancePreseason(window.current(), confirmed, following);
         } else {
             if (upcoming != null) requireEndBefore(endsOn, upcoming);
-            confirmed = saveSuccessor(window.current(), PeladaSeason.successor(pelada, startsOn, endsOn, true));
+            confirmed = saveSuccessor(window.current(), PeladaSeason.successor(pelada, startsOn, endsOn, true), upcoming);
         }
         return today.isBefore(startsOn) ? new RenewalWindow(window.current(), confirmed).offer(today) : null;
     }
 
-    PeladaSeason saveSuccessor(PeladaSeason previous, PeladaSeason next) {
+    PeladaSeason saveSuccessor(PeladaSeason previous, PeladaSeason next, PeladaSeason following) {
         PeladaSeason saved = seasonRepository.save(next);
-        seasonRepository.linkPreseason(previous.getPelada().getId(), previous.getId(), saved.getId());
+        advancePreseason(previous, saved, following);
         return saved;
+    }
+
+    private void advancePreseason(PeladaSeason previous, PeladaSeason next, PeladaSeason following) {
+        advancePreseason(previous, next);
+        // An imported calendar can be the next period once the intervening default is saved.
+        if (!defaultAvailable(next, following)) {
+            advancePreseason(next, following);
+        }
+    }
+
+    private void advancePreseason(PeladaSeason previous, PeladaSeason next) {
+        seasonRepository.advancePreseason(previous.getPelada().getId(), previous.getId(), next.getId(), next.getEndsBefore());
+    }
+
+    static boolean defaultAvailable(PeladaSeason previous, PeladaSeason upcoming) {
+        return upcoming == null || (!upcoming.isConfirmedRenewal() && suggestedEnd(previous).isBefore(upcoming.getStartsOn()));
     }
 
     static PeladaSeasonRenewalDTO offer(List<PeladaSeason> periods, LocalDate today) {
@@ -145,7 +170,7 @@ public class PeladaSeasonRenewalService {
         }
 
         boolean hasAdjacentBackfill() {
-            // The job creates only periods that have already started. A future unconfirmed calendar row comes from V26.
+            // An adjacent unconfirmed calendar may come from V26 or session assignment before rollover.
             return upcoming != null && !upcoming.isFirstSeason() && !upcoming.isConfirmedRenewal()
                     && upcoming.getStartsOn().equals(suggestedStart(current));
         }

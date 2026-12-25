@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+import static com.futspring.backend.domain.pelada.PeladaSeasonRenewalService.defaultAvailable;
 import static com.futspring.backend.domain.pelada.PeladaSeasonRenewalService.suggestedEnd;
 import static com.futspring.backend.domain.pelada.PeladaSeasonRenewalService.suggestedStart;
 
@@ -34,11 +35,10 @@ public class PeladaSeasonAssignmentService {
 
         PeladaSeason next = seasons.findFirstByPeladaIdAndStartsOnAfterOrderByStartsOn(pelada.getId(), previous.getStartsOn())
                 .orElse(null);
-        boolean defaultAvailable = next == null ||
-                (!next.isConfirmedRenewal() && suggestedEnd(previous).isBefore(next.getStartsOn()));
+        boolean defaultAvailable = defaultAvailable(previous, next);
         if (defaultAvailable && !date.isBefore(suggestedStart(previous)) && !date.isAfter(suggestedEnd(previous))) {
             PeladaSeason projected = PeladaSeason.successor(pelada, suggestedStart(previous), suggestedEnd(previous), false);
-            return regular(daily, renewal.saveSuccessor(previous, projected));
+            return regular(daily, renewal.saveSuccessor(previous, projected, next));
         }
         if (pelada.getInterseasonPolicy() == InterseasonPolicy.FRIENDLY) {
             return daily.seasonKind(SeasonKind.FRIENDLY).build();
