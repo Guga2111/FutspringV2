@@ -692,6 +692,56 @@ test("pelada settings: classify interseason games", async ({ page }) => {
   expect(body).toEqual({ interseasonPolicy: "PRESEASON" })
 })
 
+test("pelada settings: configure awards and save an empty selection", async ({ page }) => {
+  let saved: typeof peladaDetail.enabledAwards | undefined
+  const base = `**/api/v1/peladas/${PELADA_ID}`
+  await open(page, `${PELADA}/settings#premios`, true, "#premios", async (p) => {
+    await p.route(base, (route) => route.fulfill({
+      json: saved ? { ...peladaDetail, enabledAwards: saved } : peladaDetail,
+    }))
+    await p.route(`${base}/award-settings`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      const body = route.request().postDataJSON()
+      saved = body.enabledAwards
+      return route.fulfill({ json: body })
+    })
+    await p.route(new RegExp(`/api/v1/peladas/${PELADA_ID}/awards(?:[?].*)?$`), (route) =>
+      route.fulfill({ json: { categories: [], totalCategories: 0, totalAwardsDistributed: 0 } }))
+  })
+  const card = page.locator("#premios")
+  const scorer = card.getByRole("switch", { name: "Artilheiro" })
+  const assists = card.getByRole("switch", { name: "Garçom" })
+  const playmaker = card.getByRole("switch", { name: "Playmaker" })
+  const save = card.getByRole("button", { name: "Salvar alterações" })
+  await expect(card.getByRole("switch")).toHaveCount(8)
+  await expect(scorer).toBeChecked()
+  await expect(assists).toBeChecked()
+  await expect(card.getByText("Gols + assistências")).toBeVisible()
+  await expect(save).toBeDisabled()
+  await expect(card).toHaveScreenshot("settings-awards.png")
+
+  await assists.focus()
+  await page.keyboard.press("Tab")
+  await expect(playmaker).toBeFocused()
+  await page.keyboard.press("Space")
+  await expect(card.getByText("3 de 8 ativos")).toBeVisible()
+  expect(saved).toBeUndefined()
+  await card.getByRole("button", { name: "Cancelar" }).click()
+  await expect(playmaker).not.toBeChecked()
+  await expect(save).toBeDisabled()
+
+  await scorer.click()
+  await assists.click()
+  await expect(card.getByText("0 de 8 ativos")).toBeVisible()
+  await save.click()
+  await expect(save).toBeDisabled()
+  expect(saved).toEqual([])
+  await page.reload()
+  await expect(card.getByText("0 de 8 ativos")).toBeVisible()
+  await page.goto(`${PELADA}/premios`)
+  await expect(page.getByText("Nenhum prêmio ativo nesta pelada.")).toBeVisible()
+})
+
 // Import from a WhatsApp message: an empty text and unresolved or repeated names show on their field / row;
 // the body sends the parsed colors and matches with the linked players only
 test("dialog import message", async ({ page }) => {

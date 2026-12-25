@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { PageContainer } from "@/components/layout/PageContainer"
 import { Link, useParams } from "react-router-dom"
+import { AwardSettingsCard } from "@/components/pelada-settings/awards/AwardSettingsCard"
 import { AutomationCard } from "@/components/pelada-settings/AutomationCard"
 import { DangerZone } from "@/components/pelada-settings/DangerZone"
 import { FirstSeasonCard } from "@/components/pelada-settings/FirstSeasonCard"
@@ -28,6 +29,7 @@ const SECTIONS: SettingsSection[] = [
   { id: "vagas", label: "Vagas" },
   { id: "automacao", label: "Automação" },
   { id: "temporadas", label: "Temporadas" },
+  { id: "premios", label: "Prêmios" },
   { id: "transferir", label: "Transferir pelada" },
   { id: "excluir", label: "Excluir pelada" },
 ]
@@ -96,6 +98,9 @@ export default function PeladaSettingsPage() {
               <SettingsCard id="temporadas" title="Primeira temporada" description="Nenhuma primeira temporada configurada." />
             )}
             <InterseasonCard pelada={pelada} onSaved={merge} />
+          </SettingsGroup>
+          <SettingsGroup label="Prêmios">
+            <AwardSettingsCard pelada={pelada} onSaved={merge} />
           </SettingsGroup>
           <SettingsGroup label="Zona de perigo">
             <DangerZone pelada={pelada} isCreator={isCreator} onTransferred={merge} />

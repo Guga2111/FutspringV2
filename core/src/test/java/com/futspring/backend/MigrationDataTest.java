@@ -36,6 +36,33 @@ class MigrationDataTest {
     }
 
     @Test
+    void v30_defaultsExistingPeladasAndPreservesClosedSeasonAwardRows() throws SQLException {
+        flyway("29").migrate();
+        seedSeasonPeladas();
+        execute("""
+                INSERT INTO pelada_seasons (id,pelada_id,starts_on,ends_before,closed_at)
+                    VALUES (1,1,'2025-01-01','2026-01-01','2026-01-01 03:00');
+                INSERT INTO dailies (id,pelada_id,season_id,daily_date,daily_time,status,is_finished,created_at)
+                    VALUES (1,1,1,'2025-12-28','20:00','FINISHED',true,'2025-12-01 00:00');
+                INSERT INTO daily_awards (id,daily_id) VALUES (1,1);
+                INSERT INTO daily_award_puskas (daily_award_id,user_id) VALUES (1,1);
+                """);
+        String history = sportingHistory();
+        String winners = scalar("SELECT row_to_json(w)::text FROM daily_award_puskas w");
+        String season = scalar("SELECT row_to_json(s)::text FROM pelada_seasons s");
+
+        flyway("30").migrate();
+        assertThat(scalar("SELECT string_agg(award_mask::text, ',' ORDER BY id) FROM peladas")).isEqualTo("3,3,3");
+        assertDatabaseConstraint("UPDATE peladas SET award_mask = 256 WHERE id = 1",
+                "23514", "ck_peladas_award_mask");
+        execute("UPDATE peladas SET award_mask = 0 WHERE id = 1");
+
+        assertThat(sportingHistory()).isEqualTo(history);
+        assertThat(scalar("SELECT row_to_json(w)::text FROM daily_award_puskas w")).isEqualTo(winners);
+        assertThat(scalar("SELECT row_to_json(s)::text FROM pelada_seasons s")).isEqualTo(season);
+    }
+
+    @Test
     void v26_backfillsLocalYearsAndPreservesSportingHistoryIncludingDuplicates() throws SQLException {
         flyway("25").migrate();
         seedSeasonPeladas();

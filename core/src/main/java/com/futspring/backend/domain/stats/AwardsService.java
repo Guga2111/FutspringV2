@@ -1,6 +1,7 @@
 package com.futspring.backend.domain.stats;
 
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.shared.exception.AppException;
@@ -35,9 +36,14 @@ public class AwardsService {
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
         accessHelper.requireMember(pelada, caller);
 
-        // Every winner of every category with their count, in one grouped query
-        Map<String, List<AwardWinnerDTO>> winnersByCategory = new HashMap<>();
         var season = seasons.resolve(pelada, seasonId);
+        List<AwardType> enabled = pelada.enabledAwards();
+        if (enabled.isEmpty()) {
+            return new PeladaAwardsDTO(0, 0, List.of());
+        }
+
+        // The existing awards still come from the grouped session-winner query.
+        Map<String, List<AwardWinnerDTO>> winnersByCategory = new HashMap<>();
         var winners = season == null ? dailyAwardRepository.countWinnersByPelada(peladaId)
                 : dailyAwardRepository.countSeasonWinners(peladaId, season.getId());
         for (Object[] row : winners) {
@@ -49,11 +55,9 @@ public class AwardsService {
                     .build());
         }
 
-        List<AwardCategoryDTO> categories = List.of(
-                buildCategory("ARTILHEIRO", "Artilheiro", "Mais gols na sessão", winnersByCategory),
-                buildCategory("GARCOM", "Garçom", "Mais assistências na sessão", winnersByCategory),
-                buildCategory("PUSKAS", "Puskás", "Gol mais bonito", winnersByCategory),
-                buildCategory("BOLA_MURCHA", "Bola Murcha", "Pior desempenho da sessão", winnersByCategory));
+        List<AwardCategoryDTO> categories = enabled.stream()
+                .map(type -> buildCategory(type, winnersByCategory.getOrDefault(type.name(), List.of())))
+                .toList();
 
         int totalDistributed = categories.stream()
                 .flatMap(c -> c.topWinners().stream())
@@ -67,16 +71,16 @@ public class AwardsService {
                 .build();
     }
 
-    private AwardCategoryDTO buildCategory(String type, String name, String description,
-                                           Map<String, List<AwardWinnerDTO>> winnersByCategory) {
-        List<AwardWinnerDTO> winners = new ArrayList<>(winnersByCategory.getOrDefault(type, List.of()));
-        winners.sort(Comparator.comparingInt(AwardWinnerDTO::count).reversed()
-                .thenComparing(AwardWinnerDTO::username, String.CASE_INSENSITIVE_ORDER));
+    private AwardCategoryDTO buildCategory(AwardType type, List<AwardWinnerDTO> winners) {
+        List<AwardWinnerDTO> sorted = winners.stream()
+                .sorted(Comparator.comparingInt(AwardWinnerDTO::count).reversed()
+                        .thenComparing(AwardWinnerDTO::username, String.CASE_INSENSITIVE_ORDER))
+                .toList();
         return AwardCategoryDTO.builder()
-                .type(type)
-                .name(name)
-                .description(description)
-                .topWinners(winners)
+                .type(type.name())
+                .name(type.label())
+                .description(type.criterion())
+                .topWinners(sorted)
                 .build();
     }
 }

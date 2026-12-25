@@ -1,4 +1,5 @@
 import { z } from "@/lib/zod"
+import { AWARD_TYPES } from "@/types/pelada"
 import { DAYS_OF_WEEK } from "@/lib/constants"
 
 const DAY_VALUES = DAYS_OF_WEEK.map((d) => d.value) as [string, ...string[]]
@@ -101,6 +102,12 @@ export const interseasonPolicySchema = z.object({
   }),
 })
 export type InterseasonPolicyValues = z.infer<typeof interseasonPolicySchema>
+
+export const awardSettingsSchema = z.object({
+  enabledAwards: z.array(z.enum(AWARD_TYPES, { error: "Prêmio inválido" }))
+    .max(AWARD_TYPES.length, "Selecione até oito prêmios")
+    .refine((awards) => new Set(awards).size === awards.length, "Selecione cada prêmio apenas uma vez"),
+})
 
 // Mirrors UpdateSeasonRenewalRequestDTO. The server supplies the earliest allowed start.
 export function makeSeasonRenewalSchema(earliestStart: string) {

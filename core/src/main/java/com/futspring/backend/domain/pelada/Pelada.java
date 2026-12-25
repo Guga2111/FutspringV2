@@ -1,5 +1,6 @@
 package com.futspring.backend.domain.pelada;
 
+import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.shared.entity.EntityIdentity;
 import com.futspring.backend.domain.user.User;
 import jakarta.persistence.*;
@@ -9,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -73,6 +75,14 @@ public class Pelada {
     @Column(nullable = false, length = 16)
     @Builder.Default
     private InterseasonPolicy interseasonPolicy = InterseasonPolicy.FRIENDLY;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private int awardMask = AwardType.DEFAULT_MASK;
+
+    public List<AwardType> enabledAwards() {
+        return AwardType.selectedBy(awardMask);
+    }
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

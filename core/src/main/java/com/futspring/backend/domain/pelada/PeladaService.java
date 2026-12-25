@@ -7,6 +7,8 @@ import com.futspring.backend.domain.daily.DailyService;
 import com.futspring.backend.domain.file.FileUploadService;
 import com.futspring.backend.domain.finance.FinancePreservation;
 import com.futspring.backend.domain.notification.NotificationRepository;
+import com.futspring.backend.domain.pelada.award.AwardType;
+import com.futspring.backend.domain.pelada.dto.AwardSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.CreatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaDetailResponseDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaFirstSeasonDTO;
@@ -128,6 +130,25 @@ public class PeladaService {
         return PeladaDetailResponseDTO.from(pelada, playerStarsRepository.findStarsByPelada(pelada),
                 mensalistaRepository.findUserIdsByPelada(pelada), subscriptionGuard.summary(pelada),
                 seasonRepository.findByPeladaIdAndFirstSeasonTrue(id).map(season -> firstSeasonDTO(pelada, season)).orElse(null));
+    }
+
+    @Transactional
+    public AwardSettingsDTO updateAwardSettings(Long peladaId, AwardSettingsDTO request, String email) {
+        User caller = userAuthHelper.getAuthenticatedUser(email);
+        Pelada pelada = peladaRepository.findByIdForUpdate(peladaId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
+        accessHelper.requireAdmin(pelada, caller);
+        subscriptionGuard.requireWritable(pelada);
+
+        List<AwardType> selection;
+        try {
+            selection = request.enabledAwards().stream().map(AwardType::valueOf).toList();
+        } catch (IllegalArgumentException e) {
+            throw AppException.field("enabledAwards", "Selecione apenas prêmios disponíveis");
+        }
+
+        pelada.setAwardMask(AwardType.maskOf(selection));
+        return new AwardSettingsDTO(pelada.enabledAwards().stream().map(AwardType::name).toList());
     }
 
     @Transactional

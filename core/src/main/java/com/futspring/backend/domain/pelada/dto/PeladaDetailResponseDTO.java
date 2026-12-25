@@ -2,6 +2,7 @@ package com.futspring.backend.domain.pelada.dto;
 
 import com.futspring.backend.domain.pelada.InterseasonPolicy;
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStars;
 import com.futspring.backend.domain.subscription.dto.SubscriptionSummaryDTO;
 import lombok.Builder;
@@ -32,7 +33,8 @@ public record PeladaDetailResponseDTO(
         // null when the pelada has no subscription row (read as writable)
         SubscriptionSummaryDTO subscription,
         PeladaFirstSeasonDTO firstSeason,
-        InterseasonPolicy interseasonPolicy) {
+        InterseasonPolicy interseasonPolicy,
+        List<AwardType> enabledAwards) {
 
     // starsByUserId: PeladaPlayerStarsRepository.findStarsByPelada; members missing from it have the default.
     // mensalistaIds: PeladaMensalistaRepository.findUserIdsByPelada
@@ -64,6 +66,7 @@ public record PeladaDetailResponseDTO(
                 .subscription(subscription)
                 .firstSeason(firstSeason)
                 .interseasonPolicy(pelada.getInterseasonPolicy())
+                .enabledAwards(pelada.enabledAwards())
                 .build();
     }
 }

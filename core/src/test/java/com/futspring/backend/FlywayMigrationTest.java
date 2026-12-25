@@ -39,6 +39,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -653,6 +654,79 @@ class FlywayMigrationTest {
     }
 
     @Test
+    void awardSettingsAreScopedAndDoNotRewriteHistoricalWinners() throws Exception {
+        long id = 30901;
+        long other = 30902;
+        long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-11-01");
+        long otherSeason = seedRenewalPelada(other, "America/Recife", "2026-01-01", "2026-11-01");
+        seedStatistics(id, id, "2026-10-30", "REGULAR", season, null, 2);
+        jdbcTemplate.update("UPDATE pelada_seasons SET closed_at = now() WHERE id = ?", season);
+        String admin = renewalAdmin(id);
+        String outsider = renewalAdmin(other);
+        String settings = "/api/v1/peladas/%d/award-settings".formatted(id);
+        String detail = "/api/v1/peladas/" + id;
+        String awards = detail + "/awards";
+
+        mockMvc.perform(get(detail).header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabledAwards").value(contains("ARTILHEIRO", "GARCOM")));
+        mockMvc.perform(get(awards).header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[*].type").value(contains("ARTILHEIRO", "GARCOM")));
+
+        mockMvc.perform(put(settings).header("Authorization", outsider)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabledAwards\":[]}"))
+                .andExpect(status().isForbidden());
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, other);
+        mockMvc.perform(put(settings).header("Authorization", outsider)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabledAwards\":[]}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/v1/peladas/30903/award-settings").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabledAwards\":[]}"))
+                .andExpect(status().isNotFound());
+        for (String body : List.of("{}", "{\"enabledAwards\":null}", "{\"enabledAwards\":[null]}",
+                "{\"enabledAwards\":[0]}", "{\"enabledAwards\":[\"UNKNOWN\"]}",
+                "{\"enabledAwards\":[\"GARCOM\",\"GARCOM\"]}")) {
+            mockMvc.perform(put(settings).header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(get(detail).header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabledAwards").value(contains("ARTILHEIRO", "GARCOM")));
+
+        String all = """
+                {"enabledAwards":["ARTILHEIRO","GARCOM","PLAYMAKER","PUSKAS","BOLA_MURCHA",
+                                  "MAIOR_VENCEDOR","MAIS_PRESENTE","REI_DA_PELADA"]}
+                """;
+        mockMvc.perform(put(settings).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content(all))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.enabledAwards.length()").value(8));
+        mockMvc.perform(get(awards).header("Authorization", outsider).param("seasonId", Long.toString(season)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalCategories").value(8))
+                .andExpect(jsonPath("$.totalAwardsDistributed").value(1));
+        for (int retry = 0; retry < 2; retry++) {
+            mockMvc.perform(put(settings).header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"enabledAwards\":[]}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.enabledAwards").isEmpty());
+        }
+        mockMvc.perform(get(awards).header("Authorization", outsider).param("seasonId", Long.toString(season)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.categories").isEmpty())
+                .andExpect(jsonPath("$.totalAwardsDistributed").value(0));
+        mockMvc.perform(get(awards).header("Authorization", admin).param("seasonId", Long.toString(otherSeason)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/peladas/" + other).header("Authorization", outsider))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabledAwards").value(contains("ARTILHEIRO", "GARCOM")));
+
+        mockMvc.perform(put(settings).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabledAwards\":[\"PUSKAS\"]}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(awards).header("Authorization", outsider).param("seasonId", Long.toString(season)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAwardsDistributed").value(1))
+                .andExpect(jsonPath("$.categories[0].topWinners[0].userId").value(id));
+    }
+
+    @Test
     void seasonalStatisticsShareTheResolvedAssignmentAndStayBatched() throws Exception {
         long id = 30801;
         long previous = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-11-01");
@@ -664,6 +738,9 @@ class FlywayMigrationTest {
         String token = renewalAdmin(id);
         String base = "/api/v1/peladas/" + id;
         String player = base + "/members/" + id;
+        mockMvc.perform(put(base + "/award-settings").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabledAwards\":[\"PUSKAS\"]}"))
+                .andExpect(status().isOk());
 
         seedStatistics(id, id, "2026-10-30", "REGULAR", previous, null, 2);
         seedStatistics(id, id, "2026-11-06", "PRESEASON", next, null, 3);

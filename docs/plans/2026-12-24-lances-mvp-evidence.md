@@ -167,3 +167,32 @@ Ranking and Prêmios share the season selector. During the interval, the last ed
 | Attendance dialog | The general view shows the same two finalized sessions | The general view shows the same two finalized sessions |
 
 Trail of Bits `differential-review` `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed the integration diff through code head `1410c53f649a618e9c9dc2e867bad2fc1c286c7a`. It found no unresolved security issues in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_308.md`. The constant-query regression covers larger synthetic batches. Production-volume latency and all-time history payload size were outside this validation.
+
+## #309 — Pelada award settings
+
+[Approved design](2026-12-25-lances-configurar-premios-design.md). Initial HEAD, integration target and merge base matched the confirmed remote `35704b9229bc239c8c8e099f0cfa4a45d5622995`. Remote main was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5` with migrations through V25. Integration had V26–V29, which are byte-identical after this change. V30 adds the pelada selection with Artilheiro and Garçom enabled. The upgrade test compares a closed season and its stored winner rows before and after both migration and a setting change.
+
+| Check | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 ./mvnw test` | 1,299 passed with zero failures, errors or skips. PostgreSQL 17.12 ran 18 Flyway cases and 22 migration-data cases. The award API cases cover defaults, invalid selections, cross-pelada and member authorization, all eight awards, empty selection, retry and preservation of winners. The read-only suite passed 32 cases. |
+| `bun install --offline --frozen-lockfile` and `bun run lint && bun run build && bun run test` | Passed. Vitest ran 583 checks in 62 files. Existing TanStack compiler and Vite build warnings remain. |
+| `PLATFORM=linux/amd64 bun run test:visual:update` with filter `pelada.(awards\|settings)`, followed by the same Playwright Docker image with filter `pelada.(awards\|settings)\|ranking and awards share the selected season` | Updated four existing references and added two focused card references. All 12 final regressions passed in the dark projects. The final verification used the equivalent Docker invocation with the locked browser image and the repository's existing visual dependency volume. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 86 Markdown files, zero broken links or whitespace errors. |
+| `impeccable detect --changed` | No findings in the source scan. The browser matrix covered rendered focus and layout. |
+
+The first Maven run found a false-negative list comparison in the new test. The next run and the first read-only snapshot verification were interrupted by the local disk and Docker outage. The recovered runs above completed.
+
+### Dark browser matrix
+
+`/validar-ui` used Chromium with the local API, PostgreSQL 17 and synthetic admin, member and historical winners. The target screens had no horizontal overflow or uncaught errors. The console recorded the existing SockJS unload permissions-policy message. The supplementary run on an isolated API port also saw WebSocket handshake failures from the fixed development proxy to port 8080. The awards requests worked except for the intentionally simulated errors. Screenshots are in ignored `output/playwright/lances-309/`.
+
+| Route | 375 × 812, dark | 1280 × 800, dark |
+| --- | --- | --- |
+| `/pelada/1/settings#premios` | Eight named switches, default count, visible keyboard focus, discard and save below the options | Same controls and focus, with the settings index visible |
+| `/pelada/1/premios` | Default categories show their stored winners. Saving zero awards in Settings and reloading shows the empty state | Same state transitions, with a two-column layout for the default categories |
+
+The read-only settings view showed eight disabled switches. A simulated failed save kept the draft and made retry available. A failed awards read showed a retry action and restored the results on retry. An authenticated regular member could view Prêmios and was denied access to Settings.
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed the implementation through `ec97812cdc72b8b489565e6d6b3a90060ba229f1` against the integration base above. It covered tenant isolation, subscription enforcement, validation, serialized writes and historical integrity. No unresolved security findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_309.md`. The evidence commit only adds this record. Apply V30 before starting the new backend. Production migration lock duration was outside local validation. New award calculation and immutable publication remain follow-up tasks.
