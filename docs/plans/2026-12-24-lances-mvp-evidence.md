@@ -317,3 +317,32 @@ The history displays the year, inclusive period, chosen title and cover. The pub
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` found no unresolved security findings in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_313.md`. The review covers multipart input, same-pelada gallery selection, private cover delivery and cleanup on rollback, replacement and pelada deletion. It uses synthetic data. Production-volume behavior and process termination during filesystem cleanup were outside local validation.
 
 Apply V33 before serving the new backend and deploy the corresponding client. The migration uses the existing upload storage and shared private file endpoint. No storage configuration change is needed.
+
+## #314 — Individual highlight photos
+
+The initial HEAD, remote integration target and merge base matched `692a457e428e5303bb8c257792d99106b7ff7690`. Remote main was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. V34 was available on both branches and prior migrations are byte-identical to the integration branch. See the [approved design](2026-12-26-lances-fotos-destaques-design.md) and implementation `585a1a76df4f79f720442314f14b32548a47afce`.
+
+Each award's editor offers the automatic profile/initials choice, up to four quick suggestions and the full finished-session gallery for each winner. Saved crops belong to the edition, award and winner, including ties. The crop uses the original gallery file. Both the edition portrait and preview card render the same square crop. The preview targets the latest edited winner. Publication accepts automatic photos in every award. Scene navigation and the export action remain assigned to #316 and #317.
+
+| Command | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw -o clean test` in `core/` | 1,321 passed. Zero failures, errors or skips. PostgreSQL 17.12 ran 30 Flyway schema/HTTP cases and 26 migration-data cases. New coverage includes the V33-to-V34 upgrade, winner/season/award scoping, read-only and unauthorized writes, foreign media, draft visibility, automatic selection without gallery images, media removal, untouched file bytes and bounded query counts across more winners and photos. |
+| `./mvnw -o -Dtest=SubscriptionReadOnlyTest,DomainLayoutTest,ContractSnapshotTest test` | 127 passed after adding the highlight write to the canonical subscription matrix. The first targeted run also exposed a missing synthetic user fixture. The full suite passed after the fixture was corrected. |
+| `bun install --offline --frozen-lockfile` and `bun run lint && bun run build && bun run test` in `client/` | Passed. 586 Vitest tests in 62 files. Existing TanStack React Compiler and Vite warnings remain. |
+| Official Playwright 1.64.1 Docker image on `linux/amd64`, Vite preview and `playwright test --workers=2` | 18 cases passed in the final comparison, covering Lances, pelada overview, ranking and awards, and private photo loading. Updated the preview and added two editor snapshots per viewport. The new journey covers the gallery, zoom/reset, saved crop, preview target, removed photo and empty gallery. An early pass corrected the test locator to match the shadcn radiogroup role. |
+| `python3 scripts/check-docs-links.py`, `git diff --check` and `impeccable detect --json` | 91 Markdown files checked with zero broken links, no whitespace errors and an empty design detector result. |
+
+### Dark browser matrix
+
+`/validar-ui` used playwright-cli with Chromium, PostgreSQL 17.12, Redis, the local API and synthetic users. Captures are under ignored `output/playwright/lances-314/`. The matrix checked document, app and sheet width. The only console noise on the validated flow was the existing SockJS unload message.
+
+| Route | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| `/pelada/1/lances/2` | Quick gallery and profile choices, five-photo gallery, keyboard position and zoom, reset, save, reload, preview of the second tied winner, Escape focus return and restore automatic selection. | Same interaction matrix in the desktop sheet. The gallery scrolls within the editor to keep the save action reachable. |
+| `/pelada/1/lances/1` and draft link as member | Published portraits visible, photo edit controls hidden and direct draft link unavailable. | Same role and draft checks. |
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` covered draft metadata, role and subscription gates, same-pelada media, authorized profile fallback and unchanged private file grants. Zero unresolved findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_314.md`.
+
+Apply V34 before starting the new backend, then deploy the matching frontend. The migration defaults existing winners to automatic photos and requires no additional upload storage. Production-volume gallery behavior and mixed-version deployments were outside local validation.
