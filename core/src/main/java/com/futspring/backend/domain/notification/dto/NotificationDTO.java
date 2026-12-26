@@ -1,5 +1,6 @@
 package com.futspring.backend.domain.notification.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.futspring.backend.domain.daily.Daily;
 import com.futspring.backend.domain.notification.Notification;
 import com.futspring.backend.domain.notification.NotificationAward;
@@ -17,6 +18,8 @@ import java.time.LocalDate;
 public record NotificationDTO(
         Long id,
         Long invitationId,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Long seasonId,
         NotificationType type,
         NotificationCategory category,
         NotificationAward award,
@@ -36,6 +39,7 @@ public record NotificationDTO(
         return NotificationDTO.builder()
                 .id(n.getId())
                 .invitationId(n.getInvitationId())
+                .seasonId(n.getSeasonId())
                 .type(n.getType())
                 .category(n.getType().category())
                 .award(n.getAward())

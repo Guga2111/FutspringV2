@@ -6,7 +6,7 @@ import com.futspring.backend.domain.finance.FinancePreservation;
 import com.futspring.backend.domain.notification.preference.NotificationPreferenceRepository;
 import com.futspring.backend.domain.notification.NotificationRepository;
 import com.futspring.backend.domain.notification.webpush.PushSubscriptionRepository;
-import com.futspring.backend.domain.pelada.PeladaRef;
+import com.futspring.backend.domain.pelada.dto.PeladaRef;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.domain.pelada.member.PeladaMemberService;
 import com.futspring.backend.domain.tour.UserTourRepository;

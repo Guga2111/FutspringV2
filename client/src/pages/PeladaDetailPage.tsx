@@ -12,7 +12,7 @@ import { useIsMobile } from "@/hooks/useIsMobile"
 import { useMobileHeader, useRefresh } from "@/hooks/useMobileShell"
 import { getPeladaAwards, getRanking } from "@/api/peladas"
 import { usePeladaSeasons } from "@/components/pelada/hooks/usePeladaSeasons"
-import { useSeasonStatistics } from "@/components/pelada/hooks/useSeasonStatistics"
+import { usePeladaRead } from "@/components/pelada/hooks/usePeladaRead"
 import { usePeladaDetail } from "@/components/pelada/hooks/usePeladaDetail"
 import { usePeladaActions } from "@/components/pelada/hooks/usePeladaActions"
 import type { PeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
@@ -54,8 +54,8 @@ export default function PeladaDetailPage() {
   const detail = usePeladaDetail(id)
   const { pelada, loading, accessDenied, refetchDailies, mergeDaily, mergeMembers, dropMembers } = detail
   const seasons = usePeladaSeasons(pelada?.id, ownHeader)
-  const ranking = useSeasonStatistics(getRanking, pelada?.id, area === "members" ? undefined : area === "ranking" ? seasons.seasonId : null)
-  const awards = useSeasonStatistics(getPeladaAwards, pelada?.id, area === "awards" ? seasons.seasonId : null)
+  const ranking = usePeladaRead(getRanking, pelada?.id, area === "members" ? undefined : area === "ranking" ? seasons.seasonId : null)
+  const awards = usePeladaRead(getPeladaAwards, pelada?.id, area === "awards" ? seasons.seasonId : null)
   const actions = usePeladaActions(pelada, refetchDailies, mergeDaily, mergeMembers, dropMembers)
 
   const [invitationVersion, setInvitationVersion] = useState(0)

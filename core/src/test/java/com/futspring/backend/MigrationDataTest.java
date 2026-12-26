@@ -86,6 +86,34 @@ class MigrationDataTest {
     }
 
     @Test
+    void v32_preservesTheSnapshotAndScopesUniqueEditionNotices() throws SQLException {
+        flyway("31").migrate();
+        seedSeasonPeladas();
+        execute("""
+                INSERT INTO pelada_seasons (id,pelada_id,starts_on,ends_before,closed_at,summary)
+                VALUES (1,1,'2025-01-01','2026-01-01','2026-01-01 03:00+00','{"sessions": 0}');
+                INSERT INTO notifications (id,recipient_id,type,pelada_id,created_at,read_at)
+                VALUES (100,1,'MEMBER_JOINED',1,now(),now());
+                """);
+        String season = scalar("SELECT to_jsonb(s)::text FROM pelada_seasons s");
+        String notice = scalar("SELECT to_jsonb(n)::text FROM notifications n");
+
+        flyway("32").migrate();
+        assertThat(scalar("SELECT (to_jsonb(s) - 'published_at')::text FROM pelada_seasons s")).isEqualTo(season);
+        assertThat(scalar("SELECT (to_jsonb(n) - 'season_id')::text FROM notifications n")).isEqualTo(notice);
+        assertThat(scalar("SELECT count(*) FROM peladas WHERE lances_auto_publish AND lances_notify_members")).isEqualTo("3");
+
+        String insert = """
+                INSERT INTO notifications (recipient_id,type,pelada_id,season_id,created_at)
+                VALUES (1,'LANCES_PUBLISHED',%d,1,now())
+                """;
+        assertDatabaseConstraint(insert.formatted(2), "23503", "fk_notifications_lances_edition");
+        execute("UPDATE pelada_seasons SET published_at = now() WHERE id = 1");
+        execute(insert.formatted(1));
+        assertDatabaseConstraint(insert.formatted(1), "23505", "uq_notifications_lances_recipient");
+    }
+
+    @Test
     void v26_backfillsLocalYearsAndPreservesSportingHistoryIncludingDuplicates() throws SQLException {
         flyway("25").migrate();
         seedSeasonPeladas();

@@ -1,5 +1,5 @@
 package com.futspring.backend.domain.finance.account;
-import com.futspring.backend.domain.pelada.PeladaRef;
+import com.futspring.backend.domain.pelada.dto.PeladaRef;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Pageable;
@@ -14,7 +14,7 @@ public interface FinanceManagerRepository extends JpaRepository<FinanceManager, 
     List<Long> findPeladaIdsByUserId(@Param("userId") Long userId);
     /** Peladas whose only responsável financeiro is the user (account deletion is blocked there). */
     @Query("""
-        select new com.futspring.backend.domain.pelada.PeladaRef(p.id, p.name) from Pelada p
+        select new com.futspring.backend.domain.pelada.dto.PeladaRef(p.id, p.name) from Pelada p
         where p.id in (select m.peladaId from FinanceManager m where m.userId = :userId)
           and (select count(o) from FinanceManager o where o.peladaId = p.id) = 1
         order by p.id

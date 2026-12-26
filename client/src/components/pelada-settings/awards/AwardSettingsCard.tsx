@@ -8,17 +8,17 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegen
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { awardSettingsSchema } from "@/schemas/pelada"
-import { AWARD_TYPES, type AwardSettings, type AwardType, type PeladaDetail } from "@/types/pelada"
+import { awardTypeLabel, AWARD_TYPES, type AwardSettings, type AwardType, type PeladaDetail } from "@/types/pelada"
 
-const CRITERIA: Record<AwardType, { label: string; description: string }> = {
-  ARTILHEIRO: { label: "Artilheiro", description: "Mais gols" },
-  GARCOM: { label: "Garçom", description: "Mais assistências" },
-  PLAYMAKER: { label: "Playmaker", description: "Gols + assistências" },
-  PUSKAS: { label: "Puskás", description: "Gols mais bonitos" },
-  BOLA_MURCHA: { label: "Bola Murcha", description: "Escolha da turma" },
-  MAIOR_VENCEDOR: { label: "Maior vencedor", description: "Vitórias em partidas" },
-  MAIS_PRESENTE: { label: "Mais presente", description: "Sessões disputadas" },
-  REI_DA_PELADA: { label: "Rei da pelada", description: "Títulos de sessão" },
+const CRITERIA: Record<AwardType, string> = {
+  ARTILHEIRO: "Mais gols",
+  GARCOM: "Mais assistências",
+  PLAYMAKER: "Gols + assistências",
+  PUSKAS: "Gols mais bonitos",
+  BOLA_MURCHA: "Escolha da turma",
+  MAIOR_VENCEDOR: "Vitórias em partidas",
+  MAIS_PRESENTE: "Sessões disputadas",
+  REI_DA_PELADA: "Títulos de sessão",
 }
 
 const GROUPS: ReadonlyArray<{ title: string; types: readonly AwardType[] }> = [
@@ -63,7 +63,8 @@ export function AwardSettingsCard({ pelada, onSaved }: AwardSettingsCardProps) {
             <FieldLegend variant="label" className="mb-0 text-muted-foreground">{title}</FieldLegend>
             {types.map((type, index) => {
               const switchId = `${id}-${type}`
-              const { label, description } = CRITERIA[type]
+              const label = awardTypeLabel[type]
+              const description = CRITERIA[type]
               return (
                 <div key={type}>
                   {index > 0 && <Separator />}

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -77,6 +78,24 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
         """)
     boolean excludesInPeriodSessions(Long peladaId, Long seasonId, LocalDate startsOn, LocalDate endsOn);
 
+    List<PeladaSeason> findByPeladaIdAndSummaryIsNotNullAndPublishedAtIsNull(Long peladaId);
+
+    interface Edition {
+        Long getSeasonId();
+        LocalDate getStartsOn();
+        LocalDate getEndsBefore();
+        Instant getPublishedAt();
+    }
+
+    @Query("""
+        SELECT s.id AS seasonId, s.startsOn AS startsOn, s.endsBefore AS endsBefore, s.publishedAt AS publishedAt
+        FROM PeladaSeason s
+        WHERE s.pelada.id = :peladaId AND s.summary IS NOT NULL
+            AND (:includeDrafts = true OR s.publishedAt IS NOT NULL)
+        ORDER BY s.startsOn DESC
+        """)
+    Slice<Edition> findLancesEditions(long peladaId, boolean includeDrafts, Pageable page);
+
     String NO_LIVE_SESSIONS = """
         NOT EXISTS (
             SELECT 1 FROM Daily d
@@ -93,6 +112,7 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
                 """ + NO_LIVE_SESSIONS + """
                 )
             ))
+            OR (s.summary IS NOT NULL AND s.publishedAt IS NULL AND s.pelada.lancesAutoPublish)
             OR (
                 EXISTS (SELECT 1 FROM Daily d WHERE d.pelada = s.pelada AND d.preseasonAfterId = s.id)
                 AND EXISTS (

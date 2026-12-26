@@ -23,6 +23,8 @@ import com.futspring.backend.domain.pelada.dto.UpdatePeladaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.UpdateSeasonRenewalRequestDTO;
 import com.futspring.backend.domain.pelada.dto.InterseasonPolicyDTO;
 import com.futspring.backend.domain.pelada.dto.AwardSettingsDTO;
+import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
+import com.futspring.backend.domain.pelada.dto.LancesSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.UpdatePlayerStarsRequestDTO;
 import com.futspring.backend.domain.stats.AttendanceService;
 import com.futspring.backend.domain.stats.AwardsService;
@@ -57,6 +59,7 @@ public class PeladaController {
     private final AttendanceService attendanceService;
     private final PeladaSeasonCatalog seasonCatalog;
     private final SeasonSummaryService seasonSummaries;
+    private final LancesPublicationService lancesPublication;
 
     @PostMapping
     public ResponseEntity<PeladaResponseDTO> createPelada(
@@ -226,6 +229,29 @@ public class PeladaController {
             @AuthenticationPrincipal String email
     ) {
         return ResponseEntity.ok(seasonCatalog.list(id, page, email));
+    }
+
+    @GetMapping("/{id}/lances")
+    public LancesEditionPageDTO getLancesEditions(@PathVariable long id,
+            @RequestParam(defaultValue = "0") int page, @AuthenticationPrincipal String email) {
+        return lancesPublication.list(id, page, email);
+    }
+
+    @GetMapping("/{id}/lances/settings")
+    public LancesSettingsDTO getLancesSettings(@PathVariable long id, @AuthenticationPrincipal String email) {
+        return lancesPublication.getSettings(id, email);
+    }
+
+    @PutMapping("/{id}/lances/settings")
+    public LancesSettingsDTO updateLancesSettings(@PathVariable long id,
+            @Valid @RequestBody LancesSettingsDTO request, @AuthenticationPrincipal String email) {
+        return lancesPublication.updateSettings(id, request, email);
+    }
+
+    @PostMapping("/{id}/seasons/{seasonId}/publish")
+    public LancesEditionPageDTO.Edition publishLancesEdition(@PathVariable long id, @PathVariable long seasonId,
+            @AuthenticationPrincipal String email) {
+        return lancesPublication.publish(id, seasonId, email);
     }
 
     @GetMapping("/{id}/seasons/{seasonId}/summary")

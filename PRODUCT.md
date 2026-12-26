@@ -30,6 +30,7 @@ Competitors are "pretty spreadsheets" (list + draw + finance). Futspring's edge 
 - A pelada has a fixed day, time and place; the weekly session ("daily") is created automatically.
 - Match day: confirmations during the week (diaristas from 24 h before; a mensalista confirming a full session bumps the last diarista), the draw by stars (1–5 per pelada), results with goals and assists, finalize → ranking, stats and awards update.
 - Communication still happens on WhatsApp: the app produces shareable links and messages (invite link valid 7 days, finance charge message with a "Já pagou? Avise aqui" link) and in-app, e-mail and Web Push notifications.
+- Lances publishes a season recap automatically or after admin review, with optional in-app notices for members.
 - Money moves by Pix between people; the app records it and never moves money.
 
 ## Capabilities and Constraints

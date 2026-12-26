@@ -31,6 +31,7 @@
 | `/pelada/:id/membros` | `PeladaMembersPage` | private | member rows grouped by membership type, filters, member actions and bulk selection (admins), invite |
 | `/pelada/:id/sessoes` | `PeladaSessionsPage` | private | next session and history by month or as a gallery of finished sessions |
 | `/pelada/:id/ranking` | `PeladaRankingPage` | private | podium of the sorted stat and the J V G A table with the caller's row and a season selector shared with Prêmios; compare players, player history and attendance ranking |
+| `/pelada/:id/lances` and `/pelada/:id/lances/:seasonId` | `LancesPage` | members; draft content requires admin | edition list, published summary or admin preview and publication |
 | `/pelada/:id/premios` | `PeladaAwardsPage` | private | the award categories, each with its leader and the next winners |
 | `/pelada/:id/financeiro` (`/:listId`) | `PeladaFinancePage` | private | the finance area, optionally with one collection open ([finance.md](finance.md)) |
 | `/pelada/:id/financeiro/:listId/paguei` | `FinanceQuickReportPage` | private | the WhatsApp quick payment report, outside the pelada layout |

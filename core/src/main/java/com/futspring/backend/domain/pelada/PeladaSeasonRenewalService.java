@@ -47,6 +47,7 @@ public class PeladaSeasonRenewalService {
     private final PlatformTransactionManager transactionManager;
     private final Clock clock;
     private final SeasonSummaryService summaries;
+    private final LancesPublicationService publication;
 
     @Scheduled(cron = "${app.seasons.rollover-cron:0 * * * * *}")
     public void closeAndRenewSeasons() {
@@ -98,6 +99,11 @@ public class PeladaSeasonRenewalService {
         // Read readiness and results from the same transaction snapshot as finalization updates them together.
         for (PeladaSeason season : seasonRepository.findSeasonsReadyForSummary(pelada.getId(), today)) {
             season.recordSummary(summaries.capture(pelada, season.getId()));
+        }
+        if (pelada.isLancesAutoPublish()) {
+            for (PeladaSeason season : seasonRepository.findByPeladaIdAndSummaryIsNotNullAndPublishedAtIsNull(pelada.getId())) {
+                publication.publishLocked(pelada, season, now);
+            }
         }
     }
 

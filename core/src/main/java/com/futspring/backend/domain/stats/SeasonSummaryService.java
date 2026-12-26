@@ -81,8 +81,9 @@ public class SeasonSummaryService {
         access.requireMember(pelada, caller);
         if (seasonId <= 0) throw new AppException(HttpStatus.BAD_REQUEST, "Temporada inválida");
 
-        SeasonSummary summary = seasons.resolve(pelada, seasonId).getSummary();
-        if (summary == null) return null;
+        var season = seasons.resolve(pelada, seasonId);
+        SeasonSummary summary = season.getSummary();
+        if (summary == null || (season.getPublishedAt() == null && !access.isAdmin(pelada, caller))) return null;
 
         var winnerIds = summary.awards().stream().flatMap(award -> award.winners().stream())
                 .map(SeasonSummary.Winner::userId).distinct().toList();
@@ -91,7 +92,8 @@ public class SeasonSummaryService {
                         .collect(Collectors.toMap(ActiveUsername::getId, ActiveUsername::getUsername));
         var categories = summary.awards().stream().map(award -> new PeladaSeasonSummaryDTO.Award(award.type(),
                 award.winners().stream().map(winner -> toWinner(winner, usernames)).toList())).toList();
-        return new PeladaSeasonSummaryDTO(seasonId, summary.sessions(), summary.matches(), summary.goals(),
+        return new PeladaSeasonSummaryDTO(seasonId, season.getStartsOn(), season.getEndsBefore().minusDays(1),
+                season.getPublishedAt(), summary.sessions(), summary.matches(), summary.goals(),
                 summary.goalRecords(), summary.playerRecords(), categories);
     }
 

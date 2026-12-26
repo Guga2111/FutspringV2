@@ -54,6 +54,8 @@ import com.futspring.backend.domain.pelada.dto.InterseasonPolicyDTO;
 import com.futspring.backend.domain.pelada.dto.AwardSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonSummaryDTO;
+import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
+import com.futspring.backend.domain.pelada.dto.LancesSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaMemberDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.dto.SetAdminRequestDTO;
@@ -113,6 +115,7 @@ class ContractSnapshotTest {
                 AuthResponseDTO.class, ProfileDTO.class, PublicUserDTO.class, AccountExportDTO.class,
                 InvitationDTO.class, InviteLinkDTO.class, PeladaPreviewDTO.class, JoinPeladaDTO.class,
                 PeladaResponseDTO.class, PeladaDetailResponseDTO.class, PeladaFirstSeasonDTO.class, PeladaSeasonRenewalDTO.class, PeladaSeasonSummaryDTO.class, InterseasonPolicyDTO.class, AwardSettingsDTO.class, PeladaMemberDTO.class,
+                LancesSettingsDTO.class, LancesEditionPageDTO.class, LancesEditionPageDTO.Edition.class,
                 DailyListItemDTO.class, DailyDetailDTO.class, DailyDetailDTO.TeamDTO.class, DailyDetailDTO.MatchDTO.class,
                 RankingDTO.class, StatsDTO.class, PeladaAwardsDTO.class, PeladaAttendanceDTO.class,
                 PlayerPeladaStatsDTO.class, PlayerPeladaHistoryDTO.class, UserMatchHistoryDTO.class,
@@ -136,7 +139,7 @@ class ContractSnapshotTest {
                 ResetPasswordRequestDTO.class,
                 com.futspring.backend.domain.auth.dto.VerifyEmailRequestDTO.class,
                 CreatePeladaRequestDTO.class, UpdatePeladaRequestDTO.class, UpdateFirstSeasonRequestDTO.class, UpdateSeasonRenewalRequestDTO.class, InterseasonPolicyDTO.class, AwardSettingsDTO.class, InvitePlayerRequestDTO.class,
-                SetAdminRequestDTO.class, SetMensalistaRequestDTO.class, UpdatePlayerStarsRequestDTO.class,
+                LancesSettingsDTO.class, SetAdminRequestDTO.class, SetMensalistaRequestDTO.class, UpdatePlayerStarsRequestDTO.class,
                 BulkSetAdminRequestDTO.class, BulkSetMensalistaRequestDTO.class, BulkSetStarsRequestDTO.class,
                 BulkRemovePlayersRequestDTO.class, TransferCreatorRequestDTO.class,
                 CreateDailyRequestDTO.class, SwapPlayersRequestDTO.class, UpdateDailyStatusRequestDTO.class,

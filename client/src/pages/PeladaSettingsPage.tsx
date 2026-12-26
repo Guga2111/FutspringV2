@@ -7,6 +7,7 @@ import { DangerZone } from "@/components/pelada-settings/DangerZone"
 import { FirstSeasonCard } from "@/components/pelada-settings/FirstSeasonCard"
 import { usePeladaSettings } from "@/components/pelada-settings/hooks/usePeladaSettings"
 import { InterseasonCard } from "@/components/pelada-settings/InterseasonCard"
+import { LancesSettingsCard } from "@/components/pelada-settings/lances/LancesSettingsCard"
 import { InfoCard } from "@/components/pelada-settings/InfoCard"
 import { PeladaPageHeader } from "@/components/pelada/PeladaPageHeader"
 import { LocationCard } from "@/components/pelada-settings/LocationCard"
@@ -30,6 +31,7 @@ const SECTIONS: SettingsSection[] = [
   { id: "automacao", label: "Automação" },
   { id: "temporadas", label: "Temporadas" },
   { id: "premios", label: "Prêmios" },
+  { id: "lances", label: "Lances" },
   { id: "transferir", label: "Transferir pelada" },
   { id: "excluir", label: "Excluir pelada" },
 ]
@@ -102,6 +104,7 @@ export default function PeladaSettingsPage() {
           <SettingsGroup label="Prêmios">
             <AwardSettingsCard pelada={pelada} onSaved={merge} />
           </SettingsGroup>
+          <LancesSettingsCard peladaId={pelada.id} locked={pelada.subscription?.writable === false} />
           <SettingsGroup label="Zona de perigo">
             <DangerZone pelada={pelada} isCreator={isCreator} onTransferred={merge} />
           </SettingsGroup>

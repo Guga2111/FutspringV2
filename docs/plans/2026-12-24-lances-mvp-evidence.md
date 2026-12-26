@@ -252,3 +252,37 @@ The acceptance review compared previous PR head `85ee9ffb02224f4838403e8da1e0694
 | `python3 scripts/check-docs-links.py` and `git diff --check` | 88 Markdown files checked, zero broken links, and no whitespace errors. The client change was limited to the data contract, so browser validation did not apply. |
 
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked the full PR and the two acceptance fixes. Tenant scoping, winner anonymization and snapshot idempotence are verified. No unresolved findings in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_311_FOLLOWUP.md`. The follow-up adds no migration. A linked session kept in progress defers the summary until its status changes or the session is removed.
+
+## #312 — Lances publication and member notices
+
+The initial HEAD, target and merge base matched the coordinator-confirmed remote `a576c8700f5122dc4db315e5651b5dc153ca4fc1`. Remote main was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. V32 was free on both refs and V26–V31 are byte-identical to the integration branch. The [approved design](2026-12-26-lances-publicacao-design.md) is implemented in `4224d84d0b515e47cb8699a57ea8eac75dd2ab9a`.
+
+Automatic publication and member notices start enabled, following the two switches in the approved prototype. Settings use the app's explicit save pattern and the shortcut opens the edition list. Automatic publication runs as soon as the rollover has a snapshot. Manual mode preserves the closed calendar and snapshot while admins preview the draft. Publication retains the first timestamp across retries. When enabled, member notices use the existing inbox and read flow.
+
+| Command | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw clean test` in `core/` | 1,314 tests passed with zero failures, errors or skips, including 28 schema/HTTP tests and 24 migration-data tests on PostgreSQL 17.12. The new cases cover four option combinations, concurrent publication, replay, default settings, read-only writes, a linked session finishing after rollover, role and tenant scoping and persisted per-recipient read state. |
+| `./mvnw -Dtest=ContractSnapshotTest,FlywayMigrationTest -Dcontract.update=true test` | 117 tests passed when generating the intended edition, settings, summary and notification contract snapshots. The final clean run verified these snapshots without regeneration. |
+| `bun install --offline --frozen-lockfile` and `bun run lint && bun run build && bun run test` in `client/` | Passed, with 585 Vitest tests in 62 files. Existing TanStack React Compiler and Vite warnings remain. |
+| Playwright 1.64.1 Docker image on `linux/amd64`, Vite preview and `playwright test --workers=2` | 12 cases passed when updating targets. The final comparison ran 14 cases with no failures, including the two new journeys, the edition list and preview, settings, overview and the shared ranking/awards season selector in both dark projects. |
+| `python3 scripts/check-docs-links.py`, `git diff --check` and `impeccable detect --json --changed` | 89 Markdown files, zero broken links, no whitespace errors and an empty detector result. |
+
+Earlier Maven runs found colliding synthetic IDs, expected contract snapshot differences and the 12-class package limit. The fixtures and snapshots were corrected and the existing `PeladaRef` projection moved into the DTO package. Its SQL projections and serialized fields are unchanged. The clean suite passed.
+
+### Dark browser matrix
+
+`/validar-ui` used playwright-cli with Chromium, the local API, PostgreSQL 17.12, Redis and synthetic users. The checked screens fit without horizontal overflow after responsive layout settled. The console recorded the existing SockJS unload message and the deliberately simulated 500 used to check retry. Captures are in ignored `output/playwright/lances-312/`.
+
+| Route | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| `/pelada/1/settings#lances` | Independent switches with visible keyboard focus. Notice option survives save and reload. Retry and read-only states verified. | Same controls and states, plus the settings index. |
+| `/pelada/1/lances` | Admin sees draft and published edition. Member sees only published edition. | Same scoped list and navigation. |
+| `/pelada/1/lances/2` | Admin preview and confirmation. Escape returns focus. A member opening the draft directly sees “Edição indisponível”. | Same behavior, plus successful manual publication. The read-only scenario disables publication in both widths. |
+| `/pelada/1/lances/1` | Member can open the published summary. | Same published summary. |
+| `/notificacoes` | The new unread item identifies the Lances. | Opening it navigates to the exact edition, completes the existing read command and leaves one read item after reload. |
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` found no unresolved issues in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_312.md`. Review covered the old direct summary endpoint, tenant and role scoping, transaction and recipient state under retry and new database constraints. The evidence commit adds this record only.
+
+Apply V32 before starting the new backend and deploy the matching client. The first eligible rollover can publish older editions and create notices under the default settings. Production-volume catch-up and mixed-version rollback were outside local validation. Older versions do not recognize the new notification type.

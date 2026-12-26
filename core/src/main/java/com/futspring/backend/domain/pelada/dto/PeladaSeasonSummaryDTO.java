@@ -3,10 +3,15 @@ package com.futspring.backend.domain.pelada.dto;
 import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary.MonthlyRecord;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 public record PeladaSeasonSummaryDTO(
         long seasonId,
+        LocalDate startsOn,
+        LocalDate endsOn,
+        Instant publishedAt,
         long sessions,
         long matches,
         long goals,
