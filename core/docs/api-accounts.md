@@ -19,7 +19,7 @@ All routes are under `/api/v1`. "Auth" is the relationship checked (see the matr
 ## Files (`FileController`)
 | Method | Path | Auth | Response |
 |--------|------|------|----------|
-| GET | `/files/{filename}` | self/shared pelada for player images; member for pelada/champion images | bytes, `Cache-Control: no-store`, nosniff; 401 anonymous, 404 unknown/unrelated/orphan |
+| GET | `/files/{filename}` | self/shared pelada for player images; member for pelada/champion images or published Lances covers; admin membership for a draft cover | bytes, `Cache-Control: no-store`, nosniff; 401 anonymous, 404 unknown/unrelated/orphan |
 
 ## Client errors (`ClientErrorController`, `/client-errors`)
 Uncaught errors of the web app (`client/src/lib/errorReporting.ts`). **Public**: in `permitAll`, the Authorization header is ignored (`JwtAuthFilter.shouldNotFilter`), the caller is never read.

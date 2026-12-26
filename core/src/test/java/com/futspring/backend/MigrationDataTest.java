@@ -114,6 +114,27 @@ class MigrationDataTest {
     }
 
     @Test
+    void v33_preservesPreviouslyPublishedEditions() throws SQLException {
+        flyway("32").migrate();
+        seedSeasonPeladas();
+        execute("""
+                INSERT INTO pelada_seasons (id,pelada_id,starts_on,ends_before,closed_at,summary,published_at)
+                VALUES (1,1,'2025-01-01','2026-01-01','2026-01-01 03:00+00','{"sessions": 1}','2026-01-01 03:01+00')
+                """);
+        String edition = scalar("SELECT to_jsonb(s)::text FROM pelada_seasons s");
+
+        flyway("33").migrate();
+        assertThat(scalar("""
+                SELECT (to_jsonb(s) - ARRAY['edition_title','cover_image','cover_x','cover_y','cover_zoom'])::text
+                FROM pelada_seasons s
+                """)).isEqualTo(edition);
+        assertThat(scalar("""
+                SELECT count(*) FROM pelada_seasons WHERE edition_title IS NULL AND cover_image IS NULL
+                AND cover_x = 50 AND cover_y = 50 AND cover_zoom = 100
+                """)).isEqualTo("1");
+    }
+
+    @Test
     void v26_backfillsLocalYearsAndPreservesSportingHistoryIncludingDuplicates() throws SQLException {
         flyway("25").migrate();
         seedSeasonPeladas();

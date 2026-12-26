@@ -3,7 +3,14 @@
     "seasonId" : 615,
     "startsOn" : "2026-10-31",
     "endsOn" : "2026-10-31",
-    "publishedAt" : "2026-10-31T23:00:00Z"
+    "publishedAt" : "2026-10-31T23:00:00Z",
+    "title" : "title",
+    "cover" : {
+      "image" : "image",
+      "x" : 121,
+      "y" : 122,
+      "zoom" : 724
+    }
   } ],
   "hasMore" : true
 }

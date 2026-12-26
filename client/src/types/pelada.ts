@@ -204,11 +204,23 @@ export interface LancesSettings {
   notifyMembers: boolean
 }
 
+export interface LancesCrop {
+  x: number
+  y: number
+  zoom: number
+}
+
+export interface LancesCover extends LancesCrop {
+  image: string
+}
+
 export interface LancesEdition {
   seasonId: number
   startsOn: string
   endsOn: string
   publishedAt: string | null
+  title: string | null
+  cover: LancesCover | null
 }
 
 export interface LancesEditionPage {

@@ -824,7 +824,7 @@ export const peladaSubscription: PeladaSubscription = {
 
 export const lancesSettings: LancesSettings = { autoPublish: true, notifyMembers: true }
 export const lancesSummary: PeladaSeasonSummary = {
-  seasonId: 2, startsOn: "2025-01-01", endsOn: "2025-12-31", publishedAt: null,
+  seasonId: 2, startsOn: "2025-01-01", endsOn: "2025-12-31", publishedAt: null, title: null, cover: null,
   sessions: 20, matches: 84, goals: 227,
   goalRecords: [{ month: "2025-11", count: 32 }],
   playerRecords: [{ month: "2025-05", count: 24 }, { month: "2025-11", count: 24 }],
@@ -834,6 +834,12 @@ export const lancesSummary: PeladaSeasonSummary = {
   ],
 }
 export const lancesEditions: LancesEditionPage = {
-  editions: [{ seasonId: 2, startsOn: lancesSummary.startsOn, endsOn: lancesSummary.endsOn, publishedAt: null }],
+  editions: [
+    { seasonId: 2, startsOn: lancesSummary.startsOn, endsOn: lancesSummary.endsOn, publishedAt: null, title: null, cover: null },
+    {
+      seasonId: 1, startsOn: "2024-01-01", endsOn: "2024-12-31", publishedAt: "2025-01-01T12:00:00Z",
+      title: "Ranking dos amigos", cover: { image: "visual-home-champions.webp", x: 55, y: 65, zoom: 120 },
+    },
+  ],
   hasMore: false,
 }

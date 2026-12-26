@@ -18,6 +18,12 @@ public interface DailyRepository extends JpaRepository<Daily, Long> {
 
     boolean existsByChampionImageAndPelada_Members_Id(String image, Long userId);
 
+    @Query("""
+        SELECT d.championImage FROM Daily d
+        WHERE d.id = :dailyId AND d.pelada.id = :peladaId AND d.status = FINISHED
+        """)
+    Optional<String> findGalleryImage(long peladaId, long dailyId);
+
     // Row lock on the session: confirmations of the same session wait for each other (capacity count and
     // bump victim never race), other sessions don't block. Held until the transaction commits
     @Lock(LockModeType.PESSIMISTIC_WRITE)

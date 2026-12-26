@@ -93,7 +93,7 @@ public class SeasonSummaryService {
         var categories = summary.awards().stream().map(award -> new PeladaSeasonSummaryDTO.Award(award.type(),
                 award.winners().stream().map(winner -> toWinner(winner, usernames)).toList())).toList();
         return new PeladaSeasonSummaryDTO(seasonId, season.getStartsOn(), season.getEndsBefore().minusDays(1),
-                season.getPublishedAt(), summary.sessions(), summary.matches(), summary.goals(),
+                season.getPublishedAt(), season.getEditionTitle(), season.lancesCover(), summary.sessions(), summary.matches(), summary.goals(),
                 summary.goalRecords(), summary.playerRecords(), categories);
     }
 

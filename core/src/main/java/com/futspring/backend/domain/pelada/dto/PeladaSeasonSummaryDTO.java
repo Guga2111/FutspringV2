@@ -12,6 +12,8 @@ public record PeladaSeasonSummaryDTO(
         LocalDate startsOn,
         LocalDate endsOn,
         Instant publishedAt,
+        String title,
+        LancesCoverDTO cover,
         long sessions,
         long matches,
         long goals,

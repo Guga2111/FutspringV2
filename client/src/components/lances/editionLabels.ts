@@ -6,10 +6,14 @@ function editionYear(date: string) {
   return date.slice(0, 4)
 }
 
-export function editionLabel(edition: LancesEdition) {
+export function editionYears(edition: Pick<LancesEdition, "startsOn" | "endsOn">) {
   const firstYear = editionYear(edition.startsOn)
   const lastYear = editionYear(edition.endsOn)
-  return firstYear === lastYear ? `Temporada ${firstYear}` : `Temporada ${firstYear}–${lastYear}`
+  return firstYear === lastYear ? firstYear : `${firstYear}–${lastYear}`
+}
+
+export function editionLabel(edition: LancesEdition) {
+  return edition.title || `Temporada ${editionYears(edition)}`
 }
 
 export function editionPeriod(edition: LancesEdition) {

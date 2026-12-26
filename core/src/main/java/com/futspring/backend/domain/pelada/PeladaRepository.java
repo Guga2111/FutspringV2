@@ -22,6 +22,15 @@ public interface PeladaRepository extends JpaRepository<Pelada, Long> {
 
     boolean existsByImageAndMembers_Id(String image, Long userId);
 
+    @Query("""
+        SELECT COUNT(s) > 0 FROM PeladaSeason s JOIN s.pelada.members m
+        WHERE s.coverImage = :image AND s.summary IS NOT NULL AND m.id = :userId
+            AND (s.publishedAt IS NOT NULL OR EXISTS (
+                SELECT a.id FROM Pelada p JOIN p.admins a WHERE p = s.pelada AND a.id = :userId
+            ))
+        """)
+    boolean canReadLancesCover(String image, Long userId);
+
     List<Pelada> findByMembersContaining(User user);
 
     List<Pelada> findByAutoCreateDailyEnabledTrue();

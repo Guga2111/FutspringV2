@@ -191,11 +191,33 @@ export const lancesSettingsSchema = z.object({
   notifyMembers: z.boolean(),
 })
 
+export const defaultLancesCrop = { x: 50, y: 50, zoom: 100 }
+
+const lancesCropSchema = z.object({
+  x: z.number().int().min(0).max(100),
+  y: z.number().int().min(0).max(100),
+  zoom: z.number().int().min(100).max(300),
+})
+
+const lancesTitleSchema = z.string()
+  .max(32, "O título deve ter até 32 caracteres")
+  .regex(/^[^\p{Cc}]*$/u, "O título deve ter apenas caracteres de texto")
+
+export const lancesAppearanceSchema = lancesCropSchema.extend({
+  title: lancesTitleSchema,
+  source: z.enum(["KEEP", "REMOVE", "GALLERY", "UPLOAD"]),
+  dailyId: z.number().int().positive().nullable(),
+})
+
+export type LancesAppearanceValues = z.infer<typeof lancesAppearanceSchema>
+
 export const lancesEditionSchema = z.object({
   seasonId: z.number().int().positive(),
   startsOn: z.iso.date(),
   endsOn: z.iso.date(),
   publishedAt: z.iso.datetime().nullable(),
+  title: lancesTitleSchema.nullable(),
+  cover: lancesCropSchema.extend({ image: z.string().min(1) }).nullable(),
 })
 
 export const lancesEditionPageSchema = z.object({

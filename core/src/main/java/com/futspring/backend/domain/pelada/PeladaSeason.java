@@ -1,5 +1,6 @@
 package com.futspring.backend.domain.pelada;
 
+import com.futspring.backend.domain.pelada.dto.LancesCoverDTO;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -45,6 +46,33 @@ public class PeladaSeason {
 
     @Column(name = "published_at")
     private Instant publishedAt;
+
+    @Column(name = "edition_title", length = 32)
+    private String editionTitle;
+
+    @Column(name = "cover_image")
+    private String coverImage;
+
+    @Column(name = "cover_x", nullable = false)
+    private int coverX = 50;
+
+    @Column(name = "cover_y", nullable = false)
+    private int coverY = 50;
+
+    @Column(name = "cover_zoom", nullable = false)
+    private int coverZoom = 100;
+
+    void customize(String title, String image, int x, int y, int zoom) {
+        editionTitle = title == null || title.isBlank() ? null : title.strip();
+        coverImage = image;
+        coverX = image == null ? 50 : x;
+        coverY = image == null ? 50 : y;
+        coverZoom = image == null ? 100 : zoom;
+    }
+
+    public LancesCoverDTO lancesCover() {
+        return LancesCoverDTO.of(coverImage, coverX, coverY, coverZoom);
+    }
 
     void publish(Instant now) {
         publishedAt = now;
