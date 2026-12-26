@@ -286,3 +286,34 @@ Earlier Maven runs found colliding synthetic IDs, expected contract snapshot dif
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` found no unresolved issues in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_312.md`. Review covered the old direct summary endpoint, tenant and role scoping, transaction and recipient state under retry and new database constraints. The evidence commit adds this record only.
 
 Apply V32 before starting the new backend and deploy the matching client. The first eligible rollover can publish older editions and create notices under the default settings. Production-volume catch-up and mixed-version rollback were outside local validation. Older versions do not recognize the new notification type.
+
+## #313 — Edition title and cover
+
+The initial HEAD, integration target and merge base matched the coordinator-confirmed remote `fb970b0fd809bf4f3799247a342a54df9f98d543`. Remote main was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. The integration branch ended at V32 and main at V25. V33 was free on both and V26–V32 are byte-identical to the integration branch. The [approved scope and design](2026-12-26-lances-identidade-design.md) are implemented in `94b07086db25ee8919d1be47cbe7f802bc931610`.
+
+The history displays the year, inclusive period, chosen title and cover. The published edition opens via “Reviver”, and drafts keep the admin-only preview. The admin can edit either state for a ready edition. Empty titles use the year or year range. The cover editor previews the crop with keyboard- and touch-operable zoom and position sliders. A gallery selection makes an independent copy, and a local upload is sent only on Save. The history and summary expose the same title and crop for future banner and sharing work.
+
+| Command | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw -o clean test` in `core/` | 1,318 passed with zero failures, errors or skips. This includes 29 schema/HTTP cases and 25 migration-data cases on PostgreSQL 17.12. New coverage includes tenant and season isolation, role and subscription gates, unpublished and published file access, invalid bytes and oversize upload, rollback, replacement, removal and a V32-to-V33 upgrade preserving published data. |
+| `./mvnw -o -Dtest=ContractSnapshotTest,FlywayMigrationTest#editionAppearanceIsScopedAndFilesFollowTheSavedEdition -Dcontract.update=true test` | The PostgreSQL case passed and the intended response snapshots were generated. The first run reported the missing new request fixture. The fixture was added and all request and response contracts passed in the subsequent clean suite. |
+| `bun install --offline --frozen-lockfile`, then `bun run lint && bun run build && bun run test` in `client/` | Passed. 585 Vitest tests in 62 files. Existing TanStack React Compiler and build warnings remain. |
+| Playwright 1.64.1 Docker image on `linux/amd64`, Vite preview, `playwright test --workers=2` | Four cases passed when regenerating the history and appearance snapshots in both projects. The final comparison passed 12 cases for the history, editor, preview, publication, pelada overview and ranking/awards selection. Earlier runs exposed a mock that ignored the paginated URL and a wait that exceeded the default timeout under emulation. The corrected URL matcher and longer test budget passed. |
+| `python3 scripts/check-docs-links.py`, `git diff --check`, `impeccable detect --json --changed` | 90 Markdown files, zero broken links, no whitespace errors and an empty design detector result. |
+
+### Dark browser matrix
+
+`/validar-ui` used playwright-cli and Chromium with the local API, PostgreSQL 17.12, Redis and synthetic admin/member accounts. Captures are under ignored `output/playwright/lances-313/`. Both widths fit without horizontal scrolling. The initial login test used a different loopback origin and hit the local CORS rule. The final matrix used the configured localhost origin. The console had the existing SockJS unload message and a deliberately simulated 500 in the retry check.
+
+| Route | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| `/pelada/1/lances` | Title fallback and missing cover, gallery selection and preview, keyboard crop, invalid file, Escape focus return, cancellation, save and reload. Member sees only the published edition and no edit controls. | Same list and permissions. Local PNG upload verified as a replacement for the gallery copy, including crop and reload. |
+| `/pelada/1/lances/2` | Admin opens the draft with the saved title and crop. Direct member access shows “Edição indisponível”. | Same. |
+| `/pelada/1/lances/1` | Member opens the published edition with its own unchanged title and cover. | Same. |
+| `/pelada/1/lances` with controlled API states | Loading, retry, empty, read-only edit control and wrapping a 32-character word. | Same. |
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` found no unresolved security findings in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_313.md`. The review covers multipart input, same-pelada gallery selection, private cover delivery and cleanup on rollback, replacement and pelada deletion. It uses synthetic data. Production-volume behavior and process termination during filesystem cleanup were outside local validation.
+
+Apply V33 before serving the new backend and deploy the corresponding client. The migration uses the existing upload storage and shared private file endpoint. No storage configuration change is needed.
