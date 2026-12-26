@@ -135,6 +135,20 @@ class MigrationDataTest {
     }
 
     @Test
+    void v34_defaultsExistingEditionsToAutomaticPhotos() throws SQLException {
+        flyway("33").migrate();
+        seedSeasonPeladas();
+        execute("""
+                INSERT INTO pelada_seasons (id,pelada_id,starts_on,ends_before,closed_at,summary,published_at,edition_title)
+                VALUES (1,1,'2025-01-01','2026-01-01','2026-01-01 03:00+00','{"sessions": 1}','2026-01-01 03:01+00','Minha edição')
+                """);
+        String edition = scalar("SELECT to_jsonb(s)::text FROM pelada_seasons s");
+        flyway("34").migrate();
+        assertThat(scalar("SELECT (to_jsonb(s) - 'highlight_photos')::text FROM pelada_seasons s")).isEqualTo(edition);
+        assertThat(scalar("SELECT highlight_photos::text FROM pelada_seasons")).isEqualTo("[]");
+    }
+
+    @Test
     void v26_backfillsLocalYearsAndPreservesSportingHistoryIncludingDuplicates() throws SQLException {
         flyway("25").migrate();
         seedSeasonPeladas();

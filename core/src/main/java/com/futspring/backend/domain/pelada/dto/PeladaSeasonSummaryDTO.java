@@ -24,6 +24,7 @@ public record PeladaSeasonSummaryDTO(
     public record Award(AwardType type, List<Winner> winners) {
     }
 
-    public record Winner(Long userId, String username, int count, Integer attendancePercentage) {
+    public record Winner(Long userId, String username, int count, Integer attendancePercentage,
+                         String profileImage, LancesCoverDTO photo, boolean photoUnavailable) {
     }
 }

@@ -234,15 +234,17 @@ export interface PeladaSeasonSummary extends LancesEdition {
   goals: number
   goalRecords: MonthlySeasonRecord[]
   playerRecords: MonthlySeasonRecord[]
-  awards: {
-    type: AwardType
-    winners: {
-      userId: number | null
-      username: string
-      count: number
-      attendancePercentage: number | null
-    }[]
-  }[]
+  awards: { type: AwardType; winners: LancesWinner[] }[]
+}
+
+export interface LancesWinner {
+  userId: number | null
+  username: string
+  count: number
+  attendancePercentage: number | null
+  profileImage: string | null
+  photo: LancesCover | null
+  photoUnavailable: boolean
 }
 
 interface MonthlySeasonRecord {

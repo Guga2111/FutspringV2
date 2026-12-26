@@ -1,6 +1,7 @@
 import apiClient from "./client"
 import type { LancesEdition, LancesEditionPage, LancesSettings, AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaSeasonSummary, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
 import { lancesAppearanceSchema, type LancesAppearanceValues, lancesEditionPageSchema, lancesEditionSchema, lancesSettingsSchema, awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, peladaSeasonSummarySchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import { lancesHighlightPhotoSchema, type LancesHighlightPhotoValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -187,6 +188,13 @@ export async function publishLancesEdition(peladaId: number, seasonId: number): 
 export async function getPeladaSeasonSummary(peladaId: number, seasonId: number): Promise<PeladaSeasonSummary | null> {
   const response = await apiClient.get(`/api/v1/peladas/${peladaId}/seasons/${seasonId}/summary`)
   return response.status === 204 ? null : peladaSeasonSummarySchema.parse(response.data)
+}
+
+export async function selectLancesHighlightPhoto(peladaId: number, seasonId: number, values: LancesHighlightPhotoValues) {
+  await apiClient.put(
+    `/api/v1/peladas/${peladaId}/seasons/${seasonId}/highlight-photo`,
+    lancesHighlightPhotoSchema.parse(values),
+  )
 }
 
 export async function getRanking(peladaId: number, seasonId?: number): Promise<RankingDTO[]> {

@@ -27,7 +27,15 @@
       "userId" : 95,
       "username" : "username",
       "count" : 344,
-      "attendancePercentage" : 252
+      "attendancePercentage" : 252,
+      "profileImage" : "profileImage",
+      "photo" : {
+        "image" : "image",
+        "x" : 121,
+        "y" : 122,
+        "zoom" : 724
+      },
+      "photoUnavailable" : true
     } ]
   } ]
 }

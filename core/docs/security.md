@@ -83,6 +83,7 @@ Invitation quotas and public preview limits are documented in [Membership invita
 Every `GET /files/{filename}` goes through `FileReadService`, which checks the current database ownership and relationship **before** touching the disk; a filename alone grants nothing.
 
 - Player images and backgrounds: self or a shared pelada. Pelada and champion images: current membership.
+- Lances highlights reference the original gallery file and add no download grant. Draft selection and crop metadata are visible only to admins of the pelada. The summary resolves a selected filename only while it belongs to a finished session of the edition's pelada. Profile image metadata uses the same self/shared-pelada rule as file delivery.
 - Lances covers use separate filenames from gallery originals. A member can download the cover of a published edition in their pelada, and a draft cover also requires admin membership. The write checks admin and subscription status before resolving the season and gallery session. Uploads use the shared decoder; each replaced, removed or pelada-deleted cover is cleaned after commit and a new file is removed on rollback.
 - Missing, unrelated and orphan files all answer 404; responses are `no-store` and `nosniff`; the path-traversal guard rejects anything outside the uploads directory.
 - Leaving a pelada revokes future reads (another shared pelada can still authorize a player's photo); copies already downloaded can't be revoked.

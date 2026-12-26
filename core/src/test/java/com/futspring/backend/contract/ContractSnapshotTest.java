@@ -55,6 +55,7 @@ import com.futspring.backend.domain.pelada.dto.AwardSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonSummaryDTO;
 import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest;
+import com.futspring.backend.domain.pelada.dto.LancesHighlightPhotoRequest;
 import com.futspring.backend.domain.pelada.dto.LancesCoverDTO;
 import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
 import com.futspring.backend.domain.pelada.dto.LancesSettingsDTO;
@@ -141,7 +142,8 @@ class ContractSnapshotTest {
                 ResetPasswordRequestDTO.class,
                 com.futspring.backend.domain.auth.dto.VerifyEmailRequestDTO.class,
                 CreatePeladaRequestDTO.class, UpdatePeladaRequestDTO.class, UpdateFirstSeasonRequestDTO.class, UpdateSeasonRenewalRequestDTO.class, InterseasonPolicyDTO.class, AwardSettingsDTO.class, InvitePlayerRequestDTO.class,
-                LancesAppearanceRequest.class, LancesSettingsDTO.class, SetAdminRequestDTO.class, SetMensalistaRequestDTO.class, UpdatePlayerStarsRequestDTO.class,
+                LancesAppearanceRequest.class, LancesHighlightPhotoRequest.class, LancesSettingsDTO.class,
+                SetAdminRequestDTO.class, SetMensalistaRequestDTO.class, UpdatePlayerStarsRequestDTO.class,
                 BulkSetAdminRequestDTO.class, BulkSetMensalistaRequestDTO.class, BulkSetStarsRequestDTO.class,
                 BulkRemovePlayersRequestDTO.class, TransferCreatorRequestDTO.class,
                 CreateDailyRequestDTO.class, SwapPlayersRequestDTO.class, UpdateDailyStatusRequestDTO.class,

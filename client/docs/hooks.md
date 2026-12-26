@@ -55,6 +55,7 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 |---|---|---|
 | `usePeladaDetail` | `pelada/hooks` | pelada and sessions of the pelada layout, with `merge*` / `drop*` helpers |
 | `usePeladaSeasons`, `usePeladaRead` | `pelada/hooks` | shared season selection and paged catalog, plus ranking and award reads keyed by pelada and selected period. Lances also uses the reader for settings, edition pages and a selected edition. |
+| `useLancesHighlightPhoto` | `components/lances/hooks` | Saves or resets the crop for one edition, award and winner, blocks duplicate submissions and refreshes the summary. A missing reference refreshes the gallery. |
 | `useLancesEdition` | `components/lances` | Reads the authorized summary and merges the publication timestamp from a successful publish command. |
 | `usePeladaActions` | `pelada/hooks` | member commands (single and bulk) and the caller's attendance in the next session |
 | `usePeladaWorkspace` | `pelada/hooks` | what the pelada layout passes to its areas through `<Outlet context>` |

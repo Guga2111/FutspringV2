@@ -6,10 +6,13 @@ import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest;
 import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest.CoverSource;
 import com.futspring.backend.domain.pelada.dto.LancesCoverDTO;
 import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
+import com.futspring.backend.domain.pelada.dto.LancesHighlightPhotoRequest;
 import com.futspring.backend.domain.pelada.dto.LancesSettingsDTO;
 import com.futspring.backend.domain.pelada.summary.LancesPublishedEvent;
+import com.futspring.backend.domain.pelada.summary.LancesHighlightPhoto;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
 import com.futspring.backend.domain.user.User;
+import com.futspring.backend.domain.user.UserRepository;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
 import com.futspring.backend.shared.helper.UserAuthenticationHelper;
@@ -34,6 +37,7 @@ public class LancesPublicationService {
     private final PeladaSeasonRepository seasons;
     private final DailyRepository dailies;
     private final FileUploadService files;
+    private final UserRepository users;
     private final UserAuthenticationHelper authentication;
     private final PeladaAccessHelper access;
     private final SubscriptionGuard subscriptionGuard;
@@ -100,6 +104,31 @@ public class LancesPublicationService {
         season.customize(request.title(), image, request.x(), request.y(), request.zoom());
         if (request.source() != CoverSource.KEEP) files.deleteImageAfterCommit(previous);
         return toEdition(season);
+    }
+
+    @Transactional
+    public void selectHighlightPhoto(long peladaId, long seasonId, LancesHighlightPhotoRequest request, String email) {
+        requireWritableAdmin(peladaId, email);
+        PeladaSeason season = requireEdition(peladaId, seasonId);
+        boolean isWinner = season.getSummary().awards().stream()
+                .filter(award -> award.type() == request.awardType())
+                .flatMap(award -> award.winners().stream())
+                .anyMatch(winner -> request.userId().equals(winner.userId()));
+        if (!isWinner || !users.existsByIdAndDeletedAtIsNull(request.userId())) {
+            throw new AppException(HttpStatus.NOT_FOUND, "Vencedor não encontrado neste prêmio");
+        }
+        if ((request.dailyId() == null) != (request.image() == null)) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Informe a sessão e a foto juntas");
+        }
+        LancesHighlightPhoto photo = null;
+        if (request.dailyId() != null) {
+            String image = dailies.findGalleryImage(peladaId, request.dailyId())
+                    .filter(request.image()::equals)
+                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Foto da galeria não encontrada"));
+            photo = new LancesHighlightPhoto(request.awardType(), request.userId(), image,
+                    request.x(), request.y(), request.zoom());
+        }
+        season.selectHighlightPhoto(request.awardType(), request.userId(), photo);
     }
 
     private PeladaSeason requireEdition(long peladaId, long seasonId) {

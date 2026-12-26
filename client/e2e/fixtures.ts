@@ -829,8 +829,13 @@ export const lancesSummary: PeladaSeasonSummary = {
   goalRecords: [{ month: "2025-11", count: 32 }],
   playerRecords: [{ month: "2025-05", count: 24 }, { month: "2025-11", count: 24 }],
   awards: [
-    { type: "ARTILHEIRO", winners: [{ userId: 1, username: "Leal", count: 21, attendancePercentage: null }] },
-    { type: "MAIS_PRESENTE", winners: [{ userId: 2, username: "João Silva", count: 18, attendancePercentage: 90 }] },
+    { type: "ARTILHEIRO", winners: [
+      { userId: 1, username: "Leal", count: 21, attendancePercentage: null, profileImage: null, photo: null, photoUnavailable: false },
+      { userId: 2, username: "João Silva", count: 21, attendancePercentage: null, profileImage: null, photo: null, photoUnavailable: false },
+    ] },
+    { type: "MAIS_PRESENTE", winners: [
+      { userId: 2, username: "João Silva", count: 18, attendancePercentage: 90, profileImage: null, photo: null, photoUnavailable: false },
+    ] },
   ],
 }
 export const lancesEditions: LancesEditionPage = {

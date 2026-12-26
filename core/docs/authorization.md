@@ -38,6 +38,7 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 | List Lances editions and read a season summary | member for a published edition, admin of the same pelada for a draft. The summary endpoint returns 204 for a draft unavailable to the caller. |
 | Download a Lances cover | current member of the same pelada for a published edition, also an admin for a draft. Unavailable images return 404. |
 | Read Lances publication settings | admin of that pelada |
+| Select or reset a Lances highlight photo | admin of that pelada and writable subscription under the pelada row lock. The season must contain the active winner in the specified award, and the session and current photo must match the pelada. |
 | Change Lances settings, publish manually or edit an edition appearance | admin of that pelada and writable subscription, verified under the pelada row lock. The season and gallery session must belong to the same pelada. |
 | Confirm or edit renewal (`PUT /peladas/{id}/season-renewal`) | admin of that pelada and writable subscription. The submitted season and revision must match the locked pelada's current offer |
 | Transfer the pelada (`PUT /peladas/{id}/creator`) | creator; the target must be an admin of the pelada; the old creator stays admin |

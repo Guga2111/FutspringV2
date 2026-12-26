@@ -6,14 +6,16 @@ import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
 import com.futspring.backend.domain.pelada.award.AwardType;
+import com.futspring.backend.domain.pelada.dto.LancesCoverDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonSummaryDTO;
+import com.futspring.backend.domain.pelada.summary.LancesHighlightPhoto;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary.MonthlyRecord;
 import com.futspring.backend.domain.stats.dto.PeladaAwardsDTO.AwardWinnerDTO;
 import com.futspring.backend.domain.stats.model.UserDailyStatsRepository;
 import com.futspring.backend.domain.user.User;
 import com.futspring.backend.domain.user.UserRepository;
-import com.futspring.backend.domain.user.UserRepository.ActiveUsername;
+import com.futspring.backend.domain.user.UserRepository.SeasonWinnerProfile;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
 import com.futspring.backend.shared.helper.UserAuthenticationHelper;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -87,19 +90,35 @@ public class SeasonSummaryService {
 
         var winnerIds = summary.awards().stream().flatMap(award -> award.winners().stream())
                 .map(SeasonSummary.Winner::userId).distinct().toList();
-        Map<Long, String> usernames = winnerIds.isEmpty() ? Map.of()
-                : users.findByIdInAndDeletedAtIsNull(winnerIds).stream()
-                        .collect(Collectors.toMap(ActiveUsername::getId, ActiveUsername::getUsername));
-        var categories = summary.awards().stream().map(award -> new PeladaSeasonSummaryDTO.Award(award.type(),
-                award.winners().stream().map(winner -> toWinner(winner, usernames)).toList())).toList();
+        Map<Long, SeasonWinnerProfile> profiles = winnerIds.isEmpty() ? Map.of()
+                : users.findSeasonWinnerProfiles(winnerIds, caller.getId()).stream()
+                        .collect(Collectors.toMap(SeasonWinnerProfile::getId, profile -> profile));
+        var photos = season.getHighlightPhotos().stream().filter(photo -> profiles.containsKey(photo.userId())).toList();
+        Set<String> available = photos.isEmpty() ? Set.of() : Set.copyOf(dailies.findAvailableGalleryImages(
+                peladaId, photos.stream().map(LancesHighlightPhoto::image).distinct().toList()));
+        var photosByAward = photos.stream().collect(Collectors.groupingBy(LancesHighlightPhoto::awardType,
+                Collectors.toMap(LancesHighlightPhoto::userId, photo -> photo)));
+        var categories = summary.awards().stream().map(award -> {
+            var selections = photosByAward.getOrDefault(award.type(), Map.of());
+            return new PeladaSeasonSummaryDTO.Award(award.type(), award.winners().stream()
+                    .map(winner -> toWinner(winner, profiles.get(winner.userId()), selections.get(winner.userId()), available))
+                    .toList());
+        }).toList();
         return new PeladaSeasonSummaryDTO(seasonId, season.getStartsOn(), season.getEndsBefore().minusDays(1),
                 season.getPublishedAt(), season.getEditionTitle(), season.lancesCover(), summary.sessions(), summary.matches(), summary.goals(),
                 summary.goalRecords(), summary.playerRecords(), categories);
     }
 
-    private static PeladaSeasonSummaryDTO.Winner toWinner(SeasonSummary.Winner winner, Map<Long, String> usernames) {
-        String username = usernames.get(winner.userId());
-        return new PeladaSeasonSummaryDTO.Winner(username == null ? null : winner.userId(),
-                username == null ? "Jogador removido" : username, winner.count(), winner.attendancePercentage());
+    private static PeladaSeasonSummaryDTO.Winner toWinner(SeasonSummary.Winner winner, SeasonWinnerProfile profile,
+                                                          LancesHighlightPhoto selection, Set<String> available) {
+        if (profile == null) {
+            return new PeladaSeasonSummaryDTO.Winner(null, "Jogador removido", winner.count(),
+                    winner.attendancePercentage(), null, null, false);
+        }
+        boolean unavailable = selection != null && !available.contains(selection.image());
+        var photo = selection == null || unavailable ? null
+                : new LancesCoverDTO(selection.image(), selection.x(), selection.y(), selection.zoom());
+        return new PeladaSeasonSummaryDTO.Winner(profile.getId(), profile.getUsername(), winner.count(),
+                winner.attendancePercentage(), profile.getImage(), photo, unavailable);
     }
 }
