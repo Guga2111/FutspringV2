@@ -91,7 +91,7 @@ export function LancesHighlightGallery({
           <Field data-invalid={!!errors.image}>
             <ToggleGroup
               type="single" aria-label="Galeria de fotos das sessões" value={image ?? ""}
-              className="grid grid-cols-3 gap-3" disabled={busy}
+              className="grid max-h-60 grid-cols-3 gap-3 overflow-y-auto p-1" disabled={busy}
               onValueChange={(value) => {
                 const next = gallery.find((daily) => daily.championImage === value)
                 if (!next) return
