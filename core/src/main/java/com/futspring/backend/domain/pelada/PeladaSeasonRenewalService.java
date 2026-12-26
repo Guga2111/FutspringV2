@@ -2,6 +2,7 @@ package com.futspring.backend.domain.pelada;
 
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
 import com.futspring.backend.domain.pelada.dto.UpdateSeasonRenewalRequestDTO;
+import com.futspring.backend.domain.stats.SeasonSummaryService;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -44,6 +46,7 @@ public class PeladaSeasonRenewalService {
     private final SubscriptionGuard subscriptionGuard;
     private final PlatformTransactionManager transactionManager;
     private final Clock clock;
+    private final SeasonSummaryService summaries;
 
     @Scheduled(cron = "${app.seasons.rollover-cron:0 * * * * *}")
     public void closeAndRenewSeasons() {
@@ -52,6 +55,7 @@ public class PeladaSeasonRenewalService {
         LocalDate latestLocalDay = now.atOffset(LATEST_CALENDAR).toLocalDate();
         LocalDate latestNewYear = latestLocalDay.withDayOfYear(1);
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         long afterId = 0;
         while (true) {
             List<Long> ids = seasonRepository.findDuePeladaIds(
@@ -71,13 +75,11 @@ public class PeladaSeasonRenewalService {
 
     private void closeAndRenew(Pelada pelada, Instant now) {
         LocalDate today = localDay(pelada, now);
-        seasonRepository.closeEndedPeriods(pelada.getId(), today, now);
         RenewalWindow window = RenewalWindow.around(seasonRepository.findPeriodsAround(List.of(pelada.getId()), today), today);
         if (window != null && !window.hasConfirmedSuccessor()) {
             PeladaSeason current = window.current();
             while (!today.isBefore(suggestedStart(current)) && window.beforeUpcoming(suggestedEnd(current))) {
                 PeladaSeason next = PeladaSeason.successor(pelada, suggestedStart(current), suggestedEnd(current), false);
-                if (!today.isBefore(next.getEndsBefore())) next.close(now);
                 current = saveSuccessor(current, next, window.upcoming());
             }
         }
@@ -88,6 +90,10 @@ public class PeladaSeasonRenewalService {
                 seasonRepository.advancePreseason(pelada.getId(), transition.getPreviousId(), transition.getSuccessorId(),
                         transition.getEndsBefore());
             }
+        }
+        for (PeladaSeason season : seasonRepository
+                .findByPeladaIdAndSummaryIsNullAndEndsBeforeLessThanEqualOrderByStartsOn(pelada.getId(), today)) {
+            season.recordSummary(now, summaries.capture(pelada, season.getId()));
         }
     }
 

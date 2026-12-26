@@ -63,6 +63,29 @@ class MigrationDataTest {
     }
 
     @Test
+    void v31_preservesTheExistingCalendarAndSportingData() throws SQLException {
+        flyway("30").migrate();
+        seedSeasonPeladas();
+        execute("""
+                INSERT INTO pelada_seasons (id,pelada_id,starts_on,ends_before,closed_at)
+                    VALUES (1,1,'2025-01-01','2026-01-01','2026-01-01 03:00+00');
+                INSERT INTO dailies (id,pelada_id,season_id,daily_date,daily_time,status,is_finished,created_at)
+                    VALUES (1,1,1,'2025-12-28','20:00','FINISHED',true,'2025-12-01 00:00');
+                INSERT INTO daily_awards (id,daily_id) VALUES (1,1);
+                INSERT INTO daily_award_puskas (daily_award_id,user_id) VALUES (1,1);
+                """);
+        String history = sportingHistory();
+        String winners = scalar("SELECT row_to_json(w)::text FROM daily_award_puskas w");
+        String season = scalar("SELECT to_jsonb(s)::text FROM pelada_seasons s");
+
+        flyway("31").migrate();
+        assertThat(scalar("SELECT count(*) FROM pelada_seasons WHERE summary IS NULL")).isEqualTo("1");
+        assertThat(scalar("SELECT (to_jsonb(s) - 'summary')::text FROM pelada_seasons s")).isEqualTo(season);
+        assertThat(sportingHistory()).isEqualTo(history);
+        assertThat(scalar("SELECT row_to_json(w)::text FROM daily_award_puskas w")).isEqualTo(winners);
+    }
+
+    @Test
     void v26_backfillsLocalYearsAndPreservesSportingHistoryIncludingDuplicates() throws SQLException {
         flyway("25").migrate();
         seedSeasonPeladas();

@@ -180,3 +180,26 @@ export const peladaAwardsSchema = z.object({
     })),
   })),
 })
+
+const monthlySeasonRecordSchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  count: z.number().int().positive(),
+})
+
+export const peladaSeasonSummarySchema = z.object({
+  seasonId: z.number().int().positive(),
+  sessions: z.number().int().nonnegative(),
+  matches: z.number().int().nonnegative(),
+  goals: z.number().int().nonnegative(),
+  goalRecords: z.array(monthlySeasonRecordSchema),
+  playerRecords: z.array(monthlySeasonRecordSchema),
+  awards: z.array(z.object({
+    type: z.enum(AWARD_TYPES),
+    winners: z.array(z.object({
+      userId: z.number().int().positive().nullable(),
+      username: z.string(),
+      count: z.number().int().positive(),
+      attendancePercentage: z.number().int().min(0).max(100).nullable(),
+    })),
+  })),
+})

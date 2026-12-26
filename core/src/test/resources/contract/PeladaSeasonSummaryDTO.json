@@ -1,0 +1,23 @@
+{
+  "seasonId" : 615,
+  "sessions" : 710,
+  "matches" : 4,
+  "goals" : 145,
+  "goalRecords" : [ {
+    "month" : "month",
+    "count" : 344
+  } ],
+  "playerRecords" : [ {
+    "month" : "month",
+    "count" : 344
+  } ],
+  "awards" : [ {
+    "type" : "ARTILHEIRO",
+    "winners" : [ {
+      "userId" : 95,
+      "username" : "username",
+      "count" : 344,
+      "attendancePercentage" : 252
+    } ]
+  } ]
+}

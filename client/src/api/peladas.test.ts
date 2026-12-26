@@ -10,6 +10,7 @@ import {
   searchUsers,
   getPeladaAttendance,
   getPeladaSeasons,
+  getPeladaSeasonSummary,
   setMensalista,
   setAdmins,
   setMensalistas,
@@ -82,6 +83,30 @@ describe("getPeladaSeasons", () => {
 
     mockGet.mockResolvedValueOnce({ data: { ...catalog, defaultSeason: { ...season, startsOn: "2026-02-30" } } })
     await expect(getPeladaSeasons(7)).rejects.toThrow()
+  })
+})
+
+describe("getPeladaSeasonSummary", () => {
+  it("reads the scoped summary, preserving ties and anonymized winners", async () => {
+    const mockGet = vi.mocked(apiClient.get)
+    const summary = {
+      seasonId: 9, sessions: 2, matches: 2, goals: 4,
+      goalRecords: [{ month: "2026-01", count: 2 }, { month: "2026-02", count: 2 }],
+      playerRecords: [],
+      awards: [{
+        type: "ARTILHEIRO",
+        winners: [{ userId: null, username: "Jogador removido", count: 2, attendancePercentage: null }],
+      }],
+    }
+    mockGet.mockResolvedValueOnce({ status: 200, data: summary })
+    await expect(getPeladaSeasonSummary(7, 9)).resolves.toEqual(summary)
+    expect(mockGet).toHaveBeenLastCalledWith("/api/v1/peladas/7/seasons/9/summary")
+
+    mockGet.mockResolvedValueOnce({ status: 204 })
+    await expect(getPeladaSeasonSummary(7, 9)).resolves.toBeNull()
+
+    mockGet.mockResolvedValueOnce({ status: 200, data: { ...summary, goalRecords: [{ month: "2026-13", count: 2 }] } })
+    await expect(getPeladaSeasonSummary(7, 9)).rejects.toThrow()
   })
 })
 

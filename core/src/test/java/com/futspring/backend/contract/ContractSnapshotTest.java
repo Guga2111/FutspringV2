@@ -53,6 +53,7 @@ import com.futspring.backend.domain.pelada.dto.UpdateSeasonRenewalRequestDTO;
 import com.futspring.backend.domain.pelada.dto.InterseasonPolicyDTO;
 import com.futspring.backend.domain.pelada.dto.AwardSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
+import com.futspring.backend.domain.pelada.dto.PeladaSeasonSummaryDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaMemberDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.dto.SetAdminRequestDTO;
@@ -111,7 +112,7 @@ class ContractSnapshotTest {
         return Stream.of(
                 AuthResponseDTO.class, ProfileDTO.class, PublicUserDTO.class, AccountExportDTO.class,
                 InvitationDTO.class, InviteLinkDTO.class, PeladaPreviewDTO.class, JoinPeladaDTO.class,
-                PeladaResponseDTO.class, PeladaDetailResponseDTO.class, PeladaFirstSeasonDTO.class, PeladaSeasonRenewalDTO.class, InterseasonPolicyDTO.class, AwardSettingsDTO.class, PeladaMemberDTO.class,
+                PeladaResponseDTO.class, PeladaDetailResponseDTO.class, PeladaFirstSeasonDTO.class, PeladaSeasonRenewalDTO.class, PeladaSeasonSummaryDTO.class, InterseasonPolicyDTO.class, AwardSettingsDTO.class, PeladaMemberDTO.class,
                 DailyListItemDTO.class, DailyDetailDTO.class, DailyDetailDTO.TeamDTO.class, DailyDetailDTO.MatchDTO.class,
                 RankingDTO.class, StatsDTO.class, PeladaAwardsDTO.class, PeladaAttendanceDTO.class,
                 PlayerPeladaStatsDTO.class, PlayerPeladaHistoryDTO.class, UserMatchHistoryDTO.class,

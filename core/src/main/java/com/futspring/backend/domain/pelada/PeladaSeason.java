@@ -1,11 +1,14 @@
 package com.futspring.backend.domain.pelada;
 
+import com.futspring.backend.domain.pelada.summary.SeasonSummary;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -35,6 +38,10 @@ public class PeladaSeason {
 
     @Column(name = "closed_at")
     private Instant closedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "summary")
+    private SeasonSummary summary;
 
     @Column(name = "period_revision", nullable = false)
     private int periodRevision;
@@ -75,7 +82,8 @@ public class PeladaSeason {
         confirmedRenewal = true;
     }
 
-    void close(Instant now) {
-        closedAt = now;
+    void recordSummary(Instant now, SeasonSummary summary) {
+        if (closedAt == null) closedAt = now;
+        this.summary = summary;
     }
 }

@@ -112,6 +112,23 @@ public interface UserDailyStatsRepository extends JpaRepository<UserDailyStats, 
         """)
     List<SeasonTotals> aggregateSeason(Long peladaId, Long seasonId, Long userId);
 
+    interface MonthlyPlayers {
+        int getCalendarYear();
+        int getCalendarMonth();
+        long getPlayers();
+    }
+
+    @Query("""
+        SELECT year(d.dailyDate) AS calendarYear, month(d.dailyDate) AS calendarMonth,
+               COUNT(DISTINCT uds.user.id) AS players
+        FROM UserDailyStats uds JOIN uds.daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED AND d.seasonId = :seasonId
+            AND uds.matchesPlayed > 0
+        GROUP BY year(d.dailyDate), month(d.dailyDate)
+        ORDER BY year(d.dailyDate), month(d.dailyDate)
+        """)
+    List<MonthlyPlayers> countSeasonPlayersByMonth(Long peladaId, Long seasonId);
+
     // Batch aggregate for Stats rebuild (global)
     @Query("""
         SELECT uds.user.id,

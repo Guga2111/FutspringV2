@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,6 +44,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByIdAndDeletedAtIsNull(Long id);
 
     boolean existsByIdAndDeletedAtIsNull(Long id);
+
+    interface ActiveUsername {
+        Long getId();
+        String getUsername();
+    }
+
+    List<ActiveUsername> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
 
     // The platform's operators (SUBSCRIPTION_PIX_CLAIMED goes to them)
     List<User> findByPlatformAdminTrueAndDeletedAtIsNull();
