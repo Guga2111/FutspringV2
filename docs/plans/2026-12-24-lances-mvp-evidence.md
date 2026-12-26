@@ -346,3 +346,32 @@ Each award's editor offers the automatic profile/initials choice, up to four qui
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` covered draft metadata, role and subscription gates, same-pelada media, authorized profile fallback and unchanged private file grants. Zero unresolved findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_314.md`.
 
 Apply V34 before starting the new backend, then deploy the matching frontend. The migration defaults existing winners to automatic photos and requires no additional upload storage. Production-volume gallery behavior and mixed-version deployments were outside local validation.
+
+## #315 — Lances banners and edition links
+
+The starting HEAD, merge base and remote integration tip matched the coordinator's confirmed SHA, `cf5b1c53c46a3e8f9a83d1400511ec3d3234960b`. The [approved design](2026-12-26-lances-banner-design.md) applies proposal B to each pelada's latest visible edition. The home uses the saved title, authenticated cover and crop. The history and publication notice open the requested season by its ID. The renewal notice has its own controls.
+
+### Checks
+
+| Command | Result |
+| --- | --- |
+| `MAVEN_OPTS=-Xmx512m JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw -o test` in `core/` | All 1,322 tests passed, with zero failures, errors or skips. PostgreSQL 17.12 ran 30 schema and HTTP cases and 26 migration-data cases. The regressions check that an older published edition remains visible to members while a newer draft exists, verify private cover access and prove a fixed statement count across two and twenty peladas. |
+| `bun run lint && bun run build && bun run test` in `client/` | Passed. All 586 tests in 62 files passed. The existing TanStack React Compiler and build warnings remain. |
+| Playwright 1.64.1 Docker image on `linux/amd64`, Vite preview of the local production build and `playwright test --workers=1` | All 14 selected cases passed across the two dark viewports. The two new snapshots combine renewal, an edition with an image, and a second pelada with a fallback. The first container build hit its startup timeout. The comparison then used the checked local production build. Three desktop cases hit the default test timeout under emulation and passed on retry with `--timeout=90000`. |
+| `python3 scripts/check-docs-links.py`, `git diff --check` and `impeccable detect --json` on the changed screens | 92 Markdown files, zero broken links, zero whitespace errors and an empty detector result. |
+
+### Dark browser matrix
+
+`/validar-ui` used playwright-cli with Chromium, the local API, PostgreSQL 17.12, Redis and synthetic users. Captures are under ignored `output/playwright/lances-315/`. Both viewports showed visible keyboard focus and no horizontal overflow. Console checks excluded the known SockJS unload message and the initial unauthenticated refresh during sign-in.
+
+| Route or state | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| `/home`, admin with renewal and multiple peladas | Saved crop, draft action and fallback banner visible. Renewal controls appear separately. | Same roles and content, with the history link beside the main action when space permits. |
+| `/home`, member and no edition | A member of the first pelada sees its older published edition. The user without a visible edition has no banner. | Same edition and empty cases. |
+| `/pelada/1/lances`, `/pelada/1/lances/15`, `/pelada/1/lances/14` | Keyboard opens the exact draft. The history opens the older published edition. Its notice opens the same ID. | Same destinations and access. |
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` covers metadata visibility, the history and summary, and authenticated cover reads. No confirmed findings in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_315.md`.
+
+The change needs no migration. The new client accepts responses that omit `lancesEdition`, so the banner appears after the API that supplies the field is deployed. The crop applies to responsive frames with different aspect ratios. Production-size data and production rollout were outside local validation. The standard backend, frontend and docs CI workflows target `dev` and `main`.

@@ -6,6 +6,7 @@ import com.futspring.backend.domain.daily.attendance.DailyAttendance;
 import com.futspring.backend.domain.daily.attendance.DailyAttendanceRepository;
 import com.futspring.backend.domain.finance.account.FinanceManager;
 import com.futspring.backend.domain.finance.account.FinanceManagerRepository;
+import com.futspring.backend.domain.pelada.summary.SeasonSummary;
 import com.futspring.backend.domain.user.User;
 import com.futspring.backend.domain.user.UserRepository;
 import com.futspring.backend.support.BaseIntegrationTest;
@@ -19,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,7 +84,7 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
     }
 
     @Test
-    void renewalNoticesUseTheSameNumberOfQueriesForTwoOrTwentyAdministeredPeladas() {
+    void homeEditionsAndRenewalNoticesUseTheSameNumberOfQueriesForTwoOrTwentyPeladas() {
         for (int i = 0; i < 2; i++) createPeladaWithRenewal("Pequena " + i);
         long few = statementsOfMyPeladas(creator);
         for (int i = 0; i < 18; i++) createPeladaWithRenewal("Grande " + i);
@@ -90,15 +92,25 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
 
         assertThat(many).isEqualTo(few);
         assertThat(peladaService.getMyPeladas(creator.getEmail())).hasSize(20)
-                .allSatisfy(p -> assertThat(p.seasonRenewal()).isNotNull());
+                .allSatisfy(p -> {
+                    assertThat(p.seasonRenewal()).isNotNull();
+                    assertThat(p.lancesEdition()).isNotNull();
+                });
         assertThat(peladaService.getSharedPeladas(member.getId(), creator.getEmail())).hasSize(20)
-                .allSatisfy(p -> assertThat(p.seasonRenewal()).isNull());
+                .allSatisfy(p -> {
+                    assertThat(p.seasonRenewal()).isNull();
+                    assertThat(p.lancesEdition()).isNull();
+                });
     }
 
     private void createPeladaWithRenewal(String name) {
         Pelada pelada = pelada(name);
         LocalDate today = PeladaSeasonRenewalService.localDay(pelada, clock.instant());
-        seasonRepository.save(PeladaSeason.first(pelada, today, today));
+        seasonRepository.save(PeladaSeason.successor(pelada, today, today, false));
+        var previous = PeladaSeason.first(pelada, today.minusYears(1), today.minusDays(1));
+        previous.close(clock.instant());
+        previous.recordSummary(new SeasonSummary(0, 0, 0, List.of(), List.of(), List.of()));
+        seasonRepository.save(previous);
     }
 
     @Test

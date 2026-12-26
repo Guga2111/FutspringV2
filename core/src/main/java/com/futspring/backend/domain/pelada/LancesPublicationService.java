@@ -54,10 +54,7 @@ public class LancesPublicationService {
         }
 
         var editions = seasons.findLancesEditions(peladaId, access.isAdmin(pelada, caller), PageRequest.of(page, 20));
-        return new LancesEditionPageDTO(editions.map(edition -> new LancesEditionPageDTO.Edition(
-                edition.getSeasonId(), edition.getStartsOn(), edition.getEndsBefore().minusDays(1),
-                edition.getPublishedAt(), edition.getEditionTitle(), LancesCoverDTO.of(edition.getCoverImage(),
-                        edition.getCoverX(), edition.getCoverY(), edition.getCoverZoom()))).getContent(), editions.hasNext());
+        return new LancesEditionPageDTO(editions.map(PeladaSeasonRepository.Edition::toDto).getContent(), editions.hasNext());
     }
 
     @Transactional(readOnly = true)

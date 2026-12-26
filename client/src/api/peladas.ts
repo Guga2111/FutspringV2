@@ -39,16 +39,17 @@ export interface UpdatePeladaData {
 
 export async function getMyPeladas(): Promise<PeladaResponse[]> {
   const response = await apiClient.get<PeladaResponse[]>("/api/v1/peladas/my")
-  return response.data.map((pelada) => pelada.nextDaily ? {
+  return response.data.map((pelada) => ({
     ...pelada,
-    nextDaily: {
+    lancesEdition: lancesEditionSchema.optional().parse(pelada.lancesEdition),
+    nextDaily: pelada.nextDaily && {
       ...pelada.nextDaily,
       ...nextDailyHomeFieldsSchema.parse({
         confirmedPreview: pelada.nextDaily.confirmedPreview,
         diaristaOpensAt: pelada.nextDaily.diaristaOpensAt ?? pelada.nextDaily.confirmOpensAt,
       }),
     },
-  } : pelada)
+  }))
 }
 
 export async function getPelada(id: number): Promise<PeladaDetail> {

@@ -3,6 +3,7 @@ import { Alert02Icon, ArrowDataTransferHorizontalIcon, CalendarAdd01Icon, Calend
 import type { NotificationAward, NotificationResponse, NotificationType } from "@/types/notification"
 import { formatWeekdayDayMonth } from "@/utils/dates"
 import { formatBillingDay } from "@/utils/platform"
+import { lancesEditionPath } from "@/utils/peladaAreas"
 import { GRACE_DAYS } from "@/utils/subscription"
 
 // A piece of a notification's text; names are bold
@@ -147,7 +148,7 @@ const views: Record<NotificationType, ViewBuilder> = {
   LANCES_PUBLISHED: (n) => ({
     icon: ChampionIcon,
     parts: [t("Nova edição do Lances da "), b(peladaName(n))],
-    href: n.pelada && n.seasonId ? `/pelada/${n.pelada.id}/lances/${n.seasonId}` : null,
+    href: n.pelada && n.seasonId ? lancesEditionPath(n.pelada.id, n.seasonId) : null,
   }),
   SUBSCRIPTION_ENDING: (n) => ({
     icon: CreditCardIcon,

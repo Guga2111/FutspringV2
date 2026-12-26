@@ -36,6 +36,7 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 | Set interseason policy (`PUT /peladas/{id}/interseason-policy`) | admin of that pelada and writable subscription, under the same pelada row lock as daily creation and renewal |
 | Set award preferences (`PUT /peladas/{id}/award-settings`) | admin of that pelada and writable subscription, verified under the pelada row lock |
 | List Lances editions and read a season summary | member for a published edition, admin of the same pelada for a draft. The summary endpoint returns 204 for a draft unavailable to the caller. |
+| Read Lances metadata on `/peladas/my` | same edition visibility as the history. The grouped read checks the caller's membership and publication or admin status in the metadata query. |
 | Download a Lances cover | current member of the same pelada for a published edition, also an admin for a draft. Unavailable images return 404. |
 | Read Lances publication settings | admin of that pelada |
 | Select or reset a Lances highlight photo | admin of that pelada and writable subscription under the pelada row lock. The season must contain the active winner in the specified award, and the session and current photo must match the pelada. |

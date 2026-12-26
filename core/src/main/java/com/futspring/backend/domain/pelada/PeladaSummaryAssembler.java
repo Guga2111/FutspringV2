@@ -8,6 +8,7 @@ import com.futspring.backend.domain.daily.attendance.DailyAttendanceBumpReposito
 import com.futspring.backend.domain.daily.attendance.DailyAttendanceRepository;
 import com.futspring.backend.domain.daily.dto.AttendanceBumpDTO;
 import com.futspring.backend.domain.finance.FinancePreservation;
+import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
@@ -50,7 +51,7 @@ public class PeladaSummaryAssembler {
     private final Clock clock;
 
     // Member counts, admin and finance-manager flags, next sessions and subscriptions in grouped queries instead of one per pelada
-    public List<PeladaResponseDTO> toSummaries(List<Pelada> peladas, User caller, boolean includeRenewal) {
+    public List<PeladaResponseDTO> toSummaries(List<Pelada> peladas, User caller, boolean includeHomeDetails) {
         if (peladas.isEmpty()) {
             return List.of();
         }
@@ -88,7 +89,12 @@ public class PeladaSummaryAssembler {
                 : bumpRepository.findUnseenByUserAndDailyIn(caller.getId(), nextIds).stream()
                         .collect(Collectors.toMap(b -> b.getDaily().getId(), AttendanceBumpDTO::from, (newest, older) -> newest));
         Map<Long, SubscriptionSummaryDTO> subscriptions = subscriptionGuard.summaries(ids);
-        Map<Long, List<PeladaSeason>> renewalPeriods = includeRenewal && !administered.isEmpty()
+        Map<Long, LancesEditionPageDTO.Edition> editions = includeHomeDetails
+                ? seasonRepository.findLatestVisibleEditions(ids, caller.getId()).stream()
+                        .collect(Collectors.toMap(PeladaSeasonRepository.Edition::getPeladaId,
+                                PeladaSeasonRepository.Edition::toDto))
+                : Map.of();
+        Map<Long, List<PeladaSeason>> renewalPeriods = includeHomeDetails && !administered.isEmpty()
                 ? byToday.entrySet().stream()
                         .flatMap(entry -> {
                             List<Long> adminIds = entry.getValue().stream().map(Pelada::getId)
@@ -120,7 +126,7 @@ public class PeladaSummaryAssembler {
                             administered.contains(p.getId()), financeManaged.contains(p.getId()), nextDaily,
                             subscriptions.get(p.getId()), PeladaSeasonRenewalService.offer(
                                     renewalPeriods.getOrDefault(p.getId(), List.of()),
-                                    PeladaSeasonRenewalService.localDay(p, now)));
+                                    PeladaSeasonRenewalService.localDay(p, now)), editions.get(p.getId()));
                 })
                 .toList();
     }
