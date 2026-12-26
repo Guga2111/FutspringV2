@@ -82,8 +82,11 @@ public class PeladaSeason {
         confirmedRenewal = true;
     }
 
-    void recordSummary(Instant now, SeasonSummary summary) {
-        if (closedAt == null) closedAt = now;
+    void close(Instant now) {
+        closedAt = now;
+    }
+
+    void recordSummary(SeasonSummary summary) {
         this.summary = summary;
     }
 }

@@ -92,8 +92,12 @@ public class PeladaSeasonRenewalService {
             }
         }
         for (PeladaSeason season : seasonRepository
-                .findByPeladaIdAndSummaryIsNullAndEndsBeforeLessThanEqualOrderByStartsOn(pelada.getId(), today)) {
-            season.recordSummary(now, summaries.capture(pelada, season.getId()));
+                .findByPeladaIdAndClosedAtIsNullAndEndsBeforeLessThanEqual(pelada.getId(), today)) {
+            season.close(now);
+        }
+        // Read readiness and results from the same transaction snapshot as finalization updates them together.
+        for (PeladaSeason season : seasonRepository.findSeasonsReadyForSummary(pelada.getId(), today)) {
+            season.recordSummary(summaries.capture(pelada, season.getId()));
         }
     }
 

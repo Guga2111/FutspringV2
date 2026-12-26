@@ -2,6 +2,7 @@ package com.futspring.backend;
 
 import com.futspring.backend.domain.auth.JwtService;
 import com.futspring.backend.domain.daily.DailySchedulerService;
+import com.futspring.backend.domain.daily.results.DailyFinalizeService;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.domain.pelada.PeladaSeasonRenewalService;
 import com.futspring.backend.domain.stats.SeasonSummaryService;
@@ -99,6 +100,9 @@ class FlywayMigrationTest {
 
     @Autowired
     private DailySchedulerService scheduler;
+
+    @Autowired
+    private DailyFinalizeService finalizeService;
 
     @Autowired
     private SeasonSummaryService seasonSummaries;
@@ -937,6 +941,72 @@ class FlywayMigrationTest {
     }
 
     @Test
+    void seasonSummaryWaitsForLastLocalSessionToCommitAfterMidnight() throws Exception {
+        long id = 31109;
+        long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        long canceled = seedSummarySession(id, season, "2026-12-30", "REGULAR", "IN_COURSE", 4, 4);
+        long lastDay = seedSummarySession(id, season, "2026-12-31", "REGULAR", "IN_COURSE", 2, 1);
+        seedLinkedScheduledSession(id, season, "2026-12-29");
+        seedSummarySession(id, null, "2026-12-28", "FRIENDLY", "IN_COURSE", 10, 10);
+        jdbcTemplate.update("""
+                INSERT INTO team_players (team_id,user_id)
+                SELECT team1_id, ? FROM matches WHERE daily_id = ?
+                """, id, lastDay);
+        jdbcTemplate.update("""
+                INSERT INTO player_match_stats (match_id,user_id,goals,assists)
+                SELECT id, ?, 2, 0 FROM matches WHERE daily_id = ?
+                """, id, lastDay);
+
+        NOW.set(Instant.parse("2027-01-01T02:59:59Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(season)).isNull();
+        assertThat(renewalRows(id)).hasSize(1);
+        summary(id, season, renewalAdmin(id)).andExpect(status().isNoContent());
+
+        Instant midnight = Instant.parse("2027-01-01T03:00:00Z");
+        NOW.set(midnight);
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(season)).isEqualTo(midnight);
+        assertThat(renewalRows(id)).hasSize(2);
+        summary(id, season, renewalAdmin(id)).andExpect(status().isNoContent());
+
+        jdbcTemplate.update("UPDATE dailies SET status = 'CANCELED' WHERE id = ?", canceled);
+        NOW.set(Instant.parse("2027-01-01T03:05:00Z"));
+        var finalizedUncommitted = new CountDownLatch(1);
+        var allowCommit = new CountDownLatch(1);
+        var transaction = new TransactionTemplate(transactionManager);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var finalized = executor.submit(() -> transaction.executeWithoutResult(status -> {
+                finalizeService.finalizeDaily(lastDay, List.of(), List.of(), renewalEmail(id));
+                peladas.flush();
+                finalizedUncommitted.countDown();
+                await().atMost(10, TimeUnit.SECONDS).until(() -> allowCommit.getCount() == 0);
+            }));
+            try {
+                assertThat(finalizedUncommitted.await(10, TimeUnit.SECONDS)).isTrue();
+                renewalService.closeAndRenewSeasons();
+                summary(id, season, renewalAdmin(id)).andExpect(status().isNoContent());
+            } finally {
+                allowCommit.countDown();
+            }
+            finalized.get(10, TimeUnit.SECONDS);
+        }
+
+        renewalService.closeAndRenewSeasons();
+        renewalService.closeAndRenewSeasons();
+        assertThat(closedAt(season)).isEqualTo(midnight);
+        assertThat(renewalRows(id)).hasSize(2);
+        summary(id, season, renewalAdmin(id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessions").value(1))
+                .andExpect(jsonPath("$.matches").value(1))
+                .andExpect(jsonPath("$.goals").value(3))
+                .andExpect(jsonPath("$.goalRecords[0].month").value("2026-12"))
+                .andExpect(jsonPath("$.goalRecords[0].count").value(3))
+                .andExpect(jsonPath("$.playerRecords[0].count").value(1))
+                .andExpect(jsonPath("$.awards[0].winners[0].count").value(2));
+    }
+
+    @Test
     void seasonSummaryBackfillsPreviouslyClosedSeasonWithNoGames() throws Exception {
         long id = 31104;
         long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2026-04-01");
@@ -969,6 +1039,8 @@ class FlywayMigrationTest {
         jdbcTemplate.update("UPDATE peladas SET award_mask = 64 WHERE id = ?", id);
         long game = seedSummarySession(id, season, "2026-03-31", "REGULAR", "FINISHED", 0, 0);
         seedSummaryPlayer(game, player, 0, 1);
+        seedSummarySession(id, season, "2026-01-29", "REGULAR", "FINISHED", 0, 0);
+        seedSummarySession(id, season, "2026-02-26", "REGULAR", "FINISHED", null, null);
 
         NOW.set(Instant.parse("2026-04-01T03:00:00Z"));
         renewalService.closeAndRenewSeasons();
@@ -978,9 +1050,10 @@ class FlywayMigrationTest {
                         """))
                 .andExpect(status().isNoContent());
         summary(id, season, renewalAdmin(id)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.matches").value(1))
+                .andExpect(jsonPath("$.matches").value(2))
                 .andExpect(jsonPath("$.goals").value(0))
-                .andExpect(jsonPath("$.goalRecords").isEmpty())
+                .andExpect(jsonPath("$.goalRecords[*].month").value(contains("2026-01", "2026-03")))
+                .andExpect(jsonPath("$.goalRecords[*].count").value(contains(0, 0)))
                 .andExpect(jsonPath("$.playerRecords[0].month").value("2026-03"))
                 .andExpect(jsonPath("$.playerRecords[0].count").value(1))
                 .andExpect(jsonPath("$.awards.length()").value(1))

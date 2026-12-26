@@ -56,15 +56,19 @@ public class SeasonSummaryService {
                 .toList();
 
         // dailyDate is already civil time in the pelada, including preseason sessions linked to this season.
-        var goalRecords = results.stream().map(row -> new MonthlyRecord(
-                YearMonth.of(row.getCalendarYear(), row.getCalendarMonth()).toString(), row.getGoals())).toList();
+        var monthsWithMatches = results.stream().filter(row -> row.getMatches() > 0).toList();
+        long mostGoals = monthsWithMatches.stream().mapToLong(MonthlyResults::getGoals).max().orElse(0);
+        var goalRecords = monthsWithMatches.stream().filter(row -> row.getGoals() == mostGoals)
+                .map(row -> new MonthlyRecord(
+                        YearMonth.of(row.getCalendarYear(), row.getCalendarMonth()).toString(), row.getGoals()))
+                .toList();
         var playerRecords = players.stream().map(row -> new MonthlyRecord(
                 YearMonth.of(row.getCalendarYear(), row.getCalendarMonth()).toString(), row.getPlayers())).toList();
         return new SeasonSummary(
                 results.stream().mapToLong(MonthlyResults::getSessions).sum(),
                 results.stream().mapToLong(MonthlyResults::getMatches).sum(),
                 results.stream().mapToLong(MonthlyResults::getGoals).sum(),
-                AwardScores.leaders(goalRecords, MonthlyRecord::count),
+                goalRecords,
                 AwardScores.leaders(playerRecords, MonthlyRecord::count),
                 categories);
     }

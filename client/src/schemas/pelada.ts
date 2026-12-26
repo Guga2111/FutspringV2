@@ -183,7 +183,7 @@ export const peladaAwardsSchema = z.object({
 
 const monthlySeasonRecordSchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  count: z.number().int().positive(),
+  count: z.number().int().nonnegative(),
 })
 
 export const peladaSeasonSummarySchema = z.object({
@@ -192,7 +192,7 @@ export const peladaSeasonSummarySchema = z.object({
   matches: z.number().int().nonnegative(),
   goals: z.number().int().nonnegative(),
   goalRecords: z.array(monthlySeasonRecordSchema),
-  playerRecords: z.array(monthlySeasonRecordSchema),
+  playerRecords: z.array(monthlySeasonRecordSchema.extend({ count: z.number().int().positive() })),
   awards: z.array(z.object({
     type: z.enum(AWARD_TYPES),
     winners: z.array(z.object({

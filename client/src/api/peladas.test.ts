@@ -90,8 +90,8 @@ describe("getPeladaSeasonSummary", () => {
   it("reads the scoped summary, preserving ties and anonymized winners", async () => {
     const mockGet = vi.mocked(apiClient.get)
     const summary = {
-      seasonId: 9, sessions: 2, matches: 2, goals: 4,
-      goalRecords: [{ month: "2026-01", count: 2 }, { month: "2026-02", count: 2 }],
+      seasonId: 9, sessions: 2, matches: 2, goals: 0,
+      goalRecords: [{ month: "2026-01", count: 0 }, { month: "2026-02", count: 0 }],
       playerRecords: [],
       awards: [{
         type: "ARTILHEIRO",
