@@ -1,3 +1,4 @@
+import type { LancesEditionPage, LancesSettings, PeladaSeasonSummary } from "../src/types/pelada"
 // Typed API fixtures for the visual tests. Types come from src/types, so a DTO change breaks `tsc`
 // here instead of silently rendering a stale screen. Dates are relative to NOW (the frozen clock).
 import type { UserResponseDTO } from "../src/types/auth"
@@ -819,4 +820,20 @@ export const peladaSubscription: PeladaSubscription = {
     { plan: "ANNUAL", amount: "199.00", pixCode: "00020126360014br.gov.bcb.pix0114+55119999900005204000053039865406199.005802BR5909FUTSPRING6009SAO PAULO62080504FUT16304B977" },
   ],
   payments: [{ paidOn: "2026-09-10", amount: "19.90", plan: "MONTHLY", periodEnd: endOfDay("2026-10-10") }],
+}
+
+export const lancesSettings: LancesSettings = { autoPublish: true, notifyMembers: true }
+export const lancesSummary: PeladaSeasonSummary = {
+  seasonId: 2, startsOn: "2025-01-01", endsOn: "2025-12-31", publishedAt: null,
+  sessions: 20, matches: 84, goals: 227,
+  goalRecords: [{ month: "2025-11", count: 32 }],
+  playerRecords: [{ month: "2025-05", count: 24 }, { month: "2025-11", count: 24 }],
+  awards: [
+    { type: "ARTILHEIRO", winners: [{ userId: 1, username: "Leal", count: 21, attendancePercentage: null }] },
+    { type: "MAIS_PRESENTE", winners: [{ userId: 2, username: "João Silva", count: 18, attendancePercentage: 90 }] },
+  ],
+}
+export const lancesEditions: LancesEditionPage = {
+  editions: [{ seasonId: 2, startsOn: lancesSummary.startsOn, endsOn: lancesSummary.endsOn, publishedAt: null }],
+  hasMore: false,
 }

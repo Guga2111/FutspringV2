@@ -99,6 +99,17 @@ export const AWARD_TYPES = [
 
 export type AwardType = (typeof AWARD_TYPES)[number]
 
+export const awardTypeLabel: Record<AwardType, string> = {
+  ARTILHEIRO: "Artilheiro",
+  GARCOM: "Garçom",
+  PLAYMAKER: "Playmaker",
+  PUSKAS: "Puskás",
+  BOLA_MURCHA: "Bola Murcha",
+  MAIOR_VENCEDOR: "Maior vencedor",
+  MAIS_PRESENTE: "Mais presente",
+  REI_DA_PELADA: "Rei da pelada",
+}
+
 export interface AwardSettings {
   enabledAwards: AwardType[]
 }
@@ -188,8 +199,24 @@ export interface PlayerPeladaStatsDTO {
   bolaMurchaWins: number
 }
 
-export interface PeladaSeasonSummary {
+export interface LancesSettings {
+  autoPublish: boolean
+  notifyMembers: boolean
+}
+
+export interface LancesEdition {
   seasonId: number
+  startsOn: string
+  endsOn: string
+  publishedAt: string | null
+}
+
+export interface LancesEditionPage {
+  editions: LancesEdition[]
+  hasMore: boolean
+}
+
+export interface PeladaSeasonSummary extends LancesEdition {
   sessions: number
   matches: number
   goals: number

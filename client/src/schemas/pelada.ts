@@ -186,8 +186,24 @@ const monthlySeasonRecordSchema = z.object({
   count: z.number().int().nonnegative(),
 })
 
-export const peladaSeasonSummarySchema = z.object({
+export const lancesSettingsSchema = z.object({
+  autoPublish: z.boolean(),
+  notifyMembers: z.boolean(),
+})
+
+export const lancesEditionSchema = z.object({
   seasonId: z.number().int().positive(),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+  publishedAt: z.iso.datetime().nullable(),
+})
+
+export const lancesEditionPageSchema = z.object({
+  editions: z.array(lancesEditionSchema),
+  hasMore: z.boolean(),
+})
+
+export const peladaSeasonSummarySchema = lancesEditionSchema.extend({
   sessions: z.number().int().nonnegative(),
   matches: z.number().int().nonnegative(),
   goals: z.number().int().nonnegative(),

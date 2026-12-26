@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
-import type { PeladaAwards } from "../src/types/pelada"
+import type { LancesSettings, PeladaAwards } from "../src/types/pelada"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
-import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
+import { lancesSettings, lancesSummary, CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
 
 const PELADA = `/pelada/${PELADA_ID}`
 
@@ -30,6 +30,8 @@ const pages: { name: string; path: string; auth?: boolean; ready?: string; mask?
   { name: "pelada-ranking", path: `${PELADA}/ranking` },
   { name: "pelada-awards", path: `${PELADA}/premios` },
   { name: "pelada-finance", path: `${PELADA}/financeiro` },
+  { name: "lances-editions", path: `${PELADA}/lances`, ready: "h1" },
+  { name: "lances-preview", path: `${PELADA}/lances/2`, ready: "h1" },
   { name: "pelada-settings", path: `${PELADA}/settings` },
   { name: "pelada-invitations", path: `${PELADA}/convites` },
   { name: "pelada-subscription", path: `${PELADA}/assinatura` },
@@ -713,6 +715,57 @@ test("pelada settings: classify interseason games", async ({ page }) => {
   await expect(save).toBeDisabled()
   await expect(preseason).toBeChecked()
   expect(body).toEqual({ interseasonPolicy: "PRESEASON" })
+})
+
+test("Lances settings keep the two switches independent", async ({ page }) => {
+  let settings: LancesSettings = lancesSettings
+  const path = `${PELADA}/settings#lances`
+  const unmatched = await open(page, path, true, "#lances", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/lances/settings`, (route) => {
+      if (route.request().method() === "PUT") settings = route.request().postDataJSON()
+      return route.fulfill({ json: settings })
+    }))
+  const card = page.locator("#lances")
+  const automatic = card.getByRole("switch", { name: "Publicar automaticamente" })
+  const notify = card.getByRole("switch", { name: "Avisar os membros" })
+  await expect(automatic).toBeChecked()
+  await expect(notify).toBeChecked()
+  await settle(page)
+  await expect(card).toHaveScreenshot("settings-lances.png")
+
+  await automatic.focus()
+  await page.keyboard.press("Space")
+  await page.keyboard.press("Tab")
+  await expect(notify).toBeFocused()
+  await expect(notify).toBeChecked()
+  await card.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(card.getByText("Tudo salvo.")).toBeVisible()
+  expect(settings).toEqual({ autoPublish: false, notifyMembers: true })
+  expect(unmatched).toEqual([])
+})
+
+test("Lances preview publishes the selected edition once", async ({ page }) => {
+  let publications = 0
+  const unmatched = await open(page, `${PELADA}/lances/2`, true, "h1", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/publish`, (route) => {
+      expect(route.request().method()).toBe("POST")
+      publications++
+      const { seasonId, startsOn, endsOn } = lancesSummary
+      return route.fulfill({ json: { seasonId, startsOn, endsOn, publishedAt: NOW.toISOString() } })
+    }))
+  const publish = page.getByRole("button", { name: "Publicar edição" })
+  await expect(page.getByText("Prévia para admins")).toBeVisible()
+  await publish.click()
+  await expect(page.getByRole("alertdialog")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(publish).toBeFocused()
+  expect(publications).toBe(0)
+  await publish.click()
+  await page.getByRole("button", { name: "Publicar", exact: true }).click()
+  await expect(page.getByText("Edição publicada", { exact: true })).toBeVisible()
+  await expect(publish).toHaveCount(0)
+  expect(publications).toBe(1)
+  expect(unmatched).toEqual([])
 })
 
 test("pelada settings: configure awards and save an empty selection", async ({ page }) => {

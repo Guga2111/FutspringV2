@@ -10,6 +10,10 @@
 4. Unsubscribe links are signed, expire in 30 days and only act through a POST; re-enabling is authenticated.
 5. A Web Push payload carries nothing beyond what the bell shows.
 
+## Lances notices
+
+`LancesPublishedEvent` creates `LANCES_PUBLISHED` inbox rows only on the first publication when the pelada has notices enabled. The publisher uses a system event so all active members at publication receive it, including the publishing admin. The edition and its notices share one transaction. The edition timestamp prevents new notices on retries, including after retention removes old notices. The unique edition/recipient index is a second integrity check. The in-app notice follows the standard after-commit STOMP and read-state paths.
+
 ## Notification e-mails
 
 - **When:** the type is emailable (`NotificationType.emailable`), the recipient's category is on (their `notification_preferences` row, else `NotificationCategory.defaultEmail`) and the sender is real (`EmailSender.enabled()`; the no-op only logs). The preferences of every recipient of a batch are read in one query.

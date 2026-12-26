@@ -49,6 +49,9 @@ public class Notification {
     @Column(name = "invitation_id")
     private Long invitationId;
 
+    @Column(name = "season_id")
+    private Long seasonId;
+
     // only on AWARD_WON
     @Enumerated(EnumType.STRING)
     @Column(name = "award", length = 20)

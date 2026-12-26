@@ -43,6 +43,13 @@ public class PeladaSeason {
     @Column(name = "summary")
     private SeasonSummary summary;
 
+    @Column(name = "published_at")
+    private Instant publishedAt;
+
+    void publish(Instant now) {
+        publishedAt = now;
+    }
+
     @Column(name = "period_revision", nullable = false)
     private int periodRevision;
 

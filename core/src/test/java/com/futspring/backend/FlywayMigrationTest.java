@@ -11,6 +11,8 @@ import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -996,7 +998,9 @@ class FlywayMigrationTest {
         renewalService.closeAndRenewSeasons();
         assertThat(closedAt(season)).isEqualTo(midnight);
         assertThat(renewalRows(id)).hasSize(2);
+        assertThat(lancesNoticeCount(season)).isEqualTo(1);
         summary(id, season, renewalAdmin(id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.publishedAt").value(NOW.get().toString()))
                 .andExpect(jsonPath("$.sessions").value(1))
                 .andExpect(jsonPath("$.matches").value(1))
                 .andExpect(jsonPath("$.goals").value(3))
@@ -1095,6 +1099,149 @@ class FlywayMigrationTest {
                 .getSummary(largePelada, largeSeason, renewalEmail(largePelada)).awards().getFirst().winners()).hasSize(20);
         readSmall.run();
         assertThat(queryCounter.statements(readLarge)).isEqualTo(queryCounter.statements(readSmall));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"31501,true,true", "31502,true,false", "31503,false,true", "31504,false,false"})
+    void publishesLancesOnceInEitherMode(long id, boolean automatic, boolean notifyMembers) throws Exception {
+        long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        long member = id + 100;
+        long otherSeason = seedRenewalPelada(member, "America/Recife", "2027-01-01", "2028-01-01");
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, member);
+        String adminToken = renewalAdmin(id);
+        String memberToken = renewalAdmin(member);
+        String base = "/api/v1/peladas/" + id;
+        String settings = base + "/lances/settings";
+
+        mockMvc.perform(get(settings).header("Authorization", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.autoPublish").value(true))
+                .andExpect(jsonPath("$.notifyMembers").value(true));
+        mockMvc.perform(get(settings).header("Authorization", memberToken)).andExpect(status().isForbidden());
+        saveLancesSettings(settings, memberToken, false, false).andExpect(status().isForbidden());
+        mockMvc.perform(put(settings).header("Authorization", adminToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"autoPublish\":false}")).andExpect(status().isBadRequest());
+        saveLancesSettings(settings, adminToken, automatic, notifyMembers).andExpect(status().isOk())
+                .andExpect(jsonPath("$.autoPublish").value(automatic))
+                .andExpect(jsonPath("$.notifyMembers").value(notifyMembers));
+
+        publishLances(base, season, memberToken).andExpect(status().isForbidden());
+        publishLances(base, otherSeason, adminToken).andExpect(status().isNotFound());
+        publishLances(base, season, adminToken).andExpect(status().isConflict());
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        if (!automatic) {
+            assertThat(lancesNoticeCount(season)).isZero();
+            summary(id, season, adminToken).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.publishedAt").value(nullValue()));
+            summary(id, season, memberToken).andExpect(status().isNoContent());
+            mockMvc.perform(get(base + "/lances").header("Authorization", adminToken))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.editions[0].seasonId").value(season));
+            mockMvc.perform(get(base + "/lances").header("Authorization", memberToken))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.editions").isEmpty());
+
+            // Simultaneous replays return the same publication and leave one notice per member.
+            NOW.set(Instant.parse("2027-01-01T03:05:00.123456789Z"));
+            var start = new CountDownLatch(1);
+            try (var workers = Executors.newFixedThreadPool(2)) {
+                var first = workers.submit(() -> {
+                    start.await();
+                    return publishedEdition(base, season, adminToken);
+                });
+                var second = workers.submit(() -> {
+                    start.await();
+                    return publishedEdition(base, season, adminToken);
+                });
+                start.countDown();
+                assertThat(first.get(10, TimeUnit.SECONDS)).isEqualTo(second.get(10, TimeUnit.SECONDS));
+            }
+        }
+
+        String publishedAt = automatic ? NOW.get().toString() : "2027-01-01T03:05:00.123456Z";
+        NOW.set(Instant.parse(publishedAt));
+        summary(id, season, memberToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.publishedAt").value(publishedAt));
+        mockMvc.perform(get(base + "/lances").header("Authorization", memberToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editions[0].publishedAt").value(publishedAt));
+        assertThat(lancesNoticeCount(season)).isEqualTo(notifyMembers ? 2 : 0);
+        if (notifyMembers) {
+            long noticeId = jdbcTemplate.queryForObject(
+                    "SELECT id FROM notifications WHERE season_id = ? AND recipient_id = ?", Long.class, season, member);
+            mockMvc.perform(get("/api/v1/notifications").header("Authorization", memberToken))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(noticeId))
+                    .andExpect(jsonPath("$[0].type").value("LANCES_PUBLISHED"))
+                    .andExpect(jsonPath("$[0].seasonId").value(season))
+                    .andExpect(jsonPath("$[0].readAt").value(nullValue()));
+            mockMvc.perform(post("/api/v1/notifications/{id}/read", noticeId).header("Authorization", adminToken))
+                    .andExpect(status().isNotFound());
+            mockMvc.perform(post("/api/v1/notifications/{id}/read", noticeId).header("Authorization", memberToken))
+                    .andExpect(status().isNoContent());
+            mockMvc.perform(get("/api/v1/notifications").header("Authorization", memberToken))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$[0].readAt").value(publishedAt));
+        }
+
+        NOW.set(Instant.parse("2027-01-01T03:10:00Z"));
+        saveLancesSettings(settings, adminToken, true, !notifyMembers).andExpect(status().isOk());
+        renewalService.closeAndRenewSeasons();
+        publishLances(base, season, adminToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.publishedAt").value(publishedAt));
+        assertThat(lancesNoticeCount(season)).isEqualTo(notifyMembers ? 2 : 0);
+    }
+
+    @Test
+    void reenabledAutomationPublishesStoredDraftAndManualWritesRequireWritablePelada() throws Exception {
+        long id = 31505;
+        long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        String token = renewalAdmin(id);
+        String base = "/api/v1/peladas/" + id;
+        String settings = base + "/lances/settings";
+        saveLancesSettings(settings, token, false, true).andExpect(status().isOk());
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        assertThat(lancesNoticeCount(season)).isZero();
+        jdbcTemplate.update("INSERT INTO pelada_subscriptions (pelada_id,kind,created_at,updated_at) VALUES (?,'PENDING',now(),now())", id);
+        saveLancesSettings(settings, token, true, true).andExpect(status().isPaymentRequired());
+        publishLances(base, season, token).andExpect(status().isPaymentRequired());
+        jdbcTemplate.update("DELETE FROM pelada_subscriptions WHERE pelada_id = ?", id);
+        saveLancesSettings(settings, token, true, true).andExpect(status().isOk());
+
+        var start = new CountDownLatch(1);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var rollover = workers.submit(() -> {
+                start.await();
+                renewalService.closeAndRenewSeasons();
+                return null;
+            });
+            var manual = workers.submit(() -> {
+                start.await();
+                return publishedEdition(base, season, token);
+            });
+            start.countDown();
+            rollover.get(10, TimeUnit.SECONDS);
+            assertThat(manual.get(10, TimeUnit.SECONDS)).contains(NOW.get().toString());
+        }
+        summary(id, season, token).andExpect(status().isOk()).andExpect(jsonPath("$.publishedAt").value(NOW.get().toString()));
+        assertThat(lancesNoticeCount(season)).isEqualTo(1);
+    }
+
+    private int lancesNoticeCount(long season) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM notifications WHERE season_id = ?", Integer.class, season);
+    }
+
+    private ResultActions saveLancesSettings(String path, String token, boolean automatic, boolean notify) throws Exception {
+        return mockMvc.perform(put(path).header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"autoPublish\":%s,\"notifyMembers\":%s}".formatted(automatic, notify)));
+    }
+
+    private String publishedEdition(String base, long season, String token) throws Exception {
+        return publishLances(base, season, token).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private ResultActions publishLances(String base, long season, String token) throws Exception {
+        return mockMvc.perform(post(base + "/seasons/{id}/publish", season).header("Authorization", token));
     }
 
     private ResultActions summary(long id, long season, String token) throws Exception {

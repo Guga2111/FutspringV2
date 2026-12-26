@@ -136,6 +136,10 @@ public record NotificationContent(String subject, String title, String body, Str
                     actor + " transferiu a " + pelada + " para você. Agora você é o criador da pelada.",
                     SEE_PELADA, peladaPath);
             case AWARD_WON -> award(n, pelada, date, session);
+            case LANCES_PUBLISHED -> new NotificationContent(
+                    "Lances da " + pelada, "Nova edição do Lances",
+                    "Confira o resumo da temporada da " + pelada + ".",
+                    "Ver edição", n.getPelada() == null ? "/home" : peladaPath + "/lances/" + n.getSeasonId());
             case SUBSCRIPTION_ENDING -> new NotificationContent(
                     "A assinatura da " + pelada + " vence em " + billingDay(n.getValidUntil()),
                     "Assinatura vencendo",

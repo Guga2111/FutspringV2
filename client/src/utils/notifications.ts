@@ -144,6 +144,11 @@ const views: Record<NotificationType, ViewBuilder> = {
     icon: ChampionIcon,
     parts: awardParts(n),
   }),
+  LANCES_PUBLISHED: (n) => ({
+    icon: ChampionIcon,
+    parts: [t("Nova edição do Lances da "), b(peladaName(n))],
+    href: n.pelada && n.seasonId ? `/pelada/${n.pelada.id}/lances/${n.seasonId}` : null,
+  }),
   SUBSCRIPTION_ENDING: (n) => ({
     icon: CreditCardIcon,
     parts: [t("O plano da "), b(peladaName(n)), t(` vence em ${validUntilDay(n)}`)],
@@ -202,6 +207,7 @@ export const notificationToast: Record<NotificationType, boolean> = {
   MENSALISTA_REVOKED: false,
   PELADA_TRANSFERRED: false,
   AWARD_WON: false,
+  LANCES_PUBLISHED: false,
   SUBSCRIPTION_ENDING: false,
   SUBSCRIPTION_PAST_DUE: false,
   SUBSCRIPTION_PIX_CLAIMED: false,

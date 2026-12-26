@@ -2,7 +2,7 @@ package com.futspring.backend.domain.finance;
 
 import com.futspring.backend.domain.daily.Daily;
 import com.futspring.backend.domain.pelada.Pelada;
-import com.futspring.backend.domain.pelada.PeladaRef;
+import com.futspring.backend.domain.pelada.dto.PeladaRef;
 import com.futspring.backend.domain.user.User;
 import com.futspring.backend.shared.exception.AppException;
 import lombok.RequiredArgsConstructor;

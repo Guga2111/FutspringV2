@@ -24,12 +24,12 @@ describe("peladaAreas", () => {
   })
 
   it("shows each role its areas: admin ones to admins, Assinatura to the creator only", () => {
-    expect(visibleAreas("member")).toEqual(["overview", "members", "sessions", "ranking", "awards", "finance"])
+    expect(visibleAreas("member")).toEqual(["overview", "members", "sessions", "ranking", "awards", "lances", "finance"])
     expect(visibleAreas("admin")).toEqual([
-      "overview", "members", "sessions", "ranking", "awards", "finance", "invitations", "settings",
+      "overview", "members", "sessions", "ranking", "awards", "lances", "finance", "invitations", "settings",
     ])
     expect(visibleAreas("creator")).toEqual([
-      "overview", "members", "sessions", "ranking", "awards", "finance", "invitations", "settings", "subscription",
+      "overview", "members", "sessions", "ranking", "awards", "lances", "finance", "invitations", "settings", "subscription",
     ])
   })
 

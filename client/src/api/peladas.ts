@@ -1,6 +1,6 @@
 import apiClient from "./client"
-import type { AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaSeasonSummary, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
-import { awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, peladaSeasonSummarySchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import type { LancesEdition, LancesEditionPage, LancesSettings, AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaSeasonSummary, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import { lancesEditionPageSchema, lancesEditionSchema, lancesSettingsSchema, awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, peladaSeasonSummarySchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -162,6 +162,26 @@ export async function searchUsers(q: string): Promise<PublicUser[]> {
 export async function getPeladaSeasons(peladaId: number, page = 0): Promise<PeladaSeasonCatalog> {
   const response = await apiClient.get<unknown>(`/api/v1/peladas/${peladaId}/seasons`, { params: { page } })
   return peladaSeasonCatalogSchema.parse(response.data)
+}
+
+export async function getLancesEditions(peladaId: number, page = 0): Promise<LancesEditionPage> {
+  const response = await apiClient.get(`/api/v1/peladas/${peladaId}/lances`, { params: { page } })
+  return lancesEditionPageSchema.parse(response.data)
+}
+
+export async function getLancesSettings(peladaId: number): Promise<LancesSettings> {
+  const response = await apiClient.get(`/api/v1/peladas/${peladaId}/lances/settings`)
+  return lancesSettingsSchema.parse(response.data)
+}
+
+export async function updateLancesSettings(peladaId: number, values: LancesSettings): Promise<LancesSettings> {
+  const response = await apiClient.put(`/api/v1/peladas/${peladaId}/lances/settings`, lancesSettingsSchema.parse(values))
+  return lancesSettingsSchema.parse(response.data)
+}
+
+export async function publishLancesEdition(peladaId: number, seasonId: number): Promise<LancesEdition> {
+  const response = await apiClient.post(`/api/v1/peladas/${peladaId}/seasons/${seasonId}/publish`)
+  return lancesEditionSchema.parse(response.data)
 }
 
 export async function getPeladaSeasonSummary(peladaId: number, seasonId: number): Promise<PeladaSeasonSummary | null> {

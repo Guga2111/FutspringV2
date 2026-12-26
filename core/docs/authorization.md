@@ -35,6 +35,9 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 | Edit first season (`PUT /peladas/{id}/first-season`) | admin of that pelada, writable subscription and still-editable creation season, checked under the pelada row lock |
 | Set interseason policy (`PUT /peladas/{id}/interseason-policy`) | admin of that pelada and writable subscription, under the same pelada row lock as daily creation and renewal |
 | Set award preferences (`PUT /peladas/{id}/award-settings`) | admin of that pelada and writable subscription, verified under the pelada row lock |
+| List Lances editions and read a season summary | member for a published edition, admin of the same pelada for a draft. The summary endpoint returns 204 for a draft unavailable to the caller. |
+| Read Lances publication settings | admin of that pelada |
+| Change Lances publication settings or publish an edition manually | admin of that pelada and writable subscription, verified under the pelada row lock. Publication resolves the season within the same pelada. |
 | Confirm or edit renewal (`PUT /peladas/{id}/season-renewal`) | admin of that pelada and writable subscription. The submitted season and revision must match the locked pelada's current offer |
 | Transfer the pelada (`PUT /peladas/{id}/creator`) | creator; the target must be an admin of the pelada; the old creator stays admin |
 | Create daily, change status, delete daily, sort/swap teams, save teams manually, submit results, finalize, populate, champion image | admin of the daily's pelada; writable subscription (else 402, see [Subscriptions](subscriptions.md#subscriptions-domainsubscription)), except cancelling the session |

@@ -80,6 +80,14 @@ public class Pelada {
     @Builder.Default
     private int awardMask = AwardType.DEFAULT_MASK;
 
+    @Column(name = "lances_auto_publish", nullable = false)
+    @Builder.Default
+    private boolean lancesAutoPublish = true;
+
+    @Column(name = "lances_notify_members", nullable = false)
+    @Builder.Default
+    private boolean lancesNotifyMembers = true;
+
     public List<AwardType> enabledAwards() {
         return AwardType.selectedBy(awardMask);
     }
