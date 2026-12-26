@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test"
 import type { LancesSettings, PeladaAwards } from "../src/types/pelada"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
-import { lancesSettings, lancesSummary, CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
+import { lancesEditions, lancesSettings, lancesSummary, CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
 
 const PELADA = `/pelada/${PELADA_ID}`
 
@@ -750,8 +750,8 @@ test("Lances preview publishes the selected edition once", async ({ page }) => {
     p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/publish`, (route) => {
       expect(route.request().method()).toBe("POST")
       publications++
-      const { seasonId, startsOn, endsOn } = lancesSummary
-      return route.fulfill({ json: { seasonId, startsOn, endsOn, publishedAt: NOW.toISOString() } })
+      const { seasonId, startsOn, endsOn, title, cover } = lancesSummary
+      return route.fulfill({ json: { seasonId, startsOn, endsOn, publishedAt: NOW.toISOString(), title, cover } })
     }))
   const publish = page.getByRole("button", { name: "Publicar edição" })
   await expect(page.getByText("Prévia para admins")).toBeVisible()
@@ -765,6 +765,65 @@ test("Lances preview publishes the selected edition once", async ({ page }) => {
   await expect(page.getByText("Edição publicada", { exact: true })).toBeVisible()
   await expect(publish).toHaveCount(0)
   expect(publications).toBe(1)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances identity is previewed locally and discarded on cancel", async ({ page }) => {
+  test.slow() // Emulated Chromium can spend much of the default timeout loading the two image previews.
+  const base = `**/api/v1/peladas/${PELADA_ID}`
+  const edits = lancesEditions.editions.slice()
+  let writes = 0
+  const unmatched = await open(page, `${PELADA}/lances`, true, "h1", async (p) => {
+    await p.route(new RegExp(`/api/v1/peladas/${PELADA_ID}/lances(?:\\?.*)?$`), (route) =>
+      route.fulfill({ json: { ...lancesEditions, editions: edits } }))
+    await p.route(`${base}/dailies`, (route) => route.fulfill({
+      json: dailies.map((daily) => daily.status === "FINISHED" ? { ...daily, championImage: "visual-home-champions.webp" } : daily),
+    }))
+    await p.route(`${base}/seasons/2/appearance`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      expect(route.request().postData()).toContain('"title":"Copa da firma"')
+      expect(route.request().postData()).toContain('"zoom":110')
+      writes++
+      edits[0] = { ...edits[0], title: "Copa da firma", cover: { image: "visual-home-champions.webp", x: 50, y: 50, zoom: 110 } }
+      return route.fulfill({ json: edits[0] })
+    })
+  })
+  const edit = page.getByRole("button", { name: "Personalizar edição de 2025" })
+  const dialog = page.getByRole("dialog")
+  const title = dialog.getByLabel("Título", { exact: true })
+  const upload = dialog.getByLabel("Arquivo da capa")
+  await edit.click()
+  await expect(dialog.locator("img")).toHaveCount(0)
+  await title.fill("Título descartado")
+  await upload.setInputFiles({ name: "bad.txt", mimeType: "text/plain", buffer: Buffer.from("invalid") })
+  await expect(dialog.getByText("Escolha uma imagem JPG, PNG ou WebP de até 5 MB.")).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "Salvar edição" })).toBeDisabled()
+
+  await upload.setInputFiles({
+    name: "cover.png", mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN2YAAAAASUVORK5CYII=", "base64"),
+  })
+  await expect(dialog.locator("img")).toHaveAttribute("src", /^blob:/)
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(edit).toBeFocused()
+  expect(writes).toBe(0)
+  await edit.click()
+  await expect(title).toHaveValue("")
+  await title.fill("Copa da firma")
+  const gallery = dialog.getByRole("combobox", { name: "Foto da galeria" })
+  await gallery.click()
+  await page.getByRole("option").first().click()
+  const zoom = dialog.getByRole("slider", { name: "Zoom" })
+  for (let step = 0; step < 10; step++) await zoom.press("ArrowRight")
+  await expect(zoom).toHaveAttribute("aria-valuenow", "110")
+  await expect(dialog).toHaveScreenshot("lances-appearance.png")
+  await dialog.getByRole("button", { name: "Salvar edição" }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText("Copa da firma", { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("Copa da firma", { exact: true })).toBeVisible()
+  await expect(page.getByText("Ranking dos amigos", { exact: true })).toBeVisible()
+  expect(writes).toBe(1)
   expect(unmatched).toEqual([])
 })
 

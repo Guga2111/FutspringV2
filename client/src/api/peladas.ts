@@ -1,6 +1,6 @@
 import apiClient from "./client"
 import type { LancesEdition, LancesEditionPage, LancesSettings, AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaSeasonSummary, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
-import { lancesEditionPageSchema, lancesEditionSchema, lancesSettingsSchema, awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, peladaSeasonSummarySchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import { lancesAppearanceSchema, type LancesAppearanceValues, lancesEditionPageSchema, lancesEditionSchema, lancesSettingsSchema, awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, peladaSeasonSummarySchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -216,4 +216,18 @@ export async function getPlayerPeladaHistory(peladaId: number, userId: number, l
 export async function getPeladaAttendance(peladaId: number, seasonId?: number): Promise<PeladaAttendanceDTO> {
   const r = await apiClient.get<PeladaAttendanceDTO>(`/api/v1/peladas/${peladaId}/attendance`, { params: { seasonId } })
   return r.data
+}
+
+
+export async function customizeLancesEdition(
+  peladaId: number,
+  seasonId: number,
+  values: LancesAppearanceValues,
+  file?: File,
+): Promise<LancesEdition> {
+  const body = new FormData()
+  body.append("appearance", new Blob([JSON.stringify(lancesAppearanceSchema.parse(values))], { type: "application/json" }))
+  if (file) body.append("file", file)
+  const response = await apiClient.put(`/api/v1/peladas/${peladaId}/seasons/${seasonId}/appearance`, body)
+  return lancesEditionSchema.parse(response.data)
 }

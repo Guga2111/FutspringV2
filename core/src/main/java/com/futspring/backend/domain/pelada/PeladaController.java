@@ -25,6 +25,7 @@ import com.futspring.backend.domain.pelada.dto.InterseasonPolicyDTO;
 import com.futspring.backend.domain.pelada.dto.AwardSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
 import com.futspring.backend.domain.pelada.dto.LancesSettingsDTO;
+import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest;
 import com.futspring.backend.domain.pelada.dto.UpdatePlayerStarsRequestDTO;
 import com.futspring.backend.domain.stats.AttendanceService;
 import com.futspring.backend.domain.stats.AwardsService;
@@ -252,6 +253,14 @@ public class PeladaController {
     public LancesEditionPageDTO.Edition publishLancesEdition(@PathVariable long id, @PathVariable long seasonId,
             @AuthenticationPrincipal String email) {
         return lancesPublication.publish(id, seasonId, email);
+    }
+
+    @PutMapping(value = "/{id}/seasons/{seasonId}/appearance", consumes = "multipart/form-data")
+    public LancesEditionPageDTO.Edition customizeLancesEdition(@PathVariable long id, @PathVariable long seasonId,
+            @Valid @RequestPart("appearance") LancesAppearanceRequest request,
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @AuthenticationPrincipal String email) {
+        return lancesPublication.customize(id, seasonId, request, file, email);
     }
 
     @GetMapping("/{id}/seasons/{seasonId}/summary")

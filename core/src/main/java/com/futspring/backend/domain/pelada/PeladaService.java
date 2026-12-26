@@ -273,6 +273,7 @@ public class PeladaService {
         pelada.getMembers().clear();
         pelada.getAdmins().clear();
         fileUploadService.deleteImageAfterCommit(pelada.getImage());
+        seasonRepository.findCoverImages(peladaId).forEach(fileUploadService::deleteImageAfterCommit);
         peladaRepository.delete(pelada);
 
         // Global stats only: the pelada's own rankings are gone

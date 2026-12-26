@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { editionLabel, editionPeriod } from "@/components/lances/editionLabels"
+import { LancesCover } from "@/components/lances/LancesCover"
+import { editionLabel, editionPeriod, editionYears } from "@/components/lances/editionLabels"
 import { useLancesEdition } from "@/components/lances/useLancesEdition"
 import { usePeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -42,9 +43,15 @@ export function LancesEditionView({ seasonId }: { seasonId: string }) {
       ) : (
         <>
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-heading font-medium">{editionLabel(summary)}</h2>
-              <p className="text-sm text-muted-foreground">{editionPeriod(summary)}</p>
+            <div className="flex min-w-0 items-center gap-3">
+              {summary.cover && <LancesCover cover={summary.cover} className="w-20 sm:w-32" />}
+              <div className="min-w-0">
+                <h2 className="break-words text-heading font-medium">{editionLabel(summary)}</h2>
+                <p className="text-sm text-muted-foreground">
+                  {summary.title && <span>{editionYears(summary)} · </span>}
+                  {editionPeriod(summary)}
+                </p>
+              </div>
             </div>
             {isDraft && (
               <div className="flex flex-wrap items-center gap-3">

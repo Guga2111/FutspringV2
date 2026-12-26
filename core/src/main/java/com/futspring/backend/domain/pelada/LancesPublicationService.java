@@ -1,5 +1,10 @@
 package com.futspring.backend.domain.pelada;
 
+import com.futspring.backend.domain.daily.DailyRepository;
+import com.futspring.backend.domain.file.FileUploadService;
+import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest;
+import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest.CoverSource;
+import com.futspring.backend.domain.pelada.dto.LancesCoverDTO;
 import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
 import com.futspring.backend.domain.pelada.dto.LancesSettingsDTO;
 import com.futspring.backend.domain.pelada.summary.LancesPublishedEvent;
@@ -15,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -26,6 +32,8 @@ public class LancesPublicationService {
 
     private final PeladaRepository peladas;
     private final PeladaSeasonRepository seasons;
+    private final DailyRepository dailies;
+    private final FileUploadService files;
     private final UserAuthenticationHelper authentication;
     private final PeladaAccessHelper access;
     private final SubscriptionGuard subscriptionGuard;
@@ -44,7 +52,8 @@ public class LancesPublicationService {
         var editions = seasons.findLancesEditions(peladaId, access.isAdmin(pelada, caller), PageRequest.of(page, 20));
         return new LancesEditionPageDTO(editions.map(edition -> new LancesEditionPageDTO.Edition(
                 edition.getSeasonId(), edition.getStartsOn(), edition.getEndsBefore().minusDays(1),
-                edition.getPublishedAt())).getContent(), editions.hasNext());
+                edition.getPublishedAt(), edition.getEditionTitle(), LancesCoverDTO.of(edition.getCoverImage(),
+                        edition.getCoverX(), edition.getCoverY(), edition.getCoverZoom()))).getContent(), editions.hasNext());
     }
 
     @Transactional(readOnly = true)
@@ -66,15 +75,46 @@ public class LancesPublicationService {
     @Transactional
     public LancesEditionPageDTO.Edition publish(long peladaId, long seasonId, String email) {
         Pelada pelada = requireWritableAdmin(peladaId, email);
+        PeladaSeason season = requireEdition(peladaId, seasonId);
+        publishLocked(pelada, season, clock.instant());
+        return toEdition(season);
+    }
+
+    @Transactional
+    public LancesEditionPageDTO.Edition customize(long peladaId, long seasonId, LancesAppearanceRequest request,
+                                                  MultipartFile file, String email) {
+        requireWritableAdmin(peladaId, email);
+        PeladaSeason season = requireEdition(peladaId, seasonId);
+        if ((request.source() == CoverSource.UPLOAD) != (file != null)
+                || (request.source() == CoverSource.GALLERY) != (request.dailyId() != null)) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Escolha uma única origem para a capa");
+        }
+        String previous = season.getCoverImage();
+        String image = switch (request.source()) {
+            case KEEP -> previous;
+            case REMOVE -> null;
+            case UPLOAD -> files.uploadImage(file);
+            case GALLERY -> files.copyImage(dailies.findGalleryImage(peladaId, request.dailyId())
+                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Foto da galeria não encontrada")));
+        };
+        season.customize(request.title(), image, request.x(), request.y(), request.zoom());
+        if (request.source() != CoverSource.KEEP) files.deleteImageAfterCommit(previous);
+        return toEdition(season);
+    }
+
+    private PeladaSeason requireEdition(long peladaId, long seasonId) {
         if (seasonId <= 0) throw new AppException(HttpStatus.BAD_REQUEST, "Temporada inválida");
         PeladaSeason season = seasons.findByIdAndPeladaId(seasonId, peladaId)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Temporada não encontrada nesta pelada"));
         if (season.getSummary() == null) {
             throw new AppException(HttpStatus.CONFLICT, "O resumo da temporada ainda não está pronto");
         }
+        return season;
+    }
 
-        publishLocked(pelada, season, clock.instant());
-        return new LancesEditionPageDTO.Edition(seasonId, season.getStartsOn(), season.endsOn(), season.getPublishedAt());
+    private static LancesEditionPageDTO.Edition toEdition(PeladaSeason season) {
+        return new LancesEditionPageDTO.Edition(season.getId(), season.getStartsOn(), season.endsOn(),
+                season.getPublishedAt(), season.getEditionTitle(), season.lancesCover());
     }
 
     // The caller holds the pelada write lock, and the snapshot is ready in this transaction.

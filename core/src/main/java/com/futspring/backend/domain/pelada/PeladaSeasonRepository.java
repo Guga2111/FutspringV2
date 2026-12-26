@@ -80,15 +80,25 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
 
     List<PeladaSeason> findByPeladaIdAndSummaryIsNotNullAndPublishedAtIsNull(Long peladaId);
 
+    @Query("SELECT s.coverImage FROM PeladaSeason s WHERE s.pelada.id = :peladaId AND s.coverImage IS NOT NULL")
+    List<String> findCoverImages(long peladaId);
+
     interface Edition {
         Long getSeasonId();
         LocalDate getStartsOn();
         LocalDate getEndsBefore();
         Instant getPublishedAt();
+        String getEditionTitle();
+        String getCoverImage();
+        int getCoverX();
+        int getCoverY();
+        int getCoverZoom();
     }
 
     @Query("""
-        SELECT s.id AS seasonId, s.startsOn AS startsOn, s.endsBefore AS endsBefore, s.publishedAt AS publishedAt
+        SELECT s.id AS seasonId, s.startsOn AS startsOn, s.endsBefore AS endsBefore, s.publishedAt AS publishedAt,
+               s.editionTitle AS editionTitle, s.coverImage AS coverImage,
+               s.coverX AS coverX, s.coverY AS coverY, s.coverZoom AS coverZoom
         FROM PeladaSeason s
         WHERE s.pelada.id = :peladaId AND s.summary IS NOT NULL
             AND (:includeDrafts = true OR s.publishedAt IS NOT NULL)

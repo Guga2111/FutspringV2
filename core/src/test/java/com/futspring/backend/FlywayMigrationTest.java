@@ -3,7 +3,11 @@ package com.futspring.backend;
 import com.futspring.backend.domain.auth.JwtService;
 import com.futspring.backend.domain.daily.DailySchedulerService;
 import com.futspring.backend.domain.daily.results.DailyFinalizeService;
+import com.futspring.backend.domain.file.FileUploadService;
+import com.futspring.backend.domain.pelada.LancesPublicationService;
 import com.futspring.backend.domain.pelada.PeladaRepository;
+import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest;
+import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest.CoverSource;
 import com.futspring.backend.domain.pelada.PeladaSeasonRenewalService;
 import com.futspring.backend.domain.stats.SeasonSummaryService;
 import com.futspring.backend.support.QueryCounter;
@@ -11,6 +15,7 @@ import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +23,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpMethod;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -31,7 +38,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import javax.imageio.ImageIO;
 import javax.sql.DataSource;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Clock;
@@ -51,6 +62,8 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -69,6 +82,9 @@ class FlywayMigrationTest {
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
+    @TempDir
+    static Path uploads;
+
     @DynamicPropertySource
     static void postgres(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
@@ -77,6 +93,7 @@ class FlywayMigrationTest {
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("spring.flyway.enabled", () -> "true");
+        registry.add("app.uploads.dir", () -> uploads.toString());
     }
 
     @Autowired
@@ -108,6 +125,12 @@ class FlywayMigrationTest {
 
     @Autowired
     private SeasonSummaryService seasonSummaries;
+
+    @Autowired
+    private LancesPublicationService lances;
+
+    @Autowired
+    private FileUploadService files;
 
     @Autowired
     private PeladaRepository peladas;
@@ -1225,6 +1248,136 @@ class FlywayMigrationTest {
         }
         summary(id, season, token).andExpect(status().isOk()).andExpect(jsonPath("$.publishedAt").value(NOW.get().toString()));
         assertThat(lancesNoticeCount(season)).isEqualTo(1);
+    }
+
+    @Test
+    void editionAppearanceIsScopedAndFilesFollowTheSavedEdition() throws Exception {
+        long id = 31605;
+        long member = 31606;
+        long outsider = 31607;
+        long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        long otherSeason = seedRenewalPelada(member, "America/Recife", "2026-01-01", "2027-01-01");
+        long outsideSeason = seedRenewalPelada(outsider, "America/Recife", "2026-01-01", "2027-01-01");
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, member);
+        String adminToken = renewalAdmin(id);
+        String memberToken = renewalAdmin(member);
+        String outsiderToken = renewalAdmin(outsider);
+        String base = "/api/v1/peladas/" + id;
+        String appearance = base + "/seasons/" + season + "/appearance";
+        String upload = """
+                {"title":"  Copa da firma  ","source":"UPLOAD","x":25,"y":70,"zoom":170}
+                """;
+        MockMultipartFile image = image();
+        saveLancesSettings(base + "/lances/settings", adminToken, false, false).andExpect(status().isOk());
+        updateAppearance(appearance, adminToken, upload, image).andExpect(status().isConflict());
+
+        long daily = seedSummarySession(id, season, "2026-05-01", "REGULAR", "FINISHED", 1, 0);
+        long foreignDaily = seedSummarySession(outsider, outsideSeason, "2026-05-01", "REGULAR", "FINISHED", 1, 0);
+        long earlierSeason = jdbcTemplate.queryForObject("""
+                INSERT INTO pelada_seasons(pelada_id, starts_on, ends_before, closed_at, summary, published_at)
+                VALUES (?, '2025-01-01', '2026-01-01', now(), '{"sessions":0,"matches":0,"goals":0,"goalRecords":[],"playerRecords":[],"awards":[]}', now())
+                RETURNING id
+                """, Long.class, id);
+        String galleryImage = files.uploadImage(image);
+        String foreignImage = files.uploadImage(image);
+        jdbcTemplate.update("UPDATE dailies SET champion_image = ? WHERE id = ?", galleryImage, daily);
+        jdbcTemplate.update("UPDATE dailies SET champion_image = ? WHERE id = ?", foreignImage, foreignDaily);
+
+        NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
+        renewalService.closeAndRenewSeasons();
+        summary(id, season, adminToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value(nullValue()))
+                .andExpect(jsonPath("$.cover").value(nullValue()));
+        updateAppearance(appearance, memberToken, upload, image).andExpect(status().isForbidden());
+        updateAppearance(base + "/seasons/" + otherSeason + "/appearance", adminToken, upload, image)
+                .andExpect(status().isNotFound());
+        updateAppearance(appearance, adminToken, upload.replace("Copa da firma", "x".repeat(33)), image)
+                .andExpect(status().isBadRequest());
+        updateAppearance(appearance, adminToken, upload.replace("170", "301"), image)
+                .andExpect(status().isBadRequest());
+        updateAppearance(appearance, adminToken, upload, new MockMultipartFile("file", "bad.png", "image/png", new byte[8]))
+                .andExpect(status().isBadRequest());
+        updateAppearance(appearance, adminToken, upload,
+                new MockMultipartFile("file", "big.png", "image/png", new byte[5 * 1024 * 1024 + 1]))
+                .andExpect(status().isBadRequest());
+        jdbcTemplate.update("INSERT INTO pelada_subscriptions (pelada_id,kind,created_at,updated_at) VALUES (?,'PENDING',now(),now())", id);
+        updateAppearance(appearance, adminToken, upload, image).andExpect(status().isPaymentRequired());
+        jdbcTemplate.update("DELETE FROM pelada_subscriptions WHERE pelada_id = ?", id);
+
+        AtomicReference<String> rolledBackFile = new AtomicReference<>();
+        new TransactionTemplate(transactionManager).executeWithoutResult(transaction -> {
+            var body = new LancesAppearanceRequest("Cancelada", CoverSource.UPLOAD, null, 50, 50, 100);
+            String rolledBack = lances.customize(id, season, body, image, renewalEmail(id)).cover().image();
+            assertThat(uploads.resolve(rolledBack)).exists();
+            transaction.setRollbackOnly();
+            rolledBackFile.set(rolledBack);
+        });
+
+        assertThat(uploads.resolve(rolledBackFile.get())).doesNotExist();
+        updateAppearance(appearance, adminToken, upload, image).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Copa da firma"))
+                .andExpect(jsonPath("$.cover.x").value(25))
+                .andExpect(jsonPath("$.cover.y").value(70))
+                .andExpect(jsonPath("$.cover.zoom").value(170));
+        String firstCover = coverImage(season);
+        assertThat(uploads.resolve(firstCover)).exists();
+        getCover(firstCover, adminToken).andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
+        getCover(firstCover, memberToken).andExpect(status().isNotFound());
+        getCover(firstCover, outsiderToken).andExpect(status().isNotFound());
+        summary(id, season, memberToken).andExpect(status().isNoContent());
+
+        String gallery = """
+                {"title":"Copa dos amigos","source":"GALLERY","dailyId":%d,"x":50,"y":50,"zoom":100}
+                """;
+        updateAppearance(appearance, adminToken, gallery.formatted(foreignDaily), null).andExpect(status().isNotFound());
+        assertThat(coverImage(season)).isEqualTo(firstCover);
+        updateAppearance(appearance, adminToken, gallery.formatted(daily), null).andExpect(status().isOk());
+        String copiedCover = coverImage(season);
+        assertThat(copiedCover).isNotIn(firstCover, galleryImage);
+        assertThat(uploads.resolve(firstCover)).doesNotExist();
+        assertThat(uploads.resolve(copiedCover)).hasSameBinaryContentAs(uploads.resolve(galleryImage));
+        assertThat(coverImage(earlierSeason)).isNull();
+        assertThat(coverImage(otherSeason)).isNull();
+        assertThat(coverImage(outsideSeason)).isNull();
+
+        publishLances(base, season, adminToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cover.image").value(copiedCover));
+        getCover(copiedCover, memberToken).andExpect(status().isOk());
+        getCover(copiedCover, outsiderToken).andExpect(status().isNotFound());
+        summary(id, season, memberToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Copa dos amigos"))
+                .andExpect(jsonPath("$.cover.image").value(copiedCover));
+        mockMvc.perform(get(base + "/lances").header("Authorization", memberToken)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.editions[0].cover.image").value(copiedCover));
+        updateAppearance(appearance, adminToken, """
+                {"title":"   ","source":"REMOVE","x":50,"y":50,"zoom":100}
+                """, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value(nullValue()))
+                .andExpect(jsonPath("$.cover").value(nullValue()));
+        assertThat(uploads.resolve(copiedCover)).doesNotExist();
+        assertThat(uploads.resolve(galleryImage)).exists();
+        getCover(copiedCover, memberToken).andExpect(status().isNotFound());
+    }
+
+    private String coverImage(long season) {
+        return jdbcTemplate.queryForObject("SELECT cover_image FROM pelada_seasons WHERE id = ?", String.class, season);
+    }
+
+    private ResultActions getCover(String image, String token) throws Exception {
+        return mockMvc.perform(get("/api/v1/files/{image}", image).header("Authorization", token));
+    }
+
+    private ResultActions updateAppearance(String path, String token, String json, MockMultipartFile image) throws Exception {
+        var request = multipart(HttpMethod.PUT, path)
+                .file(new MockMultipartFile("appearance", "", "application/json", json.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        if (image != null) request.file(image);
+        return mockMvc.perform(request.header("Authorization", token));
+    }
+
+    private static MockMultipartFile image() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(16, 12, BufferedImage.TYPE_INT_RGB), "png", bytes);
+        return new MockMultipartFile("file", "cover.png", "image/png", bytes.toByteArray());
     }
 
     private int lancesNoticeCount(long season) {

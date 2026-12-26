@@ -1,14 +1,18 @@
 import { useState } from "react"
+import { PlayIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { Link, useParams } from "react-router-dom"
 import { getLancesEditions } from "@/api/peladas"
-import { editionLabel, editionPeriod } from "@/components/lances/editionLabels"
+import { LancesAppearanceDialog } from "@/components/lances/LancesAppearanceDialog"
+import { LancesCover } from "@/components/lances/LancesCover"
+import { editionLabel, editionPeriod, editionYears } from "@/components/lances/editionLabels"
 import { LancesEditionView } from "@/components/lances/LancesEditionView"
 import { usePeladaRead } from "@/components/pelada/hooks/usePeladaRead"
 import { usePeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { Skeleton } from "@/components/ui/skeleton"
 import { areaPath } from "@/utils/peladaAreas"
 
@@ -47,17 +51,33 @@ function Editions() {
       )}
       {!!data?.editions.length && (
         <ItemGroup className="gap-2">
-          {data.editions.map((edition) => (
-            <Item key={edition.seasonId} variant="hover" className="border border-border" asChild>
-              <Link to={`${path}/${edition.seasonId}`}>
+          {data.editions.map((edition, index) => {
+            const draft = edition.publishedAt === null
+            return (
+              <Item key={edition.seasonId} className="gap-3 border border-border p-2 sm:p-3">
+                <div className="relative">
+                  <LancesCover cover={edition.cover} className="w-16 sm:w-32" />
+                  {isAdmin && <LancesAppearanceDialog edition={edition} onSaved={() => { void refetch() }} />}
+                </div>
                 <ItemContent>
-                  <ItemTitle>{editionLabel(edition)}</ItemTitle>
-                  <ItemDescription>{editionPeriod(edition)}</ItemDescription>
+                  <ItemTitle className="break-words">{editionLabel(edition)}</ItemTitle>
+                  <ItemDescription>
+                    {edition.title && <span>{editionYears(edition)} · </span>}
+                    {editionPeriod(edition)}
+                  </ItemDescription>
+                  {draft && <Badge variant="secondary" className="self-start">Rascunho</Badge>}
                 </ItemContent>
-                {edition.publishedAt === null && <Badge variant="secondary">Rascunho</Badge>}
-              </Link>
-            </Item>
-          ))}
+                <ItemActions>
+                  <Button asChild variant={page === 0 && index === 0 ? "brand" : "secondary"} size="sm">
+                    <Link to={`${path}/${edition.seasonId}`}>
+                      {!draft && <HugeiconsIcon icon={PlayIcon} aria-hidden className="hidden sm:block" />}
+                      {draft ? "Pré-visualizar" : "Reviver"}
+                    </Link>
+                  </Button>
+                </ItemActions>
+              </Item>
+            )
+          })}
         </ItemGroup>
       )}
       {(page > 0 || data?.hasMore) && (
