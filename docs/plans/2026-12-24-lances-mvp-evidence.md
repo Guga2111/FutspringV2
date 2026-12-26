@@ -238,3 +238,17 @@ The initial HEAD and the implementation merge base matched the coordinator-confi
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` covered the member read, tenant-scoped season lookup, account deletion, and the transactional rollover against the target and implementation SHAs above. The account-deletion finding was fixed and verified. No unresolved findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_311.md`.
 
 Apply V31 before starting this backend. The first rollover after deployment captures summaries for already-ended seasons from the data then available. Closed-season results are preserved through renewal and later score or settings changes. The PostgreSQL tests did not measure production-volume backfill or mixed-version concurrent rollout.
+
+### #311 — Last local session and scoreless records
+
+The acceptance review compared previous PR head `85ee9ffb02224f4838403e8da1e06946a14b1f35` with implementation `5a20a6a707e69b1d519d70423f6f176494d3fac4`. The target and merge base stayed at `ed8db5d4d220a71771f06b3589cf0aa2ff7da5f2`. The calendar closes and renews at the existing boundary. The summary remains unavailable while a linked session is in progress. Readiness and aggregation share the rollover transaction's repeatable-read snapshot. On the next eligible pass the summary includes the committed finish. Goal records consider only months with scored matches and retain ties at zero.
+
+| Command | Result |
+|---|---|
+| `./mvnw '-Dtest=FlywayMigrationTest#seasonSummaryWaitsForLastLocalSessionToCommitAfterMidnight+seasonSummaryKeepsAZeroGoalMatchAndAnonymizesADeletedWinner' test` before the fix | Both acceptance regressions failed on PostgreSQL 17.12. The summary returned 200 at local midnight despite an in-progress match, and both scoreless months were missing. |
+| `./mvnw -Dtest=FlywayMigrationTest test` after the fix | 23 PostgreSQL 17.12 tests passed. The new regression opens the real finalization transaction after midnight, flushes its writes without committing, and checks 204 before commit and complete results after commit. It covers successor creation while the summary is pending, a canceled linked session, a scheduled linked session, and an in-progress friendly. The zero-goals test covers two tied 0–0 months and excludes a month with no scored match. |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw test` in `core/` | 1,303 passed with zero failures, errors or skips, including 23 Flyway schema/HTTP cases and 23 PostgreSQL migration-data cases. |
+| `bun run lint && bun run build && bun run test` in `client/` | Passed. 584 tests in 62 files, with one existing lint warning. The API regression validates tied goal records with count zero. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 88 Markdown files checked, zero broken links, and no whitespace errors. The client change was limited to the data contract, so browser validation did not apply. |
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked the full PR and the two acceptance fixes. Tenant scoping, winner anonymization and snapshot idempotence are verified. No unresolved findings in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_311_FOLLOWUP.md`. The follow-up adds no migration. A linked session kept in progress defers the summary until its status changes or the session is removed.
