@@ -94,16 +94,21 @@ public interface UserDailyStatsRepository extends JpaRepository<UserDailyStats, 
         long getMatchesPlayed();
         long getSessionWins();
         long getMatchWins();
+        String getUsername();
+        String getUserImage();
+        long getSessions();
     }
 
     @Query("""
-        SELECT uds.user.id AS userId, SUM(uds.goals) AS goals, SUM(uds.assists) AS assists,
+        SELECT u.id AS userId, u.username AS username, u.image AS userImage,
+               SUM(uds.goals) AS goals, SUM(uds.assists) AS assists,
                SUM(uds.matchesPlayed) AS matchesPlayed, SUM(uds.wins) AS matchWins,
+               SUM(CASE WHEN uds.matchesPlayed > 0 THEN 1 ELSE 0 END) AS sessions,
                SUM(CASE WHEN uds.wonSession = true THEN 1 ELSE 0 END) AS sessionWins
-        FROM UserDailyStats uds
-        WHERE uds.daily.pelada.id = :peladaId AND uds.daily.seasonId = :seasonId
-          AND uds.daily.status = FINISHED AND (:userId IS NULL OR uds.user.id = :userId)
-        GROUP BY uds.user.id
+        FROM UserDailyStats uds JOIN uds.user u JOIN uds.daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED
+          AND (:seasonId = 0 OR d.seasonId = :seasonId) AND (:userId IS NULL OR u.id = :userId)
+        GROUP BY u.id, u.username, u.image
         """)
     List<SeasonTotals> aggregateSeason(Long peladaId, Long seasonId, Long userId);
 

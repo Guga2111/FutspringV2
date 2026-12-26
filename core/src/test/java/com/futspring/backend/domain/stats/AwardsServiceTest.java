@@ -1,6 +1,6 @@
 package com.futspring.backend.domain.stats;
 
-import com.futspring.backend.domain.daily.Daily;
+import com.futspring.backend.domain.daily.DailyRepository;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
@@ -9,7 +9,8 @@ import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
 import com.futspring.backend.shared.helper.UserAuthenticationHelper;
 import com.futspring.backend.domain.stats.dto.PeladaAwardsDTO;
-import com.futspring.backend.domain.stats.model.DailyAward;
+import com.futspring.backend.domain.stats.model.UserDailyStatsRepository;
+import com.futspring.backend.domain.stats.model.UserDailyStatsRepository.SeasonTotals;
 import com.futspring.backend.domain.stats.model.DailyAwardRepository;
 import com.futspring.backend.support.MembershipStubs;
 import com.futspring.backend.domain.user.User;
@@ -38,6 +39,11 @@ class AwardsServiceTest {
     @Mock
     PeladaSeasonCatalog seasons;
 
+    @Mock
+    UserDailyStatsRepository stats;
+    @Mock
+    DailyRepository dailies;
+
     AwardsService awardsService;
 
     User admin;
@@ -48,7 +54,7 @@ class AwardsServiceTest {
 
     @BeforeEach
     void setUp() {
-        awardsService = new AwardsService(peladaRepository, userAuthHelper, new PeladaAccessHelper(peladaRepository), dailyAwardRepository, seasons);
+        awardsService = new AwardsService(peladaRepository, userAuthHelper, new PeladaAccessHelper(peladaRepository), dailyAwardRepository, seasons, stats, dailies);
 
         admin = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(1L).email("admin@example.com").username("admin").password("hash").build();
         player1 = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(2L).email("player1@example.com").username("player1").password("hash").build();
@@ -71,7 +77,7 @@ class AwardsServiceTest {
     void getAwards_defaultsToGoalsAndAssists() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
-        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(Collections.emptyList()));
+        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(List.of());
 
         PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
@@ -81,132 +87,72 @@ class AwardsServiceTest {
     }
 
     @Test
-    void getAwards_emptyPelada_allCategoriesEmpty() {
+    void getAwards_emptyPeladaWithEveryCategoryHasNoWinners() {
+        pelada.setAwardMask(AwardType.maskOf(List.of(AwardType.values())));
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
-        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(Collections.emptyList()));
+        when(dailies.summarizeAttendance(10L, 0L)).thenReturn(mock(DailyRepository.AttendancePeriod.class));
 
         PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
-        result.categories().forEach(cat ->
-                assertThat(cat.topWinners()).isEmpty());
+        assertThat(result.totalCategories()).isEqualTo(8);
+        assertThat(result.totalAwardsDistributed()).isZero();
+        assertThat(result.categories()).allSatisfy(cat -> assertThat(cat.topWinners()).isEmpty());
     }
 
     @Test
-    void getAwards_correctCountsPerCategory() {
-        Daily daily = Daily.builder().id(1L).pelada(pelada).dailyDate(java.time.LocalDate.now()).dailyTime("18:00").build();
-
-        DailyAward award1 = DailyAward.builder()
-                .id(1L)
-                .daily(daily)
-                .puskasWinners(List.of(player1))
-                .wiltballWinners(List.of(player2))
-                .artilheiroWinners(List.of(player1))
-                .garcomWinners(List.of(player2))
-                .build();
-
-        DailyAward award2 = DailyAward.builder()
-                .id(2L)
-                .daily(daily)
-                .puskasWinners(List.of(player1))
-                .wiltballWinners(List.of(player1))
-                .artilheiroWinners(List.of(player1))
-                .garcomWinners(List.of(player1))
-                .build();
-
+    void getAwards_usesSportingTotalsAndKeepsTiesAndRecordedChoices() {
+        pelada.setAwardMask(AwardType.maskOf(List.of(AwardType.values())));
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
-        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award1, award2)));
+        List<SeasonTotals> totals = List.of(totals(admin, 5, 1, 2, 3, 1),
+                totals(player1, 2, 4, 4, 3, 0), totals(player2, 3, 3, 4, 2, 2));
+        when(stats.aggregateSeason(10L, 0L, null)).thenReturn(totals);
+        var period = mock(DailyRepository.AttendancePeriod.class);
+        when(period.getTotal()).thenReturn(4L);
+        when(dailies.summarizeAttendance(10L, 0L)).thenReturn(period);
+        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(List.of(
+                new Object[]{"ARTILHEIRO", 2L, "player1", null, 5L},
+                new Object[]{"PUSKAS", 2L, "player1", null, 2L},
+                new Object[]{"PUSKAS", 3L, "player2", null, 2L},
+                new Object[]{"BOLA_MURCHA", 1L, "admin", null, 1L}));
 
         PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
 
-        PeladaAwardsDTO.AwardCategoryDTO artilheiro = result.categories().stream()
-                .filter(c -> "ARTILHEIRO".equals(c.type())).findFirst().orElseThrow();
-
-        assertThat(artilheiro.topWinners().get(0).count()).isEqualTo(2);
+        assertThat(result.totalAwardsDistributed()).isEqualTo(10);
+        assertThat(category(result, AwardType.ARTILHEIRO)).extracting(PeladaAwardsDTO.AwardWinnerDTO::userId)
+                .containsExactly(1L, 3L, 2L);
+        assertThat(category(result, AwardType.GARCOM)).extracting(PeladaAwardsDTO.AwardWinnerDTO::count)
+                .containsExactly(4, 3, 1);
+        assertThat(category(result, AwardType.PLAYMAKER)).extracting(PeladaAwardsDTO.AwardWinnerDTO::count)
+                .containsExactly(6, 6, 6);
+        assertThat(category(result, AwardType.MAIOR_VENCEDOR)).extracting(PeladaAwardsDTO.AwardWinnerDTO::userId)
+                .containsExactly(2L, 3L, 1L);
+        assertThat(category(result, AwardType.REI_DA_PELADA)).extracting(PeladaAwardsDTO.AwardWinnerDTO::userId)
+                .containsExactly(3L, 1L);
+        assertThat(category(result, AwardType.MAIS_PRESENTE)).extracting(PeladaAwardsDTO.AwardWinnerDTO::attendancePercentage)
+                .containsExactly(75, 75, 50);
+        assertThat(category(result, AwardType.PUSKAS)).extracting(PeladaAwardsDTO.AwardWinnerDTO::count)
+                .containsExactly(2, 2);
+        assertThat(category(result, AwardType.BOLA_MURCHA)).extracting(PeladaAwardsDTO.AwardWinnerDTO::userId)
+                .containsExactly(1L);
     }
 
-    @Test
-    void getAwards_returnsEveryWinner() {
-        Daily daily = Daily.builder().id(1L).pelada(pelada).dailyDate(java.time.LocalDate.now()).dailyTime("18:00").build();
-
-        User u4 = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(5L).email("u4@e.com").username("u4").password("h").build();
-        User u5 = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(6L).email("u5@e.com").username("u5").password("h").build();
-
-        DailyAward award = DailyAward.builder()
-                .id(1L)
-                .daily(daily)
-                .artilheiroWinners(List.of(admin, player1, player2, u4, u5))
-                .garcomWinners(Collections.emptyList())
-                .build();
-
-        when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
-        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award)));
-
-        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
-
-        PeladaAwardsDTO.AwardCategoryDTO artilheiro = result.categories().stream()
-                .filter(c -> "ARTILHEIRO".equals(c.type())).findFirst().orElseThrow();
-
-        // the client shows the top 3 and expands to the rest ("Ver todos" in AwardsTab)
-        assertThat(artilheiro.topWinners()).hasSize(5);
+    private static List<PeladaAwardsDTO.AwardWinnerDTO> category(PeladaAwardsDTO result, AwardType type) {
+        return result.categories().stream().filter(category -> category.type().equals(type.name()))
+                .findFirst().orElseThrow().topWinners();
     }
 
-    @Test
-    void getAwards_sortedDescendingByCount() {
-        pelada.setAwardMask(AwardType.maskOf(List.of(AwardType.PUSKAS)));
-        Daily d1 = Daily.builder().id(1L).pelada(pelada).dailyDate(java.time.LocalDate.now()).dailyTime("18:00").build();
-        Daily d2 = Daily.builder().id(2L).pelada(pelada).dailyDate(java.time.LocalDate.now().minusDays(7)).dailyTime("18:00").build();
-
-        DailyAward award1 = DailyAward.builder().id(1L).daily(d1)
-                .puskasWinners(List.of(player1)).artilheiroWinners(Collections.emptyList())
-                .garcomWinners(Collections.emptyList()).build();
-        DailyAward award2 = DailyAward.builder().id(2L).daily(d2)
-                .puskasWinners(List.of(player1)).artilheiroWinners(Collections.emptyList())
-                .garcomWinners(Collections.emptyList()).build();
-        DailyAward award3 = DailyAward.builder().id(3L).daily(d2)
-                .puskasWinners(List.of(player2)).artilheiroWinners(Collections.emptyList())
-                .garcomWinners(Collections.emptyList()).build();
-
-        when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
-        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award1, award2, award3)));
-
-        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
-
-        PeladaAwardsDTO.AwardCategoryDTO puskas = result.categories().stream()
-                .filter(c -> "PUSKAS".equals(c.type())).findFirst().orElseThrow();
-
-        // player1 has 2 wins, player2 has 1 — player1 should be first
-        assertThat(puskas.topWinners().get(0).userId()).isEqualTo(2L);
-        assertThat(puskas.topWinners().get(0).count()).isEqualTo(2);
-    }
-
-    @Test
-    void getAwards_totalAwardsDistributed_sumMatchesCategories() {
-        Daily daily = Daily.builder().id(1L).pelada(pelada).dailyDate(java.time.LocalDate.now()).dailyTime("18:00").build();
-
-        DailyAward award = DailyAward.builder()
-                .id(1L)
-                .daily(daily)
-                .puskasWinners(List.of(player1))
-                .wiltballWinners(List.of(player2))
-                .artilheiroWinners(List.of(player1))
-                .garcomWinners(List.of(player2))
-                .build();
-
-        when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
-        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award)));
-
-        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
-
-        int sumFromCategories = result.categories().stream()
-                .flatMap(c -> c.topWinners().stream())
-                .mapToInt(PeladaAwardsDTO.AwardWinnerDTO::count)
-                .sum();
-        assertThat(result.totalAwardsDistributed()).isEqualTo(sumFromCategories);
+    private static SeasonTotals totals(User user, long goals, long assists, long wins, long sessions, long titles) {
+        SeasonTotals totals = mock(SeasonTotals.class);
+        when(totals.getUserId()).thenReturn(user.getId());
+        when(totals.getUsername()).thenReturn(user.getUsername());
+        when(totals.getGoals()).thenReturn(goals);
+        when(totals.getAssists()).thenReturn(assists);
+        when(totals.getMatchWins()).thenReturn(wins);
+        when(totals.getSessions()).thenReturn(sessions);
+        when(totals.getSessionWins()).thenReturn(titles);
+        return totals;
     }
 
     @Test
@@ -238,47 +184,4 @@ class AwardsServiceTest {
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
     }
 
-    @Test
-    void getAwards_multipleArtilheiroWinners_allCounted() {
-        Daily daily = Daily.builder().id(1L).pelada(pelada).dailyDate(java.time.LocalDate.now()).dailyTime("18:00").build();
-
-        DailyAward award = DailyAward.builder()
-                .id(1L)
-                .daily(daily)
-                .artilheiroWinners(List.of(player1, player2))
-                .garcomWinners(Collections.emptyList())
-                .build();
-
-        when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
-        when(dailyAwardRepository.countWinnersByPelada(10L)).thenReturn(rowsFrom(List.of(award)));
-
-        PeladaAwardsDTO result = awardsService.getAwards(10L, null, "admin@example.com");
-
-        PeladaAwardsDTO.AwardCategoryDTO artilheiro = result.categories().stream()
-                .filter(c -> "ARTILHEIRO".equals(c.type())).findFirst().orElseThrow();
-
-        assertThat(artilheiro.topWinners()).hasSize(2);
-    }
-
-    // What DailyAwardRepository.countWinnersByPelada returns for these awards: [category, userId, username, image, count]
-    private static List<Object[]> rowsFrom(List<DailyAward> awards) {
-        Map<String, Map<User, Integer>> counts = new LinkedHashMap<>();
-        for (DailyAward award : awards) {
-            count(counts, "ARTILHEIRO", award.getArtilheiroWinners());
-            count(counts, "GARCOM", award.getGarcomWinners());
-            count(counts, "PUSKAS", award.getPuskasWinners());
-            count(counts, "BOLA_MURCHA", award.getWiltballWinners());
-        }
-        List<Object[]> rows = new ArrayList<>();
-        counts.forEach((category, byUser) -> byUser.forEach((user, n) ->
-                rows.add(new Object[]{category, user.getId(), user.getUsername(), user.getImage(), (long) n})));
-        return rows;
-    }
-
-    private static void count(Map<String, Map<User, Integer>> counts, String category, List<User> winners) {
-        for (User winner : winners) {
-            counts.computeIfAbsent(category, k -> new LinkedHashMap<>()).merge(winner, 1, Integer::sum);
-        }
-    }
 }

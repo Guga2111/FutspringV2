@@ -173,3 +173,9 @@ export function makeDeleteDailySchema(phrase: string) {
   })
 }
 export type DeleteDailyValues = z.infer<ReturnType<typeof makeDeleteDailySchema>>
+
+export const automaticAwardsSchema = z.array(z.object({
+  type: z.enum(["ARTILHEIRO", "GARCOM", "PLAYMAKER"]),
+  score: z.number().int().nonnegative(),
+  winnerIds: z.array(z.number().int().positive()),
+}))

@@ -1,6 +1,6 @@
 import apiClient from "./client"
 import type { AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
-import { awardSettingsSchema, peladaSeasonCatalogSchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import { awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -170,8 +170,8 @@ export async function getRanking(peladaId: number, seasonId?: number): Promise<R
 }
 
 export async function getPeladaAwards(peladaId: number, seasonId?: number): Promise<PeladaAwards> {
-  const r = await apiClient.get<PeladaAwards>(`/api/v1/peladas/${peladaId}/awards`, { params: { seasonId } })
-  return r.data
+  const r = await apiClient.get<unknown>(`/api/v1/peladas/${peladaId}/awards`, { params: { seasonId } })
+  return peladaAwardsSchema.parse(r.data)
 }
 
 export async function getPlayerPeladaStats(peladaId: number, userId: number, seasonId?: number): Promise<PlayerPeladaStatsDTO> {

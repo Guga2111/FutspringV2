@@ -195,9 +195,8 @@ public class DailyResultsService {
         dailyAwardRepository.findByDaily(daily).ifPresent(dailyAwardRepository::delete);
 
         List<UserDailyStats> userDailyStats = userDailyStatsRepository.findByDaily(daily);
-        Set<User> affected = daily.isFinished()
-                ? userDailyStats.stream().map(UserDailyStats::getUser).collect(Collectors.toCollection(LinkedHashSet::new))
-                : new LinkedHashSet<>();
+        Set<User> affected = userDailyStats.stream().map(UserDailyStats::getUser)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         userDailyStatsRepository.deleteAll(userDailyStats);
 
         leagueTable.delete(daily);
@@ -211,7 +210,7 @@ public class DailyResultsService {
     }
 
     private Daily findDaily(Long id) {
-        return dailyRepository.findById(id)
+        return dailyRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Sessão não encontrada"));
     }
 

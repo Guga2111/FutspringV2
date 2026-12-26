@@ -739,7 +739,10 @@ class FlywayMigrationTest {
         String base = "/api/v1/peladas/" + id;
         String player = base + "/members/" + id;
         mockMvc.perform(put(base + "/award-settings").header("Authorization", token)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"enabledAwards\":[\"PUSKAS\"]}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"enabledAwards":["ARTILHEIRO","GARCOM","PLAYMAKER","PUSKAS","BOLA_MURCHA",
+                            "MAIOR_VENCEDOR","MAIS_PRESENTE","REI_DA_PELADA"]}
+                            """))
                 .andExpect(status().isOk());
 
         seedStatistics(id, id, "2026-10-30", "REGULAR", previous, null, 2);
@@ -780,7 +783,13 @@ class FlywayMigrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalSessions").value(5))
                 .andExpect(jsonPath("$.rows[0].rate").value(0.8));
         mockMvc.perform(get(base + "/awards").header("Authorization", token).param("seasonId", Long.toString(next)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAwardsDistributed").value(2));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalAwardsDistributed").value(2))
+                .andExpect(jsonPath("$.categories[0].topWinners[0].count").value(4))
+                .andExpect(jsonPath("$.categories[1].topWinners[*].count").value(contains(1, 1)))
+                .andExpect(jsonPath("$.categories[2].topWinners[*].count").value(contains(5, 4)))
+                .andExpect(jsonPath("$.categories[5].topWinners[*].count").value(contains(2, 2)))
+                .andExpect(jsonPath("$.categories[6].topWinners[*].attendancePercentage").value(contains(50, 50)))
+                .andExpect(jsonPath("$.categories[7].topWinners[*].count").value(contains(1, 1)));
         mockMvc.perform(get(base + "/awards").header("Authorization", token).param("seasonId", "0"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalAwardsDistributed").value(5));
 
@@ -789,6 +798,9 @@ class FlywayMigrationTest {
         mockMvc.perform(get(base + "/attendance").header("Authorization", token).param("seasonId", Long.toString(empty)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalSessions").value(0))
                 .andExpect(jsonPath("$.rows[0].rate").value(0.0));
+
+        mockMvc.perform(get(base + "/awards").header("Authorization", token).param("seasonId", Long.toString(empty)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.categories[*].topWinners[*]").isEmpty());
 
         for (String path : List.of("/ranking", "/attendance", "/awards", "/members/" + id + "/stats",
                 "/members/" + id + "/history")) {

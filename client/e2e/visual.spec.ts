@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
+import type { PeladaAwards } from "../src/types/pelada"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
 import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
@@ -441,6 +442,27 @@ async function pickOption(page: Page, combobox: Locator, name: string) {
   await page.getByRole("option", { name, exact: true }).click()
 }
 
+test("awards show Playmaker ties and attendance rates", async ({ page }) => {
+  const tied = ["Ana", "Bia", "Caio", "Davi"].map((username, index) => ({
+    userId: index + 1, username, userImage: null, count: 7,
+  }))
+  const awards: PeladaAwards = {
+    totalCategories: 2,
+    totalAwardsDistributed: 8,
+    categories: [
+      { type: "PLAYMAKER", name: "Playmaker", description: "Gols + assistências", topWinners: tied },
+      { type: "MAIS_PRESENTE", name: "Mais presente", description: "Sessões disputadas",
+        topWinners: [{ ...tied[0], count: 3, attendancePercentage: 75 }] },
+    ],
+  }
+  await open(page, `${PELADA}/premios`, true, "h1, h2", (p) =>
+    p.route(/\/awards(?:\?.*)?$/, (route) => route.fulfill({ json: awards })))
+  await expect(page.getByText("Líder · empate", { exact: true })).toHaveCount(4)
+  await expect(page.getByText("sessões · 75%")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Playmaker" })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Ver todos/ })).toHaveCount(0)
+})
+
 test("ranking and awards share the selected season", async ({ page }) => {
   await open(page, `${PELADA}/ranking`)
   const season = page.getByRole("button", { name: /Selecionar temporada/ })
@@ -566,6 +588,7 @@ test("dialog finalize", async ({ page }) => {
   await page.getByRole("button", { name: "Finalizar sessão" }).first().click()
   const dialog = page.getByRole("dialog", { name: "Finalizar sessão" })
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole("region", { name: "Destaques automáticos" })).toContainText("Leal, Bruno")
   await settle(page)
   await expect(dialog).toHaveScreenshot("dialog-finalize.png", DIALOG_SHOT)
 

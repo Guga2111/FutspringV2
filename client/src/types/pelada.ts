@@ -108,10 +108,11 @@ export interface AwardWinner {
   username: string
   userImage: string | null
   count: number
+  attendancePercentage?: number
 }
 
 export interface AwardCategory {
-  type: string
+  type: AwardType
   name: string
   description: string
   topWinners: AwardWinner[]

@@ -91,6 +91,12 @@ export interface LeagueTableEntryDTO {
   points: number
 }
 
+export interface AutomaticAward {
+  type: "ARTILHEIRO" | "GARCOM" | "PLAYMAKER"
+  score: number
+  winnerIds: number[]
+}
+
 export interface AwardDTO {
   puskasWinnerIds: number[]
   puskasWinnerNames: string[]
@@ -147,6 +153,7 @@ export interface DailyDetail {
   playerStats: UserDailyStatsDTO[]
   leagueTable: LeagueTableEntryDTO[]
   award: AwardDTO | null
+  automaticAwards: AutomaticAward[]
   peladaId: number
   peladaName: string
   // who created the pelada (the subscription notice differs for them)

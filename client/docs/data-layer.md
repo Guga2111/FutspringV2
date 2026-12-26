@@ -47,7 +47,7 @@ When an endpoint or DTO changes, update the module, `src/types/*` and this table
 
 The season selector gets `PeladaSeasonCatalog` from `GET /peladas/{id}/seasons?page=` and validates it with `peladaSeasonCatalogSchema`. The selected id goes to ranking, attendance, awards and the ranking’s player dialogs. A positive id scopes the read to that season, and 0 selects the full history. Membership lists keep using the original ranking. See the [pelada API reference](../../core/docs/api-peladas.md).
 
-The detail response supplies `enabledAwards`. The settings card uses `awardSettingsSchema` for a complete selection, and the API module validates the saved response with the same schema. Prêmios renders the enabled categories returned by the scoped awards endpoint. An empty list indicates that no awards are enabled.
+The detail response supplies `enabledAwards`. The settings card uses `awardSettingsSchema` for a complete selection, and the API module validates the saved response with the same schema. Prêmios renders the enabled categories returned by the scoped awards endpoint. An empty list indicates that no awards are enabled. `peladaAwardsSchema` validates the period scores and attendance percentages. Daily detail and finalize responses validate the automatic session highlights through `automaticAwardsSchema`. The finalized session also carries its recorded picks in `award`.
 
 ## Types
 
