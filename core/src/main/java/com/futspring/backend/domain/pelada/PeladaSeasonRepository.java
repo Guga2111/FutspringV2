@@ -1,5 +1,7 @@
 package com.futspring.backend.domain.pelada;
 
+import com.futspring.backend.domain.pelada.dto.LancesCoverDTO;
+import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -84,6 +86,7 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
     List<String> findCoverImages(long peladaId);
 
     interface Edition {
+        Long getPeladaId();
         Long getSeasonId();
         LocalDate getStartsOn();
         LocalDate getEndsBefore();
@@ -93,18 +96,43 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
         int getCoverX();
         int getCoverY();
         int getCoverZoom();
+
+        default LancesEditionPageDTO.Edition toDto() {
+            return new LancesEditionPageDTO.Edition(getSeasonId(), getStartsOn(), getEndsBefore().minusDays(1),
+                    getPublishedAt(), getEditionTitle(),
+                    LancesCoverDTO.of(getCoverImage(), getCoverX(), getCoverY(), getCoverZoom()));
+        }
     }
 
-    @Query("""
-        SELECT s.id AS seasonId, s.startsOn AS startsOn, s.endsBefore AS endsBefore, s.publishedAt AS publishedAt,
+    String EDITION_FIELDS = """
+        SELECT s.pelada.id AS peladaId, s.id AS seasonId, s.startsOn AS startsOn,
+               s.endsBefore AS endsBefore, s.publishedAt AS publishedAt,
                s.editionTitle AS editionTitle, s.coverImage AS coverImage,
                s.coverX AS coverX, s.coverY AS coverY, s.coverZoom AS coverZoom
+        """;
+
+    @Query(EDITION_FIELDS + """
         FROM PeladaSeason s
         WHERE s.pelada.id = :peladaId AND s.summary IS NOT NULL
             AND (:includeDrafts = true OR s.publishedAt IS NOT NULL)
         ORDER BY s.startsOn DESC
         """)
     Slice<Edition> findLancesEditions(long peladaId, boolean includeDrafts, Pageable page);
+
+    // Check membership and draft visibility in the same statement that selects the metadata.
+    @Query(EDITION_FIELDS + """
+        FROM PeladaSeason s
+        JOIN s.pelada.members m ON m.id = :callerId
+        LEFT JOIN s.pelada.admins a ON a.id = :callerId
+        WHERE s.pelada.id IN :peladaIds AND s.summary IS NOT NULL
+            AND (s.publishedAt IS NOT NULL OR a.id IS NOT NULL)
+            AND NOT EXISTS (
+                SELECT newer.id FROM PeladaSeason newer
+                WHERE newer.pelada = s.pelada AND newer.startsOn > s.startsOn AND newer.summary IS NOT NULL
+                    AND (newer.publishedAt IS NOT NULL OR a.id IS NOT NULL)
+            )
+        """)
+    List<Edition> findLatestVisibleEditions(Collection<Long> peladaIds, long callerId);
 
     String NO_LIVE_SESSIONS = """
         NOT EXISTS (

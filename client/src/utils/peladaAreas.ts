@@ -56,6 +56,10 @@ export function areaPath(peladaId: number | string, area: PeladaArea): string {
   return segment ? `/pelada/${peladaId}/${segment}` : `/pelada/${peladaId}`
 }
 
+export function lancesEditionPath(peladaId: number, seasonId: number): string {
+  return `${areaPath(peladaId, "lances")}/${seasonId}`
+}
+
 // The area of a /pelada/:id/... pathname; null outside a pelada or on an unknown segment.
 // One sub-path is an area too: a collection of the finance area (/pelada/:id/financeiro/:listId)
 export function areaFromPath(pathname: string): PeladaArea | null {

@@ -9,12 +9,13 @@ import { editionLabel, editionPeriod, editionYears } from "@/components/lances/e
 import { LancesEditionView } from "@/components/lances/LancesEditionView"
 import { usePeladaRead } from "@/components/pelada/hooks/usePeladaRead"
 import { usePeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
+import { useMyPeladasContext } from "@/hooks/useMyPeladasContext"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item"
 import { Skeleton } from "@/components/ui/skeleton"
-import { areaPath } from "@/utils/peladaAreas"
+import { lancesEditionPath } from "@/utils/peladaAreas"
 
 export default function LancesPage() {
   const { seasonId } = useParams<{ seasonId: string }>()
@@ -26,9 +27,9 @@ export default function LancesPage() {
 
 function Editions() {
   const { pelada, isAdmin } = usePeladaWorkspace()
+  const { reload: reloadHome } = useMyPeladasContext()
   const [page, setPage] = useState(0)
   const { data, loading, failed, refetch } = usePeladaRead(getLancesEditions, pelada.id, page)
-  const path = areaPath(pelada.id, "lances")
 
   return (
     <section className="flex flex-col gap-4" aria-label="Edições do Lances">
@@ -57,7 +58,9 @@ function Editions() {
               <Item key={edition.seasonId} className="gap-3 border border-border p-2 sm:p-3">
                 <div className="relative">
                   <LancesCover cover={edition.cover} className="w-16 sm:w-32" />
-                  {isAdmin && <LancesAppearanceDialog edition={edition} onSaved={() => { void refetch() }} />}
+                  {isAdmin && (
+                    <LancesAppearanceDialog edition={edition} onSaved={() => { void Promise.all([refetch(), reloadHome()]) }} />
+                  )}
                 </div>
                 <ItemContent>
                   <ItemTitle className="break-words">{editionLabel(edition)}</ItemTitle>
@@ -69,7 +72,7 @@ function Editions() {
                 </ItemContent>
                 <ItemActions>
                   <Button asChild variant={page === 0 && index === 0 ? "brand" : "secondary"} size="sm">
-                    <Link to={`${path}/${edition.seasonId}`}>
+                    <Link to={lancesEditionPath(pelada.id, edition.seasonId)}>
                       {!draft && <HugeiconsIcon icon={PlayIcon} aria-hidden className="hidden sm:block" />}
                       {draft ? "Pré-visualizar" : "Reviver"}
                     </Link>

@@ -39,7 +39,8 @@ public record PeladaResponseDTO(
         NextDailyDTO nextDaily,
         // only filled by GET /peladas/my and /users/{id}/peladas (null in command responses and without a row)
         SubscriptionSummaryDTO subscription,
-        @JsonInclude(JsonInclude.Include.NON_NULL) PeladaSeasonRenewalDTO seasonRenewal) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) PeladaSeasonRenewalDTO seasonRenewal,
+        @JsonInclude(JsonInclude.Include.NON_NULL) LancesEditionPageDTO.Edition lancesEdition) {
 
     @Builder
     public record NextDailyDTO(
@@ -65,12 +66,12 @@ public record PeladaResponseDTO(
 
     /** Create/update responses: the caller is an admin (every such route requires it). */
     public static PeladaResponseDTO forAdmin(Pelada pelada, boolean isFinanceManager) {
-        return from(pelada, pelada.getMembers().size(), true, isFinanceManager, null, null, null);
+        return from(pelada, pelada.getMembers().size(), true, isFinanceManager, null, null, null, null);
     }
 
     public static PeladaResponseDTO from(Pelada pelada, int memberCount, boolean isAdmin, boolean isFinanceManager,
                                          NextDailyDTO nextDaily, SubscriptionSummaryDTO subscription,
-                                         PeladaSeasonRenewalDTO seasonRenewal) {
+                                         PeladaSeasonRenewalDTO seasonRenewal, LancesEditionPageDTO.Edition lancesEdition) {
         return PeladaResponseDTO.builder()
                 .id(pelada.getId())
                 .name(pelada.getName())
@@ -89,6 +90,7 @@ public record PeladaResponseDTO(
                 .isFinanceManager(isFinanceManager)
                 .nextDaily(nextDaily)
                 .seasonRenewal(seasonRenewal)
+                .lancesEdition(lancesEdition)
                 .subscription(subscription)
                 .build();
     }

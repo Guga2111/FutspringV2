@@ -3,7 +3,7 @@ import type { LancesSettings, PeladaAwards } from "../src/types/pelada"
 import type { LancesHighlightPhotoValues } from "../src/schemas/pelada"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
-import { lancesEditions, lancesSettings, lancesSummary, CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
+import { lancesEditions, lancesSettings, lancesSummary, CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, notifications, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
 
 const PELADA = `/pelada/${PELADA_ID}`
 
@@ -268,6 +268,75 @@ test("home shows and edits a season renewal for its admin", async ({ page }) => 
   await expect(confirmed.getByRole("button", { name: "Confirmar datas" })).toHaveCount(0)
   await expect(confirmed.getByText("03/01/2027 a 30/10/2027")).toBeVisible()
   await expect(confirmed).toHaveScreenshot("home-season-confirmed.png")
+  expect(unmatched).toEqual([])
+})
+
+test("home Lances banners, history and notice open the matching editions", async ({ page }) => {
+  test.setTimeout(120_000)
+  const older = lancesEditions.editions[1]
+  const draft = { ...lancesEditions.editions[0], title: "Quinta é sagrada.", cover: older.cover }
+  const renewal = {
+    seasonId: 10, revision: 0, confirmed: false, startsOn: "2027-01-01", endsOn: "2027-10-29",
+    earliestStart: "2026-11-04", suggestedStart: "2027-01-01", suggestedEnd: "2027-10-29",
+  }
+  let showEditions = true
+  const unmatched = await open(page, "/home", true, "h1", async (p) => {
+    await p.route("**/api/v1/peladas/my", (route) => route.fulfill({
+      json: showEditions ? [
+        { ...myPeladas[0], lancesEdition: draft, seasonRenewal: renewal },
+        { ...myPeladas[1], lancesEdition: { ...older, title: null, cover: null } },
+      ] : myPeladas,
+    }))
+    await p.route(new RegExp(`/api/v1/peladas/${PELADA_ID}/lances(?:\\?.*)?$`), (route) =>
+      route.fulfill({ json: { editions: [draft, older], hasMore: false } }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/${draft.seasonId}/summary`, (route) =>
+      route.fulfill({ json: { ...lancesSummary, ...draft } }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/${older.seasonId}/summary`, (route) =>
+      route.fulfill({ json: { ...lancesSummary, ...older } }))
+    await p.route(/\/api\/v1\/notifications(?:\?.*)?$/, (route) => route.fulfill({
+      json: [{ ...notifications[0], type: "LANCES_PUBLISHED", category: "AWARDS", daily: null, seasonId: older.seasonId }],
+    }))
+    await p.route("**/api/v1/notifications/1/read", (route) => route.fulfill({ status: 204 }))
+  })
+
+  const banner = page.getByRole("region", { name: "Lances · Pelada do Fut" })
+  const fallback = page.getByRole("region", { name: "Lances · Fut de Domingo" })
+  await expect(page.getByRole("region", { name: "Próxima temporada · Pelada do Fut" })).toBeVisible()
+  await expect(banner.getByRole("heading", { name: draft.title })).toBeVisible()
+  await expect(banner.locator("img")).toHaveCSS("object-position", "55% 65%")
+  await expect(fallback.getByRole("heading", { name: "Temporada 2024" })).toBeVisible()
+  await expect(fallback.locator("img")).toHaveCount(0)
+  await expect(fallback.getByRole("link", { name: /Reviver/ })).toHaveAttribute("href", "/pelada/2/lances/1")
+  await expectNoHorizontalScroll(page)
+  await shot(page, "home-lances-renewal.png")
+
+  const preview = banner.getByRole("link", { name: /Ver prévia/ })
+  await preview.focus()
+  await expect(preview).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances/${draft.seasonId}$`))
+  await expect(page.getByRole("heading", { name: draft.title })).toBeVisible({ timeout: READY_TIMEOUT })
+  await expect(page.getByText("Prévia para admins")).toBeVisible({ timeout: READY_TIMEOUT })
+
+  await page.goBack()
+  await banner.getByRole("link", { name: /Ver histórico do Lances/ }).click()
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances$`))
+  await page.getByRole("link", { name: "Reviver" }).click()
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances/${older.seasonId}$`))
+  await expect(page.getByRole("heading", { name: older.title! })).toBeVisible({ timeout: READY_TIMEOUT })
+
+  await page.goto("/notificacoes")
+  const read = page.waitForResponse("**/api/v1/notifications/1/read")
+  await page.getByText(/Nova edição do Lances da/).click()
+  expect((await read).status()).toBe(204)
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances/${older.seasonId}$`))
+  await expect(page.getByRole("heading", { name: older.title! })).toBeVisible({ timeout: READY_TIMEOUT })
+
+  showEditions = false
+  await page.goto("/home")
+  await expect(page.getByRole("heading", { name: "Minhas peladas" })).toBeVisible()
+  await expect(page.getByRole("region", { name: /Lances ·/ })).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
   expect(unmatched).toEqual([])
 })
 

@@ -61,6 +61,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -1176,6 +1177,8 @@ class FlywayMigrationTest {
                     .andExpect(status().isOk()).andExpect(jsonPath("$.editions[0].seasonId").value(season));
             mockMvc.perform(get(base + "/lances").header("Authorization", memberToken))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.editions").isEmpty());
+            mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", memberToken))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$[*].lancesEdition").isEmpty());
 
             // Simultaneous replays return the same publication and leave one notice per member.
             NOW.set(Instant.parse("2027-01-01T03:05:00.123456789Z"));
@@ -1269,8 +1272,8 @@ class FlywayMigrationTest {
         long member = 31606;
         long outsider = 31607;
         long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
-        long otherSeason = seedRenewalPelada(member, "America/Recife", "2026-01-01", "2027-01-01");
-        long outsideSeason = seedRenewalPelada(outsider, "America/Recife", "2026-01-01", "2027-01-01");
+        long otherSeason = seedRenewalPelada(member, "America/Recife", "2027-01-01", "2028-01-01");
+        long outsideSeason = seedRenewalPelada(outsider, "America/Recife", "2027-01-01", "2028-01-01");
         jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, member);
         String adminToken = renewalAdmin(id);
         String memberToken = renewalAdmin(member);
@@ -1285,7 +1288,7 @@ class FlywayMigrationTest {
         updateAppearance(appearance, adminToken, upload, image).andExpect(status().isConflict());
 
         long daily = seedSummarySession(id, season, "2026-05-01", "REGULAR", "FINISHED", 1, 0);
-        long foreignDaily = seedSummarySession(outsider, outsideSeason, "2026-05-01", "REGULAR", "FINISHED", 1, 0);
+        long foreignDaily = seedSummarySession(outsider, outsideSeason, "2027-05-01", "REGULAR", "FINISHED", 1, 0);
         long earlierSeason = jdbcTemplate.queryForObject("""
                 INSERT INTO pelada_seasons(pelada_id, starts_on, ends_before, closed_at, summary, published_at)
                 VALUES (?, '2025-01-01', '2026-01-01', now(), '{"sessions":0,"matches":0,"goals":0,"goalRecords":[],"playerRecords":[],"awards":[]}', now())
@@ -1338,6 +1341,25 @@ class FlywayMigrationTest {
         getCover(firstCover, memberToken).andExpect(status().isNotFound());
         getCover(firstCover, outsiderToken).andExpect(status().isNotFound());
         summary(id, season, memberToken).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lancesEdition.seasonId").value(season))
+                .andExpect(jsonPath("$[0].lancesEdition.title").value("Copa da firma"))
+                .andExpect(jsonPath("$[0].lancesEdition.publishedAt").value(nullValue()))
+                .andExpect(jsonPath("$[0].lancesEdition.cover.image").value(firstCover))
+                .andExpect(jsonPath("$[0].lancesEdition.cover.x").value(25))
+                .andExpect(jsonPath("$[0].lancesEdition.cover.y").value(70))
+                .andExpect(jsonPath("$[0].lancesEdition.cover.zoom").value(170));
+        String memberEdition = "$[?(@.id == " + id + ")].lancesEdition";
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", memberToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(memberEdition + ".seasonId", contains((int) earlierSeason)))
+                .andExpect(jsonPath("$[*].lancesEdition", hasSize(1)))
+                .andExpect(jsonPath(memberEdition + ".cover.image").isEmpty());
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", outsiderToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[*].lancesEdition").isEmpty());
+        mockMvc.perform(get("/api/v1/users/{id}/peladas", member).header("Authorization", adminToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[*].lancesEdition").isEmpty());
 
         String gallery = """
                 {"title":"Copa dos amigos","source":"GALLERY","dailyId":%d,"x":50,"y":50,"zoom":100}
@@ -1362,6 +1384,10 @@ class FlywayMigrationTest {
                 .andExpect(jsonPath("$.cover.image").value(copiedCover));
         mockMvc.perform(get(base + "/lances").header("Authorization", memberToken)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.editions[0].cover.image").value(copiedCover));
+        mockMvc.perform(get("/api/v1/peladas/my").header("Authorization", memberToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(memberEdition + ".seasonId", contains((int) season)))
+                .andExpect(jsonPath(memberEdition + ".cover.image", contains(copiedCover)));
         updateAppearance(appearance, adminToken, """
                 {"title":"   ","source":"REMOVE","x":50,"y":50,"zoom":100}
                 """, null).andExpect(status().isOk())
