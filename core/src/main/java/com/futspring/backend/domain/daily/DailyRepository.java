@@ -50,6 +50,25 @@ public interface DailyRepository extends JpaRepository<Daily, Long> {
         """)
     AttendancePeriod summarizeAttendance(Long peladaId, Long seasonId);
 
+    interface MonthlyResults {
+        int getCalendarYear();
+        int getCalendarMonth();
+        long getSessions();
+        long getMatches();
+        long getGoals();
+    }
+
+    @Query("""
+        SELECT year(d.dailyDate) AS calendarYear, month(d.dailyDate) AS calendarMonth,
+               COUNT(DISTINCT d.id) AS sessions, COUNT(m.id) AS matches,
+               COALESCE(SUM(m.team1Score), 0) + COALESCE(SUM(m.team2Score), 0) AS goals
+        FROM Daily d LEFT JOIN Match m ON m.daily = d AND m.team1Score IS NOT NULL AND m.team2Score IS NOT NULL
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED AND d.seasonId = :seasonId
+        GROUP BY year(d.dailyDate), month(d.dailyDate)
+        ORDER BY year(d.dailyDate), month(d.dailyDate)
+        """)
+    List<MonthlyResults> summarizeSeasonByMonth(Long peladaId, Long seasonId);
+
     // Sessions in one of `statuses` dated in [from, to], with their pelada (the scheduled notifications' candidates)
     @Query("""
         SELECT d FROM Daily d JOIN FETCH d.pelada

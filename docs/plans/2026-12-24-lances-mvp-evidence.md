@@ -222,3 +222,33 @@ The initial HEAD and merge base matched the coordinator's confirmed remote integ
 ### Review and rollout
 
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed implementation commit `2ca61c3cb21287d7285cd9e3f56b6d5c9fd1037a` against the integration and merge-base SHA above. The review traced membership, season scoping, subscription guards and replay behavior. Same-session finalization and result edits use the session row lock. No unresolved finding in the reviewed award flow. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_310.md`. Both the integration and main migration trees were checked. Deployment requires the integration's existing V30 schema. Production load and publication of immutable recaps were outside this validation.
+
+## #311 — Season summary and monthly records
+
+The initial HEAD and the implementation merge base matched the coordinator-confirmed remote target `ed8db5d4d220a71771f06b3589cf0aa2ff7da5f2`. `origin/main` was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. V31 was free on both branches. V26–V30 are unchanged. The [approved design](2026-12-26-lances-resumo-temporada-design.md) and implementation commit `a695341c2601110f34b674a583ae3aafb1bf38d9` cover the summary. The 375 px and 1280 px prototype references guided the month and count fields. This change added an API contract with no screen or route changes in the client, so browser validation and visual snapshots did not apply.
+
+| Command | Result |
+|---|---|
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw test` in `core/` | 1302 passed with zero failures, errors or skips. PostgreSQL 17.12 ran 22 Flyway schema/HTTP cases and 23 migration-data cases. The final run used exclusive access to the Maven build directory after overlapping runs caused class-loading errors. |
+| `./mvnw -Dtest=FlywayMigrationTest test` | All 22 cases passed on the committed code. The new cases cover the civil midnight in Recife, assigned preseason, canceled sessions and friendlies, months tied on goals and distinct players, a scoreless match, a season with no games, award ties and counts, replay after score and settings changes, renewal, member scoping, account deletion, and constant statement counts when capturing or reading more data. |
+| `./mvnw '-Dtest=FlywayMigrationTest#seasonSummaryKeepsAZeroGoalMatchAndAnonymizesADeletedWinner' test` before the privacy fix | The regression failed because the deleted user's numeric ID was still present after the account deletion command. The final query returns only active usernames and IDs. The regression passed after the fix. |
+| `bun install --frozen-lockfile` and `bun run lint && bun run build && bun run test` in `client/` | Passed. 584 tests in 62 files. Lint reported one existing React Compiler warning for TanStack Table. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 88 Markdown files checked with zero broken links. Whitespace check passed. |
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` covered the member read, tenant-scoped season lookup, account deletion, and the transactional rollover against the target and implementation SHAs above. The account-deletion finding was fixed and verified. No unresolved findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_311.md`.
+
+Apply V31 before starting this backend. The first rollover after deployment captures summaries for already-ended seasons from the data then available. Closed-season results are preserved through renewal and later score or settings changes. The PostgreSQL tests did not measure production-volume backfill or mixed-version concurrent rollout.
+
+### #311 — Last local session and scoreless records
+
+The acceptance review compared previous PR head `85ee9ffb02224f4838403e8da1e06946a14b1f35` with implementation `5a20a6a707e69b1d519d70423f6f176494d3fac4`. The target and merge base stayed at `ed8db5d4d220a71771f06b3589cf0aa2ff7da5f2`. The calendar closes and renews at the existing boundary. The summary remains unavailable while a linked session is in progress. Readiness and aggregation share the rollover transaction's repeatable-read snapshot. On the next eligible pass the summary includes the committed finish. Goal records consider only months with scored matches and retain ties at zero.
+
+| Command | Result |
+|---|---|
+| `./mvnw '-Dtest=FlywayMigrationTest#seasonSummaryWaitsForLastLocalSessionToCommitAfterMidnight+seasonSummaryKeepsAZeroGoalMatchAndAnonymizesADeletedWinner' test` before the fix | Both acceptance regressions failed on PostgreSQL 17.12. The summary returned 200 at local midnight despite an in-progress match, and both scoreless months were missing. |
+| `./mvnw -Dtest=FlywayMigrationTest test` after the fix | 23 PostgreSQL 17.12 tests passed. The new regression opens the real finalization transaction after midnight, flushes its writes without committing, and checks 204 before commit and complete results after commit. It covers successor creation while the summary is pending, a canceled linked session, a scheduled linked session, and an in-progress friendly. The zero-goals test covers two tied 0–0 months and excludes a month with no scored match. |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw test` in `core/` | 1,303 passed with zero failures, errors or skips, including 23 Flyway schema/HTTP cases and 23 PostgreSQL migration-data cases. |
+| `bun run lint && bun run build && bun run test` in `client/` | Passed. 584 tests in 62 files, with one existing lint warning. The API regression validates tied goal records with count zero. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 88 Markdown files checked, zero broken links, and no whitespace errors. The client change was limited to the data contract, so browser validation did not apply. |
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` rechecked the full PR and the two acceptance fixes. Tenant scoping, winner anonymization and snapshot idempotence are verified. No unresolved findings in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_311_FOLLOWUP.md`. The follow-up adds no migration. A linked session kept in progress defers the summary until its status changes or the session is removed.

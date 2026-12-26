@@ -187,3 +187,26 @@ export interface PlayerPeladaStatsDTO {
   puskasWins: number
   bolaMurchaWins: number
 }
+
+export interface PeladaSeasonSummary {
+  seasonId: number
+  sessions: number
+  matches: number
+  goals: number
+  goalRecords: MonthlySeasonRecord[]
+  playerRecords: MonthlySeasonRecord[]
+  awards: {
+    type: AwardType
+    winners: {
+      userId: number | null
+      username: string
+      count: number
+      attendancePercentage: number | null
+    }[]
+  }[]
+}
+
+interface MonthlySeasonRecord {
+  month: string
+  count: number
+}

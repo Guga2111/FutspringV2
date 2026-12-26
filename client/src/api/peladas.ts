@@ -1,6 +1,6 @@
 import apiClient from "./client"
-import type { AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
-import { awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import type { AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaSeasonSummary, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import { awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, peladaSeasonSummarySchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -162,6 +162,11 @@ export async function searchUsers(q: string): Promise<PublicUser[]> {
 export async function getPeladaSeasons(peladaId: number, page = 0): Promise<PeladaSeasonCatalog> {
   const response = await apiClient.get<unknown>(`/api/v1/peladas/${peladaId}/seasons`, { params: { page } })
   return peladaSeasonCatalogSchema.parse(response.data)
+}
+
+export async function getPeladaSeasonSummary(peladaId: number, seasonId: number): Promise<PeladaSeasonSummary | null> {
+  const response = await apiClient.get(`/api/v1/peladas/${peladaId}/seasons/${seasonId}/summary`)
+  return response.status === 204 ? null : peladaSeasonSummarySchema.parse(response.data)
 }
 
 export async function getRanking(peladaId: number, seasonId?: number): Promise<RankingDTO[]> {

@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -78,11 +77,22 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
         """)
     boolean excludesInPeriodSessions(Long peladaId, Long seasonId, LocalDate startsOn, LocalDate endsOn);
 
+    String NO_LIVE_SESSIONS = """
+        NOT EXISTS (
+            SELECT 1 FROM Daily d
+            WHERE d.pelada = s.pelada AND d.seasonId = s.id AND d.status = IN_COURSE
+        )
+        """;
+
     // Conservative bounds for all time zones. The worker rechecks in the pelada's own zone under lock.
     @Query("""
         SELECT DISTINCT s.pelada.id FROM PeladaSeason s
         WHERE s.pelada.id > :afterId AND (
-            (s.closedAt IS NULL AND s.endsBefore <= :latestLocalDay)
+            (s.endsBefore <= :latestLocalDay AND (
+                s.closedAt IS NULL OR (s.summary IS NULL AND
+                """ + NO_LIVE_SESSIONS + """
+                )
+            ))
             OR (
                 EXISTS (SELECT 1 FROM Daily d WHERE d.pelada = s.pelada AND d.preseasonAfterId = s.id)
                 AND EXISTS (
@@ -102,10 +112,12 @@ interface PeladaSeasonRepository extends JpaRepository<PeladaSeason, Long> {
     List<Long> findDuePeladaIds(long afterId, LocalDate earliestLocalDay, LocalDate latestLocalDay,
                                LocalDate latestNewYear, Pageable page);
 
-    @Modifying
+    List<PeladaSeason> findByPeladaIdAndClosedAtIsNullAndEndsBeforeLessThanEqual(Long peladaId, LocalDate today);
+
     @Query("""
-        UPDATE PeladaSeason s SET s.closedAt = :now
-        WHERE s.pelada.id = :peladaId AND s.closedAt IS NULL AND s.endsBefore <= :today
-        """)
-    int closeEndedPeriods(Long peladaId, LocalDate today, Instant now);
+        SELECT s FROM PeladaSeason s
+        WHERE s.pelada.id = :peladaId AND s.endsBefore <= :today AND s.summary IS NULL
+            AND
+        """ + NO_LIVE_SESSIONS + " ORDER BY s.startsOn")
+    List<PeladaSeason> findSeasonsReadyForSummary(Long peladaId, LocalDate today);
 }

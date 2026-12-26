@@ -44,14 +44,18 @@ public class AwardsService {
         accessHelper.requireMember(pelada, caller);
 
         var season = seasons.resolve(pelada, seasonId);
+        return calculate(pelada, season == null ? 0 : season.getId());
+    }
+
+    PeladaAwardsDTO calculate(Pelada pelada, long periodId) {
+        Long peladaId = pelada.getId();
         List<AwardType> enabled = pelada.enabledAwards();
         if (enabled.isEmpty()) {
             return new PeladaAwardsDTO(0, 0, List.of());
         }
 
-        long periodId = season == null ? 0 : season.getId();
         Map<AwardType, List<AwardWinnerDTO>> recorded = new EnumMap<>(AwardType.class);
-        var winners = season == null ? dailyAwardRepository.countWinnersByPelada(peladaId)
+        var winners = periodId == 0 ? dailyAwardRepository.countWinnersByPelada(peladaId)
                 : dailyAwardRepository.countSeasonWinners(peladaId, periodId);
         for (Object[] row : winners) {
             AwardType type = AwardType.valueOf((String) row[0]);

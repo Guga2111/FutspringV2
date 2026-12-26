@@ -14,6 +14,7 @@ import com.futspring.backend.domain.pelada.dto.PeladaMemberDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonRenewalDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaSeasonCatalogDTO;
+import com.futspring.backend.domain.pelada.dto.PeladaSeasonSummaryDTO;
 import com.futspring.backend.domain.pelada.dto.SetAdminRequestDTO;
 import com.futspring.backend.domain.pelada.dto.SetMensalistaRequestDTO;
 import com.futspring.backend.domain.pelada.dto.TransferCreatorRequestDTO;
@@ -26,6 +27,7 @@ import com.futspring.backend.domain.pelada.dto.UpdatePlayerStarsRequestDTO;
 import com.futspring.backend.domain.stats.AttendanceService;
 import com.futspring.backend.domain.stats.AwardsService;
 import com.futspring.backend.domain.stats.RankingService;
+import com.futspring.backend.domain.stats.SeasonSummaryService;
 import com.futspring.backend.domain.stats.dto.PeladaAttendanceDTO;
 import com.futspring.backend.domain.stats.dto.PeladaAwardsDTO;
 import com.futspring.backend.domain.stats.dto.PlayerPeladaHistoryDTO;
@@ -54,6 +56,7 @@ public class PeladaController {
     private final AwardsService awardsService;
     private final AttendanceService attendanceService;
     private final PeladaSeasonCatalog seasonCatalog;
+    private final SeasonSummaryService seasonSummaries;
 
     @PostMapping
     public ResponseEntity<PeladaResponseDTO> createPelada(
@@ -223,6 +226,16 @@ public class PeladaController {
             @AuthenticationPrincipal String email
     ) {
         return ResponseEntity.ok(seasonCatalog.list(id, page, email));
+    }
+
+    @GetMapping("/{id}/seasons/{seasonId}/summary")
+    public ResponseEntity<PeladaSeasonSummaryDTO> getSeasonSummary(
+            @PathVariable Long id,
+            @PathVariable long seasonId,
+            @AuthenticationPrincipal String email
+    ) {
+        var summary = seasonSummaries.getSummary(id, seasonId, email);
+        return summary == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(summary);
     }
 
     @GetMapping("/{id}/ranking")
