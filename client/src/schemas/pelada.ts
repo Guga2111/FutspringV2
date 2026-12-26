@@ -211,13 +211,27 @@ export const lancesAppearanceSchema = lancesCropSchema.extend({
 
 export type LancesAppearanceValues = z.infer<typeof lancesAppearanceSchema>
 
+const lancesPhotoSchema = lancesCropSchema.extend({ image: z.string().min(1) })
+
+export const lancesHighlightPhotoSchema = lancesCropSchema.extend({
+  awardType: z.enum(AWARD_TYPES),
+  userId: z.number().int().positive(),
+  dailyId: z.number().int().positive().nullable(),
+  image: z.string().regex(/^[A-Za-z0-9._-]{1,255}$/).nullable(),
+}).refine(({ dailyId, image }) => (dailyId === null) === (image === null), {
+  path: ["image"],
+  message: "Informe a sessão e a foto juntas",
+})
+
+export type LancesHighlightPhotoValues = z.infer<typeof lancesHighlightPhotoSchema>
+
 export const lancesEditionSchema = z.object({
   seasonId: z.number().int().positive(),
   startsOn: z.iso.date(),
   endsOn: z.iso.date(),
   publishedAt: z.iso.datetime().nullable(),
   title: lancesTitleSchema.nullable(),
-  cover: lancesCropSchema.extend({ image: z.string().min(1) }).nullable(),
+  cover: lancesPhotoSchema.nullable(),
 })
 
 export const lancesEditionPageSchema = z.object({
@@ -238,6 +252,9 @@ export const peladaSeasonSummarySchema = lancesEditionSchema.extend({
       username: z.string(),
       count: z.number().int().positive(),
       attendancePercentage: z.number().int().min(0).max(100).nullable(),
+      profileImage: z.string().min(1).nullable(),
+      photo: lancesPhotoSchema.nullable(),
+      photoUnavailable: z.boolean(),
     })),
   })),
 })

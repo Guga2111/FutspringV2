@@ -1,6 +1,8 @@
 package com.futspring.backend.domain.pelada;
 
 import com.futspring.backend.domain.pelada.dto.LancesCoverDTO;
+import com.futspring.backend.domain.pelada.award.AwardType;
+import com.futspring.backend.domain.pelada.summary.LancesHighlightPhoto;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -13,6 +15,8 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "pelada_seasons")
@@ -61,6 +65,17 @@ public class PeladaSeason {
 
     @Column(name = "cover_zoom", nullable = false)
     private int coverZoom = 100;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "highlight_photos", nullable = false)
+    private List<LancesHighlightPhoto> highlightPhotos = List.of();
+
+    void selectHighlightPhoto(AwardType awardType, long userId, LancesHighlightPhoto photo) {
+        var updated = new ArrayList<>(highlightPhotos);
+        updated.removeIf(existing -> existing.awardType() == awardType && existing.userId() == userId);
+        if (photo != null) updated.add(photo);
+        highlightPhotos = List.copyOf(updated);
+    }
 
     void customize(String title, String image, int x, int y, int zoom) {
         editionTitle = title == null || title.isBlank() ? null : title.strip();

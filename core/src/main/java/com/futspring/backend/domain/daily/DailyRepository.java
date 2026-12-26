@@ -24,6 +24,12 @@ public interface DailyRepository extends JpaRepository<Daily, Long> {
         """)
     Optional<String> findGalleryImage(long peladaId, long dailyId);
 
+    @Query("""
+        SELECT d.championImage FROM Daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED AND d.championImage IN :images
+        """)
+    List<String> findAvailableGalleryImages(long peladaId, Collection<String> images);
+
     // Row lock on the session: confirmations of the same session wait for each other (capacity count and
     // bump victim never race), other sessions don't block. Held until the transaction commits
     @Lock(LockModeType.PESSIMISTIC_WRITE)

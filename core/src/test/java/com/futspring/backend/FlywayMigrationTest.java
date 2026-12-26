@@ -43,6 +43,7 @@ import javax.sql.DataSource;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Clock;
@@ -1122,6 +1123,18 @@ class FlywayMigrationTest {
                 .getSummary(largePelada, largeSeason, renewalEmail(largePelada)).awards().getFirst().winners()).hasSize(20);
         readSmall.run();
         assertThat(queryCounter.statements(readLarge)).isEqualTo(queryCounter.statements(readSmall));
+
+        jdbcTemplate.update("""
+                UPDATE dailies SET champion_image = 'gallery-' || id || '.png' WHERE season_id IN (?,?)
+                """, smallSeason, largeSeason);
+        jdbcTemplate.update("""
+                UPDATE pelada_seasons s SET highlight_photos = (
+                    SELECT jsonb_agg(jsonb_build_object('awardType','ARTILHEIRO','userId',u.user_id,
+                        'image',d.champion_image,'x',50,'y',50,'zoom',100))
+                    FROM dailies d JOIN user_daily_stats u ON u.daily_id = d.id WHERE d.season_id = s.id
+                ) WHERE s.id IN (?,?)
+                """, smallSeason, largeSeason);
+        assertThat(queryCounter.statements(readLarge)).isEqualTo(queryCounter.statements(readSmall));
     }
 
     @ParameterizedTest
@@ -1357,6 +1370,104 @@ class FlywayMigrationTest {
         assertThat(uploads.resolve(copiedCover)).doesNotExist();
         assertThat(uploads.resolve(galleryImage)).exists();
         getCover(copiedCover, memberToken).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void highlightPhotosRespectTiesPrivacyAndRemovedGalleryMedia() throws Exception {
+        long id = 31714;
+        long member = 31715;
+        long outsider = 31716;
+        long season = seedRenewalPelada(id, "America/Recife", "2026-01-01", "2027-01-01");
+        long foreignSeason = seedRenewalPelada(outsider, "America/Recife", "2026-01-01", "2027-01-01");
+        jdbcTemplate.update("INSERT INTO users (id,email,username,password,email_verified_at) VALUES (?,?,?,'hash',now())",
+                member, renewalEmail(member), "Tied player");
+        jdbcTemplate.update("INSERT INTO pelada_members (pelada_id,user_id) VALUES (?,?)", id, member);
+        String adminToken = renewalAdmin(id);
+        String memberToken = renewalAdmin(member);
+        String outsiderToken = renewalAdmin(outsider);
+        String base = "/api/v1/peladas/" + id;
+        long daily = seedSummarySession(id, season, "2026-05-01", "REGULAR", "FINISHED", 1, 0);
+        long foreignDaily = seedSummarySession(outsider, foreignSeason, "2026-05-01", "REGULAR", "FINISHED", 1, 0);
+        String original = files.uploadImage(image());
+        String foreignImage = files.uploadImage(image());
+        String profileImage = files.uploadImage(image());
+        String foreignProfile = files.uploadImage(image());
+        jdbcTemplate.update("UPDATE users SET image = ? WHERE id = ?", profileImage, member);
+        jdbcTemplate.update("UPDATE users SET image = ? WHERE id = ?", foreignProfile, outsider);
+        jdbcTemplate.update("UPDATE dailies SET champion_image = ? WHERE id = ?", foreignImage, foreignDaily);
+        String selection = """
+                {"awardType":"ARTILHEIRO","userId":%d,"dailyId":%d,"image":"%s","x":25,"y":70,"zoom":170}
+                """.formatted(member, daily, original);
+        String automatic = """
+                {"awardType":"ARTILHEIRO","userId":%d,"x":50,"y":50,"zoom":100}
+                """.formatted(member);
+        updateHighlight(base, season, adminToken, automatic).andExpect(status().isConflict());
+
+        String snapshot = """
+                {"sessions":1,"matches":1,"goals":1,"goalRecords":[],"playerRecords":[],"awards":[
+                    {"type":"ARTILHEIRO","winners":[{"userId":%d,"count":1},{"userId":%d,"count":1}]},
+                    {"type":"GARCOM","winners":[{"userId":%d,"count":1}]},
+                    {"type":"PUSKAS","winners":[{"userId":%d,"count":1}]}
+                ]}
+                """.formatted(member, id, member, outsider);
+        jdbcTemplate.update("UPDATE pelada_seasons SET closed_at = now(), summary = ?::jsonb WHERE id = ?", snapshot, season);
+        long earlier = jdbcTemplate.queryForObject("""
+                INSERT INTO pelada_seasons(pelada_id, starts_on, ends_before, closed_at, summary, published_at)
+                VALUES (?, '2025-01-01', '2026-01-01', now(), ?::jsonb, now()) RETURNING id
+                """, Long.class, id, snapshot);
+        summary(id, season, adminToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.awards[0].winners[0].profileImage").value(profileImage))
+                .andExpect(jsonPath("$.awards[0].winners[0].photo").value(nullValue()))
+                .andExpect(jsonPath("$.awards[2].winners[0].profileImage").value(nullValue()));
+        getCover(foreignProfile, adminToken).andExpect(status().isNotFound());
+        updateHighlight(base, season, adminToken, automatic).andExpect(status().isNoContent());
+        updateHighlight(base, season, adminToken, selection).andExpect(status().isNotFound());
+        jdbcTemplate.update("UPDATE dailies SET champion_image = ? WHERE id = ?", original, daily);
+
+        updateHighlight(base, season, memberToken, selection).andExpect(status().isForbidden());
+        updateHighlight(base, season, outsiderToken, selection).andExpect(status().isForbidden());
+        updateHighlight(base, foreignSeason, adminToken, selection).andExpect(status().isNotFound());
+        updateHighlight(base, season, adminToken, selection.replace("ARTILHEIRO", "PUSKAS")).andExpect(status().isNotFound());
+        updateHighlight(base, season, adminToken, selection.replace("170", "301")).andExpect(status().isBadRequest());
+        updateHighlight(base, season, adminToken, selection.replace(original, foreignImage)
+                .replace("\"dailyId\":" + daily, "\"dailyId\":" + foreignDaily)).andExpect(status().isNotFound());
+        jdbcTemplate.update("INSERT INTO pelada_subscriptions (pelada_id,kind,created_at,updated_at) VALUES (?,'PENDING',now(),now())", id);
+        updateHighlight(base, season, adminToken, selection).andExpect(status().isPaymentRequired());
+        jdbcTemplate.update("DELETE FROM pelada_subscriptions WHERE pelada_id = ?", id);
+
+        byte[] originalBytes = Files.readAllBytes(uploads.resolve(original));
+        updateHighlight(base, season, adminToken, selection).andExpect(status().isNoContent());
+        summary(id, season, memberToken).andExpect(status().isNoContent());
+        getCover(original, outsiderToken).andExpect(status().isNotFound());
+        getCover(original, memberToken).andExpect(status().isOk()); // Independent session gallery permission.
+        getCover(foreignImage, adminToken).andExpect(status().isNotFound());
+        publishLances(base, season, adminToken).andExpect(status().isOk());
+        summary(id, season, memberToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.awards[0].winners[0].photo.image").value(original))
+                .andExpect(jsonPath("$.awards[0].winners[0].photo.x").value(25))
+                .andExpect(jsonPath("$.awards[0].winners[0].photo.y").value(70))
+                .andExpect(jsonPath("$.awards[0].winners[0].photo.zoom").value(170))
+                .andExpect(jsonPath("$.awards[0].winners[1].photo").value(nullValue()))
+                .andExpect(jsonPath("$.awards[1].winners[0].photo").value(nullValue()));
+        summary(id, earlier, memberToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.awards[0].winners[0].photo").value(nullValue()));
+        assertThat(Files.readAllBytes(uploads.resolve(original))).isEqualTo(originalBytes);
+
+        jdbcTemplate.update("UPDATE dailies SET champion_image = NULL WHERE id = ?", daily);
+        getCover(original, adminToken).andExpect(status().isNotFound());
+        updateHighlight(base, season, adminToken, selection).andExpect(status().isNotFound());
+        summary(id, season, memberToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.awards[0].winners[0].photo").value(nullValue()))
+                .andExpect(jsonPath("$.awards[0].winners[0].photoUnavailable").value(true))
+                .andExpect(jsonPath("$.awards[0].winners[0].profileImage").value(profileImage));
+        updateHighlight(base, season, adminToken, automatic).andExpect(status().isNoContent());
+        summary(id, season, memberToken).andExpect(status().isOk())
+                .andExpect(jsonPath("$.awards[0].winners[0].photoUnavailable").value(false));
+    }
+
+    private ResultActions updateHighlight(String base, long season, String token, String body) throws Exception {
+        return mockMvc.perform(put(base + "/seasons/{id}/highlight-photo", season).header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private String coverImage(long season) {

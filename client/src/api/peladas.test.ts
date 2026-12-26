@@ -11,6 +11,7 @@ import {
   getPeladaAttendance,
   getPeladaSeasons,
   getPeladaSeasonSummary,
+  selectLancesHighlightPhoto,
   setMensalista,
   setAdmins,
   setMensalistas,
@@ -95,7 +96,13 @@ describe("getPeladaSeasonSummary", () => {
       playerRecords: [],
       awards: [{
         type: "ARTILHEIRO",
-        winners: [{ userId: null, username: "Jogador removido", count: 2, attendancePercentage: null }],
+        winners: [
+          { userId: null, username: "Jogador removido", count: 2, attendancePercentage: null, profileImage: null, photo: null, photoUnavailable: false },
+          {
+            userId: 2, username: "João Silva", count: 2, attendancePercentage: null, profileImage: "profile.png",
+            photo: { image: "gallery.png", x: 25, y: 75, zoom: 140 }, photoUnavailable: false,
+          },
+        ],
       }],
     }
     mockGet.mockResolvedValueOnce({ status: 200, data: summary })
@@ -107,6 +114,20 @@ describe("getPeladaSeasonSummary", () => {
 
     mockGet.mockResolvedValueOnce({ status: 200, data: { ...summary, goalRecords: [{ month: "2026-13", count: 2 }] } })
     await expect(getPeladaSeasonSummary(7, 9)).rejects.toThrow()
+  })
+})
+
+describe("selectLancesHighlightPhoto", () => {
+  it("scopes the selected crop or automatic reset to the season, award and winner", async () => {
+    const put = vi.mocked(apiClient.put)
+    const values = { awardType: "PUSKAS", userId: 5, dailyId: 12, image: "gallery.png", x: 25, y: 80, zoom: 140 } as const
+    await selectLancesHighlightPhoto(7, 9, values)
+    expect(put).toHaveBeenLastCalledWith("/api/v1/peladas/7/seasons/9/highlight-photo", values)
+    const automatic = { ...values, dailyId: null, image: null, x: 50, y: 50, zoom: 100 }
+    await selectLancesHighlightPhoto(7, 9, automatic)
+    expect(put).toHaveBeenLastCalledWith("/api/v1/peladas/7/seasons/9/highlight-photo", automatic)
+    await expect(selectLancesHighlightPhoto(7, 9, { ...values, image: null })).rejects.toThrow()
+    await expect(selectLancesHighlightPhoto(7, 9, { ...values, zoom: 301 })).rejects.toThrow()
   })
 })
 

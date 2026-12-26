@@ -68,7 +68,7 @@ describe("mounted private image ownership", () => {
     load.mockRejectedValueOnce(new Error("forbidden")).mockResolvedValueOnce(new Blob())
     const release = subscribe(1, "missing.png")
     await settle()
-    expect(imageSnapshot(1, "missing.png")).toBeUndefined()
+    expect(imageSnapshot(1, "missing.png")).toBeNull()
     release()
     subscribe(1, "missing.png")
     await settle()

@@ -94,6 +94,11 @@ class SubscriptionReadOnlyTest extends BaseIntegrationTest {
                 locked("configurar prêmios", t -> t.asAdmin(json(
                         put("/api/v1/peladas/" + t.pelada.getId() + "/award-settings"),
                         "{\"enabledAwards\":[]}"))),
+                locked("editar foto de destaque do Lances", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/seasons/1/highlight-photo"),
+                        """
+                        {"awardType":"ARTILHEIRO","userId":%d,"x":50,"y":50,"zoom":100}
+                        """.formatted(t.admin.getId())))),
                 locked("classificar jogos entre temporadas", t -> t.asAdmin(json(
                         put("/api/v1/peladas/" + t.pelada.getId() + "/interseason-policy"),
                         """

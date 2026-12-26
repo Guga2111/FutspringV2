@@ -49,6 +49,7 @@
 | V31 | Stores the immutable summary as nullable JSONB and indexes seasons missing the snapshot. Additive |
 | V32 | Adds both Lances options (default true), an edition publication timestamp and an edition reference on notices. Checks require a closed season with a snapshot for publication, constrain edition references to the notice's pelada and enforce one notice per edition and recipient. Existing summaries and notifications are retained. Additive |
 | V33 | Adds an optional Lances title and unique cover filename, with bounded crop percentages and centered defaults per season. Existing snapshots and publication dates are retained. Additive |
+| V34 | Adds a JSONB array for Lances highlight photo selections. Existing editions default to automatic photos. Additive |
 
 V26 requires `btree_gist`, a trusted PostgreSQL extension. The migration role must be able to install it, or it must already be installed. The backfill and exclusion-index creation take table locks on `dailies` until the migration commits. Schedule the migration for a quiet window if session writes are active. The previous binary can still create sessions with a null `season_id`. V29 leaves existing links intact. Sessions already stored without a link remain in all-time history.
 

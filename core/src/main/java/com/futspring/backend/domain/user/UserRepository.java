@@ -45,12 +45,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByIdAndDeletedAtIsNull(Long id);
 
-    interface ActiveUsername {
+    interface SeasonWinnerProfile {
         Long getId();
         String getUsername();
+        String getImage();
     }
 
-    List<ActiveUsername> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
+    // Use the same self or shared-pelada authorization as the private profile photo endpoint.
+    @Query("""
+        SELECT u.id AS id, u.username AS username,
+               CASE WHEN u.id = :callerId OR EXISTS (
+                   SELECT p.id FROM Pelada p JOIN p.members owner JOIN p.members caller
+                   WHERE owner = u AND caller.id = :callerId
+               ) THEN u.image ELSE NULL END AS image
+        FROM User u WHERE u.id IN :ids AND u.deletedAt IS NULL
+        """)
+    List<SeasonWinnerProfile> findSeasonWinnerProfiles(Collection<Long> ids, long callerId);
 
     // The platform's operators (SUBSCRIPTION_PIX_CLAIMED goes to them)
     List<User> findByPlatformAdminTrueAndDeletedAtIsNull();

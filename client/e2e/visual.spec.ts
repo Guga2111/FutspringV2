@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import type { LancesSettings, PeladaAwards } from "../src/types/pelada"
+import type { LancesHighlightPhotoValues } from "../src/schemas/pelada"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
 import { lancesEditions, lancesSettings, lancesSummary, CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
@@ -824,6 +825,78 @@ test("Lances identity is previewed locally and discarded on cancel", async ({ pa
   await expect(page.getByText("Copa da firma", { exact: true })).toBeVisible()
   await expect(page.getByText("Ranking dos amigos", { exact: true })).toBeVisible()
   expect(writes).toBe(1)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances highlight photos preserve a tied winner's crop and preview target", async ({ page }) => {
+  test.slow()
+  const base = `**/api/v1/peladas/${PELADA_ID}`
+  const image = "visual-home-champions.webp"
+  const daily = { ...dailies.find((item) => item.id === FINISHED_ID)!, championImage: image }
+  const writes: LancesHighlightPhotoValues[] = []
+  let removed = false
+  const unmatched = await open(page, `${PELADA}/lances/2`, true, "h1", async (p) => {
+    await p.route(`${base}/dailies`, (route) => route.fulfill({ json: removed ? [] : [daily] }))
+    await p.route(`${base}/seasons/2/highlight-photo`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      writes.push(route.request().postDataJSON())
+      return route.fulfill({ status: 204 })
+    })
+    await p.route(`${base}/seasons/2/summary`, (route) => {
+      const saved = writes.at(-1)
+      return route.fulfill({ json: {
+        ...lancesSummary,
+        awards: lancesSummary.awards.map((award) => ({
+          ...award,
+          winners: award.winners.map((winner) => ({
+            ...winner,
+            photo: saved?.image && !removed && saved.userId === winner.userId && saved.awardType === award.type
+              ? { image: saved.image, x: saved.x, y: saved.y, zoom: saved.zoom } : null,
+            photoUnavailable: !!saved?.image && removed && saved.userId === winner.userId && saved.awardType === award.type,
+          })),
+        })),
+      } })
+    })
+  })
+
+  const trigger = page.getByRole("button", { name: "Editar fotos de Artilheiro" })
+  await trigger.click()
+  const panel = page.getByRole("dialog", { name: "Fotos dos destaques" })
+  const tied = panel.locator("section").filter({ has: page.getByRole("heading", { name: "Artilheiro · João Silva" }) })
+  await expect(tied.getByRole("radiogroup", { name: "Sugestões para João Silva" }).locator("img")).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(panel).toHaveScreenshot("lances-highlight-suggestions.png")
+  await tied.getByRole("button", { name: "Mais fotos e recorte" }).click()
+  await panel.getByRole("radiogroup", { name: "Galeria de fotos das sessões" }).getByRole("radio").click()
+  const x = panel.getByRole("slider", { name: "Posição horizontal" })
+  const y = panel.getByRole("slider", { name: "Posição vertical" })
+  const zoom = panel.getByRole("slider", { name: "Zoom" })
+  await zoom.press("End")
+  await panel.getByRole("button", { name: "Redefinir" }).click()
+  await expect(zoom).toHaveAttribute("aria-valuenow", "100")
+  await zoom.press("End")
+  await x.press("End")
+  await y.press("Home")
+  await expect(panel.locator('img[style*="scale(3)"]')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(panel).toHaveScreenshot("lances-highlight-crop.png")
+  await panel.getByRole("button", { name: "Salvar foto" }).click()
+  await panel.getByRole("button", { name: "Prévia" }).click()
+  await expect(panel.getByText("João Silva", { exact: true })).toBeVisible()
+  await expect(panel.locator('img[style*="scale(3)"]')).toHaveCSS("object-position", "100% 0%")
+  expect(writes[0]).toEqual({ awardType: "ARTILHEIRO", userId: 2, dailyId: daily.id, image, x: 100, y: 0, zoom: 300 })
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+
+  removed = true
+  await page.reload()
+  await trigger.click()
+  await expect(panel.getByText("Foto indisponível · seleção automática")).toBeVisible()
+  await tied.getByRole("button", { name: "Mais fotos e recorte" }).click()
+  await expect(panel.getByText("Nenhuma foto na galeria da pelada.")).toBeVisible()
+  await panel.getByRole("button", { name: "Usar seleção automática" }).click()
+  await expect(panel.getByText("Foto indisponível · seleção automática")).toHaveCount(0)
+  expect(writes[1]).toEqual({ awardType: "ARTILHEIRO", userId: 2, dailyId: null, image: null, x: 50, y: 50, zoom: 100 })
   expect(unmatched).toEqual([])
 })
 

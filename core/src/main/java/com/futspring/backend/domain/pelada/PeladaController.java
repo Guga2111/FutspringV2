@@ -26,6 +26,7 @@ import com.futspring.backend.domain.pelada.dto.AwardSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
 import com.futspring.backend.domain.pelada.dto.LancesSettingsDTO;
 import com.futspring.backend.domain.pelada.dto.LancesAppearanceRequest;
+import com.futspring.backend.domain.pelada.dto.LancesHighlightPhotoRequest;
 import com.futspring.backend.domain.pelada.dto.UpdatePlayerStarsRequestDTO;
 import com.futspring.backend.domain.stats.AttendanceService;
 import com.futspring.backend.domain.stats.AwardsService;
@@ -261,6 +262,13 @@ public class PeladaController {
             @RequestPart(value = "file", required = false) MultipartFile file,
             @AuthenticationPrincipal String email) {
         return lancesPublication.customize(id, seasonId, request, file, email);
+    }
+
+    @PutMapping("/{id}/seasons/{seasonId}/highlight-photo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void selectLancesHighlightPhoto(@PathVariable long id, @PathVariable long seasonId,
+            @Valid @RequestBody LancesHighlightPhotoRequest request, @AuthenticationPrincipal String email) {
+        lancesPublication.selectHighlightPhoto(id, seasonId, request, email);
     }
 
     @GetMapping("/{id}/seasons/{seasonId}/summary")

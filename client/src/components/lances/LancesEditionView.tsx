@@ -2,6 +2,8 @@ import { Link } from "react-router-dom"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { LancesCover } from "@/components/lances/LancesCover"
+import { LancesHighlightPortrait } from "@/components/lances/LancesHighlight"
+import { LancesHighlightPhotos } from "@/components/lances/LancesHighlightPhotos"
 import { editionLabel, editionPeriod, editionYears } from "@/components/lances/editionLabels"
 import { useLancesEdition } from "@/components/lances/useLancesEdition"
 import { usePeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
@@ -82,14 +84,18 @@ export function LancesEditionView({ seasonId }: { seasonId: string }) {
               </div>
             )}
           </header>
-          <EditionSummary summary={summary} />
+          <EditionSummary summary={summary} isAdmin={isAdmin} refetch={refetch} />
         </>
       )}
     </div>
   )
 }
 
-function EditionSummary({ summary }: { summary: PeladaSeasonSummary }) {
+function EditionSummary({ summary, isAdmin, refetch }: {
+  summary: PeladaSeasonSummary
+  isAdmin: boolean
+  refetch: () => Promise<void>
+}) {
   const stats = [
     { label: "Sessões", value: summary.sessions },
     { label: "Partidas", value: summary.matches },
@@ -138,15 +144,21 @@ function EditionSummary({ summary }: { summary: PeladaSeasonSummary }) {
             <section className="flex flex-col gap-3">
               <h3 className="text-body font-semibold">Prêmios</h3>
               <dl className="grid gap-3 sm:grid-cols-2">
-                {summary.awards.map(({ type, winners }) => (
-                  <div key={type}>
-                    <dt className="text-sm text-muted-foreground">{awardTypeLabel[type]}</dt>
-                    {winners.length === 0 && <dd className="text-sm">Sem vencedor</dd>}
-                    {winners.map(({ userId, username, count, attendancePercentage }, index) => (
-                      <dd key={userId ?? index} className="break-words text-sm tabular-nums">
-                        {username} · {count}{attendancePercentage === null ? "" : ` (${attendancePercentage}%)`}
+                {summary.awards.map((award) => (
+                  <div key={award.type} className="flex min-w-0 flex-col gap-2">
+                    <dt className="text-sm text-muted-foreground">{awardTypeLabel[award.type]}</dt>
+                    {award.winners.length === 0 && <dd className="text-sm">Sem vencedor</dd>}
+                    {award.winners.map((winner, index) => (
+                      <dd key={winner.userId ?? `removed-${index}`} className="flex items-center gap-2 text-sm tabular-nums">
+                        <LancesHighlightPortrait winner={winner} className="w-11 text-xs" />
+                        <span className="min-w-0 break-words">
+                          {winner.username} · {winner.count}{winner.attendancePercentage === null ? "" : ` (${winner.attendancePercentage}%)`}
+                        </span>
                       </dd>
                     ))}
+                    {isAdmin && award.winners.some((winner) => winner.userId !== null) && (
+                      <dd><LancesHighlightPhotos summary={summary} award={award} onSaved={refetch} /></dd>
+                    )}
                   </div>
                 ))}
               </dl>

@@ -70,7 +70,7 @@ export function usePeladaDetail(id: string | undefined) {
       } catch {
         if (currentId.current !== peladaId) return
         // a failed reload keeps the data already on screen
-        setter((prev) => (prev?.peladaId === peladaId ? prev : { peladaId, data: fallback, failed: true }))
+        setter((prev) => ({ peladaId, data: prev?.peladaId === peladaId ? prev.data : fallback, failed: true }))
         toast.error(errorMessage)
       }
     },
@@ -159,6 +159,7 @@ export function usePeladaDetail(id: string | undefined) {
     dailies: dailiesState?.data ?? [],
     loading: mainState === undefined,
     dailiesLoading: dailiesState === null,
+    dailiesFailed: dailiesState?.failed ?? false,
     accessDenied: mainState?.accessDenied ?? false,
     error: mainState?.error ?? null,
     refetch,
