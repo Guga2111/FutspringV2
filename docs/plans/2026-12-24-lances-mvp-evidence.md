@@ -196,3 +196,29 @@ The read-only settings view showed eight disabled switches. A simulated failed s
 ### Review and rollout
 
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed the implementation through `ec97812cdc72b8b489565e6d6b3a90060ba229f1` against the integration base above. It covered tenant isolation, subscription enforcement, validation, serialized writes and historical integrity. No unresolved security findings in scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_309.md`. The evidence commit only adds this record. Apply V30 before starting the new backend. Production migration lock duration was outside local validation. New award calculation and immutable publication remain follow-up tasks.
+
+## #310 — Session and season award calculation
+
+The initial HEAD and merge base matched the coordinator's confirmed remote integration SHA, `098c6b23e75f32ca4ea5b9679b98aa3801f4d525`. The [approved design](2026-12-25-lances-calculo-premios-design.md) uses one scoring rule per category and the stored season assignment. Playmaker is derived from recorded results, so existing sessions are eligible without a migration or backfill. Manual results and historical session awards remain stored. The period calculation is available for the future recap publication flow.
+
+| Check | Result |
+| --- | --- |
+| `JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw test` in `core/` | All 1,296 tests passed with zero failures, errors or skips. PostgreSQL 17.12 ran 18 Flyway and 22 migration data tests. The award regressions cover the eight criteria, a zero-session period, ties, reprocessing, recorded choices, tenant scope and fixed query count. |
+| Concurrent finalize requests against a local PostgreSQL 17.12 fixture | Both requests succeeded. Four distinct player statistics remained, each manual selection counted once and the two Playmaker leaders stayed tied. |
+| `bun run lint && bun run build && bun run test` in `client/` | Lint and build passed with existing warnings. All 583 Vitest tests passed. |
+| Playwright 1.64.1 Docker image, `linux/amd64`, Vite preview of the final build | Four target snapshots checked during the update. All 12 subsequent regressions passed across mobile and desktop, including the Playmaker ties, presence, season selector, finalize dialog, finished session and award settings. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | Passed. No broken links or whitespace errors. |
+
+### Dark browser matrix
+
+`/validar-ui` used the application and a local PostgreSQL 17.12 fixture. The standard dev seed stopped on a pre-existing detached-entity failure while initializing subscriptions, so the check used the synthetic seed accounts and explicit local session fixtures. All six checks had no horizontal overflow or unexpected console errors. The console showed the known SockJS unload warning. Captures are under `output/playwright/lances-310/`.
+
+| Route | 375 × 812, dark | 1280 × 800, dark |
+| --- | --- | --- |
+| `/daily/411`, Finalizar sessão | Automatic leaders and ties. Keyboard selection, Escape and scroll to the submit action. | Same preview and keyboard checks in the dialog. |
+| `/daily/410`, finalized session | Playmaker score and both tied winners visible in the awards grid. | Same winners in the two-column grid. |
+| `/pelada/1/premios` | Playmaker, tied leaders and presence counts with percentage. | Same results under the scoped season selector. |
+
+### Review and rollout
+
+Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` reviewed implementation commit `2ca61c3cb21287d7285cd9e3f56b6d5c9fd1037a` against the integration and merge-base SHA above. The review traced membership, season scoping, subscription guards and replay behavior. Same-session finalization and result edits use the session row lock. No unresolved finding in the reviewed award flow. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-25_310.md`. Both the integration and main migration trees were checked. Deployment requires the integration's existing V30 schema. Production load and publication of immutable recaps were outside this validation.

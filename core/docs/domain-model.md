@@ -85,7 +85,7 @@ The calendar day for `nextDaily` and the six-month attendance-ranking period com
 
 **Awards:** Puskás (best goal), "Wiltball" (shown as "Bola Murcha" in the UI), Artilheiro (top scorer), Garçom (top assists).
 
-Pelada award preferences live in `peladas.award_mask` as eight stable bits defined by `AwardType`. The default enables Artilheiro and Garçom. Zero represents an explicit choice to display no award categories. The dynamic pelada awards read uses the current mask. The command only changes that mask. Award winner rows and season data are independent, and published recaps use their saved contents.
+Pelada award preferences live in `peladas.award_mask` as eight stable bits defined by `AwardType`. The default enables Artilheiro and Garçom. Zero represents an explicit choice to display no award categories. The dynamic pelada awards read uses the current mask. The command only changes that mask. Award winner rows and season data are independent, and published recaps use their saved contents. Artilheiro and Garçom still store session winners. Playmaker is derived from session player statistics, including historical sessions. The period highlights use grouped finalized session statistics and recorded votes, as described in the [API reference](api-peladas.md).
 
 New status-like fields must be Java enums stored with `@Enumerated(EnumType.STRING)`.
 

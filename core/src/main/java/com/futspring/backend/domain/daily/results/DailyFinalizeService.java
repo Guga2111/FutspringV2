@@ -10,6 +10,8 @@ import com.futspring.backend.domain.daily.team.TeamRepository;
 import com.futspring.backend.domain.file.FileUploadService;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.stats.AggregateRebuildService;
+import com.futspring.backend.domain.stats.AwardScores;
+import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.stats.model.DailyAward;
 import com.futspring.backend.domain.stats.model.DailyAwardRepository;
 import com.futspring.backend.domain.stats.model.UserDailyStats;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -64,7 +67,8 @@ public class DailyFinalizeService {
     @Transactional
     public void finalizeDaily(Long id, List<Long> puskasWinnerIds, List<Long> wiltballWinnerIds, String currentUserEmail) {
         User caller = userAuthHelper.getAuthenticatedUser(currentUserEmail);
-        Daily daily = findDaily(id);
+        Daily daily = dailyRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Sessão não encontrada"));
         Pelada pelada = daily.getPelada();
         accessHelper.requireAdmin(pelada, caller);
         subscriptionGuard.requireWritable(pelada);
@@ -193,20 +197,10 @@ public class DailyFinalizeService {
         statsMap.values().forEach(uds -> uds.setWonSession(winningPlayerIds.contains(uds.getUser().getId())));
         userDailyStatsRepository.saveAll(statsMap.values());
 
-        // Artilheiro (top scorer) and Garçom (top assists), ties share the award
-        int maxGoals = statsMap.values().stream().mapToInt(UserDailyStats::getGoals).max().orElse(0);
-        List<User> artilheiroWinners = maxGoals > 0
-                ? statsMap.values().stream().filter(s -> s.getGoals() == maxGoals).map(UserDailyStats::getUser).collect(Collectors.toList())
-                : new ArrayList<>();
-        int maxAssists = statsMap.values().stream().mapToInt(UserDailyStats::getAssists).max().orElse(0);
-        List<User> garcomWinners = maxAssists > 0
-                ? statsMap.values().stream().filter(s -> s.getAssists() == maxAssists).map(UserDailyStats::getUser).collect(Collectors.toList())
-                : new ArrayList<>();
-
         award.setPuskasWinners(puskasWinners);
         award.setWiltballWinners(wiltballWinners);
-        award.setArtilheiroWinners(artilheiroWinners);
-        award.setGarcomWinners(garcomWinners);
+        award.setArtilheiroWinners(automaticWinners(statsMap.values(), AwardType.ARTILHEIRO));
+        award.setGarcomWinners(automaticWinners(statsMap.values(), AwardType.GARCOM));
         dailyAwardRepository.save(award);
 
         aggregateRebuildService.rebuild(pelada, affected);
@@ -215,6 +209,11 @@ public class DailyFinalizeService {
         daily.setFinished(true);
         dailyRepository.save(daily);
         return award;
+    }
+
+    private static List<User> automaticWinners(Collection<UserDailyStats> stats, AwardType type) {
+        return AwardScores.leaders(stats, row -> AwardScores.contributions(row.getGoals(), row.getAssists()).score(type))
+                .stream().map(UserDailyStats::getUser).collect(Collectors.toCollection(ArrayList::new));
     }
 
     private static Map<Long, User> sessionPlayers(List<Team> teamsWithPlayers) {

@@ -470,6 +470,7 @@ class DailyServiceTest {
         when(peladaRepository.findByIdForUpdate(pelada.getId())).thenReturn(Optional.of(pelada));
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(dailyRepository.findById(100L)).thenReturn(Optional.of(scheduledDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(scheduledDaily));
         scheduledDaily.setChampionImage("champion.jpg");
 
         when(dailyResultsService.clearResults(scheduledDaily)).thenReturn(Set.of(member));

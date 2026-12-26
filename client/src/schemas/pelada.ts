@@ -163,3 +163,20 @@ export const peladaSeasonCatalogSchema = z.object({
   seasons: z.array(seasonPeriodSchema),
   hasMore: z.boolean(),
 })
+
+export const peladaAwardsSchema = z.object({
+  totalCategories: z.number().int().nonnegative(),
+  totalAwardsDistributed: z.number().int().nonnegative(),
+  categories: z.array(z.object({
+    type: z.enum(AWARD_TYPES),
+    name: z.string(),
+    description: z.string(),
+    topWinners: z.array(z.object({
+      userId: z.number().int().positive(),
+      username: z.string(),
+      userImage: z.string().nullable(),
+      count: z.number().int().nonnegative(),
+      attendancePercentage: z.number().int().min(0).max(100).optional(),
+    })),
+  })),
+})

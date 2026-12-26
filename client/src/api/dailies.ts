@@ -1,3 +1,4 @@
+import { automaticAwardsSchema } from "@/schemas/daily"
 import apiClient from "./client"
 import type { DailyListItem, DailyDetail, DailyStatus, MatchDTO, TeamDTO } from "@/types/daily"
 
@@ -28,7 +29,7 @@ export async function getDailiesForPelada(peladaId: number): Promise<DailyListIt
 
 export async function getDailyDetail(id: number): Promise<DailyDetail> {
   const response = await apiClient.get<DailyDetail>(`/api/v1/dailies/${id}`)
-  return response.data
+  return { ...response.data, automaticAwards: automaticAwardsSchema.parse(response.data.automaticAwards ?? []) }
 }
 
 export async function createDaily(peladaId: number, data: CreateDailyData): Promise<DailyListItem> {
@@ -102,7 +103,7 @@ export async function finalizeDaily(id: number, puskasWinnerIds: number[], wiltb
     puskasWinnerIds,
     wiltballWinnerIds,
   })
-  return response.data
+  return { ...response.data, automaticAwards: automaticAwardsSchema.parse(response.data.automaticAwards ?? []) }
 }
 
 export async function updateTeamName(dailyId: number, teamId: number, name: string): Promise<TeamDTO> {

@@ -1,5 +1,6 @@
 package com.futspring.backend.domain.stats.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public record PeladaAwardsDTO(
             Long userId,
             String username,
             String userImage,
-            int count) {
+            int count,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer attendancePercentage) {
     }
 }

@@ -193,10 +193,10 @@ export const ranking: RankingDTO[] = members.map((m, i) => ({
 export const awards: PeladaAwards = {
   totalCategories: 2,
   totalAwardsDistributed: 24,
-  categories: [
+  categories: ([
     ["ARTILHEIRO", "Artilheiro", "Mais gols"],
     ["GARCOM", "Garçom", "Mais assistências"],
-  ].map(([type, name, description], c) => ({
+  ] as const).map(([type, name, description], c) => ({
     type,
     name,
     description,
@@ -317,6 +317,7 @@ export const scheduledDaily: DailyDetail = {
   matches: [],
   playerStats: [],
   leagueTable: [],
+  automaticAwards: [],
   award: null,
   startsAt: "2026-11-06T00:00:00.000Z",
   bumps: [{ user: publicUser(members[10]), bumpedBy: publicUser(members[3]), bumpedAt: "2026-11-04T12:00:00.000Z" }],
@@ -339,6 +340,7 @@ export const confirmedDaily: DailyDetail = {
   matches: [],
   playerStats: [],
   leagueTable: [],
+  automaticAwards: [],
   award: null,
   startsAt: "2026-11-06T00:00:00.000Z",
   bumps: [],
@@ -370,6 +372,10 @@ export const liveDaily: DailyDetail = {
   matches: matches.slice(0, 2),
   playerStats: [],
   leagueTable,
+  automaticAwards: [
+    { type: "ARTILHEIRO", score: 2, winnerIds: [1] },
+    { type: "GARCOM", score: 1, winnerIds: [1, 2] },
+  ],
   award: null,
   startsAt: "2026-11-04T17:00:00.000Z",
   bumps: [],
@@ -387,6 +393,7 @@ export const finishedDaily: DailyDetail = {
   matches,
   playerStats,
   leagueTable,
+  automaticAwards: [],
   award: {
     puskasWinnerIds: [3],
     puskasWinnerNames: ["Caio"],
