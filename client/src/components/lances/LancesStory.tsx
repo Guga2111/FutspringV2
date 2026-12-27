@@ -23,11 +23,12 @@ export function LancesReturn({ to, linkRef }: { to: string; linkRef?: Ref<HTMLAn
   )
 }
 
-export function LancesStory({ name, back, scenes, cover, suspended, editionActions, sceneActions }: {
+export function LancesStory({ name, back, scenes, cover, initialStep, suspended, editionActions, sceneActions }: {
   name: string
   back: string
   scenes: LancesScene[]
   cover: Cover | null
+  initialStep: number
   suspended: boolean
   editionActions?: ReactNode
   sceneActions: (scene: LancesScene) => ReactNode
@@ -39,7 +40,7 @@ export function LancesStory({ name, back, scenes, cover, suspended, editionActio
   const { url: coverUrl, ref: coverRef } = useImageUrl(cover?.image)
   const last = scenes.length - 1
   const durations = scenes.map(({ award }) => award ? 7500 + (award.winners.length - 1) * 2200 : 6000)
-  const { step, percent, track, reducedMotion, playing, setPlaying, move, seek } = useLancesPlayback(last, held, suspended, durations)
+  const { step, percent, track, reducedMotion, playing, setPlaying, move, seek } = useLancesPlayback(initialStep, last, held, suspended, durations)
   const scene = scenes[step]
 
   useLayoutEffect(() => backLink.current?.focus({ preventScroll: true }), [])

@@ -21,8 +21,8 @@ function isHidden() {
   return document.hidden
 }
 
-export function useLancesPlayback(last: number, held: boolean, suspended: boolean, durations: number[]) {
-  const [position, setPosition] = useState(0)
+export function useLancesPlayback(initialStep: number, last: number, held: boolean, suspended: boolean, durations: number[]) {
+  const [position, setPosition] = useState(initialStep)
   const [playing, setPlaying] = useState(false)
   const reducedMotion = useSyncExternalStore(subscribeToMotion, prefersReducedMotion)
   const hidden = useSyncExternalStore(subscribeToVisibility, isHidden)

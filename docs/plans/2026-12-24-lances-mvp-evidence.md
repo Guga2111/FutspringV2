@@ -401,3 +401,32 @@ For the local browser, the dev initializer populated accounts and the pelada bef
 ### Differential review
 
 Trail of Bits `differential-review` revision `149d7b21f4067765b82e67029730b42d228ef4b4` covered the season capture, existing member and draft gates, tenant scope, private media and admin write boundaries. The scope produced no confirmed findings. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_316.md` records the compared refs and validation limits.
+
+## #317 — Sharing the Lances recap and awards
+
+The starting HEAD, merge base and remote integration target matched the coordinator's confirmed SHA, `458b1c834382492647b1dc9226bcc52b4ccf242f`. The [approved design](2026-12-26-lances-compartilhamento-design.md) uses the coordinator's 375 and 1280 px reference. The published edition opens a share dialog from the current scene. Feed and Story render a 1080 × 1350 or 1080 × 1920 PNG from the same source as the preview. The edition cover and portraits use their saved crops. The summary displays shortened names when the full list would be unreadable. The accessible preview description, share text and individual cards preserve full names and per-winner values.
+
+The current member's season snapshot and existing private image reads supply the data. Sharing uses an in-memory image file, a download, WhatsApp text, or the clipboard. The copy action provides a selectable field if clipboard access fails. A native cancellation leaves the dialog open without an error. A link keeps the edition, card and format; the edition and image requests still require the original permissions. A draft never exposes the share dialog, including when an admin opens a direct link.
+
+| Command | Result |
+| --- | --- |
+| `MAVEN_OPTS=-Xmx512m JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw -o test` in `core/` | 1,322 passed, zero failures, errors or skips. PostgreSQL 17.12 ran 30 Flyway schema and HTTP tests and 26 migration-data tests. The first attempt in the default sandbox could not start Tomcat or access Docker. The run with local socket access passed. |
+| `bun run lint && bun run build && bun run test` and `bunx tsc -p e2e/tsconfig.json` in `client/` | 591 Vitest cases in 64 files, including the eight award types, joint and individual selection, attendance, Playmaker composition and link validation. Lint and build passed with existing TanStack React Compiler and Vite warnings. |
+| Official Playwright 1.64.1 Docker image on `linux/amd64`, Vite preview and `playwright test --grep "[Ll]ances" --workers=2 --timeout=90000` | All 24 cases passed. Four new Feed/Story snapshots were reviewed at both widths. The new flows verify PNG dimensions and download, exact shared link, missing photo with profile fallback, native cancellation, unsupported native sharing, PNG failure with copy fallback, and draft gates. |
+| `python3 scripts/check-docs-links.py`, `git diff --check` and Impeccable detector | 94 Markdown files, zero broken links, no whitespace errors and an empty detector result for the changed UI. |
+
+### Dark browser matrix
+
+`/validar-ui` used playwright-cli with Chromium, the local API, PostgreSQL 17.12, Redis and synthetic users. Captures are in the ignored `output/playwright/lances-317/` directory.
+
+| State | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| Admin sharing a published edition | Summary preview at Feed dimensions, individual Playmaker at Story dimensions, saved photo crop, clipboard copy and exact link, Escape and button focus return, paused clock and original scene on close. No horizontal overflow. | Same checks. The preview and actions are side by side. |
+| Published link as a member | Link opens the exact award and shows the stored presence percentage, using the available profile image. | Same. |
+| Direct draft link | Admin sees the draft preview without any share action. Member sees “Edição indisponível.” | Same. |
+
+The matrix excluded the existing SockJS unload message and the unauthenticated refresh during sign-in. Playback state was checked with screenshot animations enabled because Playwright's disabled-animation screenshots finish the finite progress animation. Native cancellation was exercised with a browser API stub in the regression suite. Delivery through an operating-system share sheet or WhatsApp was outside this local validation.
+
+### Differential review
+
+Trail of Bits `differential-review` revision `149d7b21f4067765b82e67029730b42d228ef4b4` covered the published-edition restriction, link parameters, role and season scope, authenticated image reads, local export lifetime, clipboard and WhatsApp boundaries. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_317.md`. No backend, API, database or migration changes are required.

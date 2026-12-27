@@ -31,7 +31,7 @@
 | `/pelada/:id/membros` | `PeladaMembersPage` | private | member rows grouped by membership type, filters, member actions and bulk selection (admins), invite |
 | `/pelada/:id/sessoes` | `PeladaSessionsPage` | private | next session and history by month or as a gallery of finished sessions |
 | `/pelada/:id/ranking` | `PeladaRankingPage` | private | podium of the sorted stat and the J V G A table with the caller's row and a season selector shared with Prêmios; compare players, player history and attendance ranking |
-| `/pelada/:id/lances` and `/pelada/:id/lances/:seasonId` | `LancesPage` | members; draft content requires admin | edition history and admin appearance editor, dedicated scene viewer for a published edition or admin preview, with publication and highlight photo editing |
+| `/pelada/:id/lances` and `/pelada/:id/lances/:seasonId` | `LancesPage` | members; draft content requires admin | edition history and admin appearance editor, dedicated scene viewer for a published edition or admin preview, with publication, highlight photo editing and sharing for published editions |
 | `/pelada/:id/premios` | `PeladaAwardsPage` | private | the award categories, each with its leader and the next winners |
 | `/pelada/:id/financeiro` (`/:listId`) | `PeladaFinancePage` | private | the finance area, optionally with one collection open ([finance.md](finance.md)) |
 | `/pelada/:id/financeiro/:listId/paguei` | `FinanceQuickReportPage` | private | the WhatsApp quick payment report, outside the pelada layout |
@@ -68,6 +68,7 @@ What the code of each page must keep doing; most of it is coupled to the backend
 
 **Auth and public links**
 
+- `/pelada/:id/lances/:seasonId?cartao=…&formato=…` opens a published edition in its share dialog after the existing membership and summary requests succeed. The card value is `resumo`, the award type, or the award type and winner joined by a colon. Identified winners use their user ID. Closing removes the two parameters and returns focus to Compartilhar without restarting the story. The current snapshot determines which card values are available.
 - `/auth`: switching `?tab` via the underlined tabs or bottom prompt replaces the history entry, keeps `returnTo`, and drops `expired=1` when switching to registration; `?expired=1` shows "Sua sessão expirou". Login returns to the full local `returnTo` or `location.state.from` (path, query and hash), never an external destination (`utils/authReturn.ts`). Registration never logs in: it opens `/verification-email`. The terms checkbox is required and the request sends `termsVersion: LEGAL_VERSION`; an outdated version (409), a wrong password or an e-mail in use land on the form's root `Alert`.
 - `/forgot-password` shows the same text whether or not the account exists; the sent state is `formState.isSubmitSuccessful`.
 - `/reset-password`: success logs out the local session (the backend revoked every token) and goes to `/auth?tab=login`; without `token`, "Link incompleto".

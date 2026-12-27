@@ -100,3 +100,8 @@ Don't introduce these. Numbers are shared by the whole frontend ([index](convent
 | 15 | Importing `axios` or calling `fetch` outside `src/api` | Add a function to an `api/*` module | — |
 | 16 | Hardcoding the backend URL | `import.meta.env.VITE_API_URL` through `apiClient` | — |
 | 18 | Status/position magic strings compared across components | Union types + `Record` maps in `types/` | — |
+
+
+### Lances share files
+
+The published season snapshot supplies all text and scores. The share dialog draws the preview and PNG from the same canvas and uses the account-scoped private image subscriptions for the cover and portraits. The exporter keeps each blob URL subscribed through image loading and cancels pending work when the card changes or closes. The image falls back to the profile portrait or initials when a saved portrait is unavailable. The generated PNG is held in memory for native sharing or download until the card changes or the dialog closes. A copied link authenticates through the regular edition page and carries only the selection and format. No photo URLs are included.
