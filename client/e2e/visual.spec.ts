@@ -928,6 +928,8 @@ test("Lances highlight photos preserve a tied winner's crop and preview target",
     })
   })
 
+  const artilheiro = page.getByRole("navigation", { name: "Cenas do Lances" }).getByRole("button", { name: "Artilheiro" })
+  await artilheiro.click()
   const trigger = page.getByRole("button", { name: "Editar fotos de Artilheiro" })
   await trigger.click()
   const panel = page.getByRole("dialog", { name: "Fotos dos destaques" })
@@ -959,6 +961,7 @@ test("Lances highlight photos preserve a tied winner's crop and preview target",
 
   removed = true
   await page.reload()
+  await artilheiro.click()
   await trigger.click()
   await expect(panel.getByText("Foto indisponível · seleção automática")).toBeVisible()
   await tied.getByRole("button", { name: "Mais fotos e recorte" }).click()
@@ -1471,4 +1474,126 @@ test("admin: a pending payment response stays on its own pelada", async ({ page 
   } finally {
     releasePayment()
   }
+})
+
+test("Lances renders the complete story and keeps the controls reachable", async ({ page }) => {
+  const photo = { image: "visual-home-champions.webp", x: 45, y: 62, zoom: 125 }
+  const longName = "Ana Carolina de Albuquerque Nascimento da Silva"
+  const unmatched = await open(page, `${PELADA}/lances/2`, true, "h1", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/summary`, (route) => route.fulfill({ json: {
+      ...lancesSummary,
+      title: "Nossa temporada de muito futebol", cover: photo,
+      awards: [
+        ...lancesSummary.awards,
+        { type: "PLAYMAKER", winners: [
+          { ...lancesSummary.awards[0].winners[0], username: longName, photo, playmaker: { goals: 12, assists: 9 } },
+          { ...lancesSummary.awards[0].winners[1], profileImage: photo.image, playmaker: { goals: 13, assists: 8 } },
+          { ...lancesSummary.awards[0].winners[1], userId: 4, username: "Bernardo", playmaker: { goals: 10, assists: 11 } },
+        ] },
+        { type: "GARCOM", winners: [] },
+      ],
+    } })))
+  const navigation = page.getByRole("navigation", { name: "Cenas do Lances" })
+  const scene = page.locator(".lances-stage")
+  const back = page.getByRole("link", { name: "Voltar" })
+  await expect(back).toBeFocused()
+  await expect(back).toHaveCSS("text-decoration-line", "underline")
+  await expect(scene.locator("img")).toBeVisible()
+  await page.keyboard.press("ArrowRight")
+  await expect(scene.getByRole("heading")).toContainText("20 sessões")
+  await expect(scene.getByText("84 partidas na temporada.")).toBeVisible()
+  await page.getByRole("button", { name: "Avançar" }).click()
+  await expect(scene.getByRole("heading")).toContainText("227 gols")
+  await navigation.getByRole("button", { name: "Recorde de gols no mês" }).click()
+  await expect(scene.getByText("novembro de 2025")).toBeVisible()
+  await navigation.getByRole("button", { name: "Recorde de jogadores no mês" }).click()
+  await expect(scene.getByText("maio de 2025")).toBeVisible()
+  await expect(scene.getByText("novembro de 2025")).toBeVisible()
+  await navigation.getByRole("button", { name: "Mais presente" }).click()
+  await expect(scene.getByText("90% de presença")).toBeVisible()
+  await expect(navigation.getByRole("button", { name: "Garçom" })).toHaveCount(0)
+  await navigation.getByRole("button", { name: "Playmaker" }).click()
+  await expect(scene.getByRole("listitem")).toHaveCount(3)
+  await expect(scene.getByText(longName)).toBeVisible()
+  await expect(scene.getByText("12 gols + 9 assistências")).toBeVisible()
+  await expect(scene.getByText("21 participações em gols")).toHaveCount(3)
+  await expect(scene.locator('img[style*="scale(1.25)"]')).toBeVisible()
+  await expect(scene.locator("img")).toHaveCount(2)
+  expect(await scene.evaluate((el) => {
+    const seal = el.querySelector(".lances-seal")?.getBoundingClientRect()
+    return seal && Array.from(el.querySelectorAll("img")).every((image) => {
+      const portrait = image.closest("figure")?.getBoundingClientRect()
+      return portrait && (seal.right <= portrait.left || seal.left >= portrait.right || seal.bottom <= portrait.top)
+    })
+  })).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width)
+  await settle(page)
+  await expect(page).toHaveScreenshot("lances-story-playmaker.png", { fullPage: true })
+  await navigation.getByRole("button", { name: "Apito final" }).click()
+  await expect(scene.getByRole("heading")).toContainText("Até a próxima")
+  await page.getByRole("button", { name: "Rever" }).click()
+  await expect(scene.getByRole("heading")).toContainText("Nossa temporada de muito futebol")
+  await expect(page.getByRole("button", { name: "Pausar" })).toHaveCount(0)
+  await back.focus()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(`${PELADA}/lances`)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances holds its playback time during gestures, tab changes and overlays", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await open(page, `${PELADA}/lances/2`, true, "h1")
+  const stage = page.locator(".lances-stage")
+  const indicator = page.locator('[role="progressbar"] > div')
+  const playbackTime = () => indicator.evaluate((el) => Number(el.getAnimations()[0]?.currentTime))
+  const playbackState = () => indicator.evaluate((el) => el.getAnimations()[0]?.playState)
+  await page.getByRole("button", { name: "Dar o play" }).click()
+  await expect.poll(playbackTime).toBeGreaterThan(100)
+  const box = await stage.boundingBox()
+  if (!box) throw new Error("Cena sem área de gesto")
+  await page.mouse.move(box.x + box.width * 0.6, box.y + 100)
+  await page.mouse.down()
+  await expect.poll(playbackState).toBe("paused")
+  const heldAt = await playbackTime()
+  await expect.poll(playbackTime).toBe(heldAt)
+  await page.mouse.up()
+  await expect.poll(playbackTime).toBeGreaterThan(heldAt)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.2, box.y + 100)
+  await page.mouse.up()
+  await expect(stage.getByRole("heading")).toContainText("227 gols")
+
+  async function setHidden(hidden: boolean) {
+    await page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value })
+      document.dispatchEvent(new Event("visibilitychange"))
+    }, hidden)
+  }
+  await setHidden(true)
+  await expect.poll(playbackState).toBe("paused")
+  const hiddenAt = await playbackTime()
+  await setHidden(false)
+  await expect.poll(playbackTime).toBeGreaterThan(hiddenAt)
+
+  await page.getByRole("navigation", { name: "Cenas do Lances" }).getByRole("button", { name: "Artilheiro" }).click()
+  await expect.poll(playbackTime).toBeGreaterThan(100)
+  await page.getByRole("button", { name: "Pausar" }).click()
+  await expect.poll(playbackState).toBe("paused")
+  const pausedAt = await playbackTime()
+  const edit = page.getByRole("button", { name: "Editar fotos de Artilheiro" })
+  await edit.click()
+  await expect(page.getByRole("dialog", { name: "Fotos dos destaques" })).toBeVisible()
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("Escape")
+  await expect(edit).toBeFocused()
+  await expect(page.getByRole("button", { name: "Continuar" })).toBeVisible()
+  await expect.poll(playbackTime).toBe(pausedAt)
+  await page.getByRole("button", { name: "Continuar" }).click()
+  await edit.click()
+  await expect.poll(playbackState).toBe("paused")
+  const overlayAt = await playbackTime()
+  await page.keyboard.press("Escape")
+  await expect.poll(playbackTime).toBeGreaterThan(overlayAt)
+  await indicator.evaluate((el) => el.getAnimations()[0]?.finish())
+  await expect(stage.getByText("90% de presença")).toBeVisible()
 })

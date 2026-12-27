@@ -923,6 +923,7 @@ class FlywayMigrationTest {
         seedSummaryPlayer(lastDay, id, 0, 1);
         seedSummaryPlayer(lastDay, member, 1, 1);
         seedSummaryPlayer(lastDay, outsider, 0, 0);
+        jdbcTemplate.update("UPDATE user_daily_stats SET assists = 3 WHERE daily_id = ? AND user_id = ?", lastDay, member);
         long award = jdbcTemplate.queryForObject("INSERT INTO daily_awards (daily_id) VALUES (?) RETURNING id",
                 Long.class, january);
         jdbcTemplate.update("INSERT INTO daily_award_puskas (daily_award_id,user_id) VALUES (?,?),(?,?)",
@@ -952,12 +953,17 @@ class FlywayMigrationTest {
                 .andExpect(jsonPath("$.awards.length()").value(8))
                 .andExpect(jsonPath("$.awards[0].type").value("ARTILHEIRO"))
                 .andExpect(jsonPath("$.awards[0].winners[*].count").value(contains(2, 2)))
+                .andExpect(jsonPath("$.awards[2].type").value("PLAYMAKER"))
+                .andExpect(jsonPath("$.awards[2].winners[0].count").value(5))
+                .andExpect(jsonPath("$.awards[2].winners[0].playmaker.goals").value(2))
+                .andExpect(jsonPath("$.awards[2].winners[0].playmaker.assists").value(3))
                 .andExpect(jsonPath("$.awards[3].type").value("PUSKAS"))
                 .andExpect(jsonPath("$.awards[3].winners[*].count").value(contains(1, 1)))
                 .andExpect(jsonPath("$.awards[6].winners[0].attendancePercentage").value(75))
                 .andReturn().getResponse().getContentAsString();
 
         jdbcTemplate.update("UPDATE matches SET team1score = 20 WHERE daily_id = ?", lastDay);
+        jdbcTemplate.update("UPDATE user_daily_stats SET assists = 0 WHERE daily_id = ? AND user_id = ?", lastDay, member);
         jdbcTemplate.update("UPDATE peladas SET award_mask = 0 WHERE id = ?", id);
         NOW.set(Instant.parse("2027-01-01T03:00:00Z"));
         renewalService.closeAndRenewSeasons();

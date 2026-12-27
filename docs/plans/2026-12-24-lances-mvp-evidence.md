@@ -375,3 +375,29 @@ The starting HEAD, merge base and remote integration tip matched the coordinator
 Trail of Bits `differential-review` at `149d7b21f4067765b82e67029730b42d228ef4b4` covers metadata visibility, the history and summary, and authenticated cover reads. No confirmed findings in the reviewed scope. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_315.md`.
 
 The change needs no migration. The new client accepts responses that omit `lancesEdition`, so the banner appears after the API that supplies the field is deployed. The crop applies to responsive frames with different aspect ratios. Production-size data and production rollout were outside local validation. The standard backend, frontend and docs CI workflows target `dev` and `main`.
+
+## #316 — Navigable Lances edition
+
+The initial HEAD, merge base and confirmed remote integration tip matched `be95e4eee3baef99168b1cb0b04d803242ebcbe3`. Remote `main` was `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. The [approved design](2026-12-26-lances-experiencia-design.md) uses direction A for the edition viewer. The same snapshot derives the scene sequence and retains every tied month and winner. The edition cover and chosen portrait crops use the authenticated image loader. The Playmaker split comes from the season aggregates at capture. Existing snapshots retain the total and omit the split when it was never captured. V26–V34 match the integration branch byte for byte. This change requires no migration.
+
+### Checks
+
+| Command | Result |
+| --- | --- |
+| `MAVEN_OPTS=-Xmx512m JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw -o test` in `core/` | 1,322 tests passed with zero failures, errors or skips. PostgreSQL 17.12 ran 30 schema and HTTP cases and 26 migration-data cases. Coverage includes captured Playmaker composition, immutable totals after source edits, draft and membership gates, foreign photos, anonymization and older snapshots. |
+| `./mvnw -o -Dtest=ContractSnapshotTest,FlywayMigrationTest#seasonSummaryCapturesScopedTotalsAndTiesAtLocalClosureAndSurvivesRenewal -Dcontract.update=true test` | 93 passed. Reviewed the single intended response golden update. |
+| `bun run lint && bun run build && bun run test` in `client/` | Passed with 588 Vitest cases in 63 files. The existing TanStack React Compiler and Vite warnings remain. |
+| Playwright 1.64.1 Docker image for `linux/amd64`, Vite preview of the isolated production build, `playwright test --grep "[Ll]ances" --workers=2 --timeout=90000` | 18 passed across the two dark viewports. The four preview and Playmaker snapshots were regenerated and compared successfully after the final stamp adjustment. |
+| `python3 scripts/check-docs-links.py`, `git diff --check`, `impeccable detect --json` | 93 Markdown files, zero broken links, zero whitespace errors and an empty design detector result. |
+
+### Browser matrix
+
+`/validar-ui` exercised the local API, PostgreSQL 17.12, Redis and synthetic users in Chromium with dark media at 375 × 812 and 1280 × 800. Captures are in `output/playwright/lances-316/`. Both widths were checked for horizontal overflow, an underlined return link, visible keyboard focus, manual controls and arrows, both record types, tied portraits and values, long names, preserved crop, attendance percentage, Playmaker composition, replay, an empty edition, and admin and member access to a draft. The gesture held and released the same animation position, and horizontal mouse and touch swipes advanced the viewer. The visibility test dispatches a visibility change, while the photo editor exercises the same suspension input reserved for the share integration in #317. There is no share UI in this task. The browser console check excludes the known SockJS unload message and the unauthenticated refresh during sign-in.
+
+Text and controls use the existing dark tokens. Measured contrast ratios are 16.20:1 for foreground on the scene base, 11.64:1 for Volt on the scene base, 10.38:1 for Amber on the scene base, 13.06:1 and 11.65:1 for dark text on the two accent fills, and 3.64:1 for the empty progress track against its footer.
+
+For the local browser, the dev initializer populated accounts and the pelada before encountering a detached entity when seeding matches. The matrix used the existing synthetic accounts and a scoped SQL fixture on a disposable database, with the initializer disabled on restart. The containerized visual suite uses the checked production bundle to avoid the Vite build timeout under `linux/amd64` emulation.
+
+### Differential review
+
+Trail of Bits `differential-review` revision `149d7b21f4067765b82e67029730b42d228ef4b4` covered the season capture, existing member and draft gates, tenant scope, private media and admin write boundaries. The scope produced no confirmed findings. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_316.md` records the compared refs and validation limits.

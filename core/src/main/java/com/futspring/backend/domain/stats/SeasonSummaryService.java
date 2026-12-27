@@ -11,6 +11,7 @@ import com.futspring.backend.domain.pelada.dto.PeladaSeasonSummaryDTO;
 import com.futspring.backend.domain.pelada.summary.LancesHighlightPhoto;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary.MonthlyRecord;
+import com.futspring.backend.domain.pelada.summary.SeasonSummary.Playmaker;
 import com.futspring.backend.domain.stats.dto.PeladaAwardsDTO.AwardWinnerDTO;
 import com.futspring.backend.domain.stats.model.UserDailyStatsRepository;
 import com.futspring.backend.domain.user.User;
@@ -30,6 +31,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -50,12 +52,21 @@ public class SeasonSummaryService {
         long peladaId = pelada.getId();
         var results = dailies.summarizeSeasonByMonth(peladaId, seasonId);
         var players = stats.countSeasonPlayersByMonth(peladaId, seasonId);
-        var categories = awards.calculate(pelada, seasonId).categories().stream()
-                .map(category -> new SeasonSummary.Award(AwardType.valueOf(category.type()),
-                        AwardScores.leaders(category.topWinners(), AwardWinnerDTO::count).stream()
-                                .map(winner -> new SeasonSummary.Winner(
-                                        winner.userId(), winner.count(), winner.attendancePercentage()))
-                                .toList()))
+        var calculation = awards.calculate(pelada, seasonId);
+        var totals = calculation.totals().stream().collect(Collectors.toMap(
+                UserDailyStatsRepository.SeasonTotals::getUserId, Function.identity()));
+        var categories = calculation.awards().categories().stream()
+                .map(category -> {
+                    var type = AwardType.valueOf(category.type());
+                    var leaders = AwardScores.leaders(category.topWinners(), AwardWinnerDTO::count);
+                    return new SeasonSummary.Award(type, leaders.stream().map(winner -> {
+                        var row = totals.get(winner.userId());
+                        var playmaker = type == AwardType.PLAYMAKER
+                                ? new Playmaker(row.getGoals(), row.getAssists()) : null;
+                        return new SeasonSummary.Winner(
+                                winner.userId(), winner.count(), winner.attendancePercentage(), playmaker);
+                    }).toList());
+                })
                 .toList();
 
         // dailyDate is already civil time in the pelada, including preseason sessions linked to this season.
@@ -113,12 +124,12 @@ public class SeasonSummaryService {
                                                           LancesHighlightPhoto selection, Set<String> available) {
         if (profile == null) {
             return new PeladaSeasonSummaryDTO.Winner(null, "Jogador removido", winner.count(),
-                    winner.attendancePercentage(), null, null, false);
+                    winner.attendancePercentage(), null, null, false, winner.playmaker());
         }
         boolean unavailable = selection != null && !available.contains(selection.image());
         var photo = selection == null || unavailable ? null
                 : new LancesCoverDTO(selection.image(), selection.x(), selection.y(), selection.zoom());
         return new PeladaSeasonSummaryDTO.Winner(profile.getId(), profile.getUsername(), winner.count(),
-                winner.attendancePercentage(), profile.getImage(), photo, unavailable);
+                winner.attendancePercentage(), profile.getImage(), photo, unavailable, winner.playmaker());
     }
 }

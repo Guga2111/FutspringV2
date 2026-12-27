@@ -26,7 +26,7 @@ import { CreateSessionDialog } from "@/components/pelada/sessions/CreateSessionD
 import { SetPlayerStarsDialog } from "@/components/pelada/members/SetPlayerStarsDialog"
 import { SUBSCRIPTION_NOTICE_ID, SubscriptionNotice } from "@/components/pelada/SubscriptionNotice"
 import { isWritable } from "@/utils/subscription"
-import { areaFromPath, areaPath, PELADA_AREAS, peladaRole } from "@/utils/peladaAreas"
+import { areaFromPath, areaPath, isLancesEditionPath, PELADA_AREAS, peladaRole } from "@/utils/peladaAreas"
 import { createIntent, isChatPath } from "@/utils/mobileNav"
 import { cn } from "@/lib/utils"
 
@@ -45,6 +45,7 @@ export default function PeladaDetailPage() {
   const navigate = useNavigate()
   const { pathname } = location
   const chat = isChatPath(pathname)
+  const lancesEdition = isLancesEditionPath(pathname)
   const area = areaFromPath(pathname) ?? "overview"
   // these areas write their own header into the layout's slot (the overview's banner holds its own h1)
   const ownHeader = area === "ranking" || area === "awards"
@@ -133,12 +134,14 @@ export default function PeladaDetailPage() {
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <h2 className="mb-2 text-xl font-semibold">Acesso negado</h2>
         <p className="text-muted-foreground">Você não faz parte desta pelada.</p>
+        {lancesEdition && <Button asChild variant="link"><Link to="/peladas">Voltar para Peladas</Link></Button>}
       </div>
     )
   } else if (!pelada) {
     content = (
       <div className="flex items-center justify-center py-24">
         <p className="text-muted-foreground">Pelada não encontrada.</p>
+        {lancesEdition && <Button asChild variant="link"><Link to="/peladas">Voltar para Peladas</Link></Button>}
       </div>
     )
   } else {
@@ -168,6 +171,9 @@ export default function PeladaDetailPage() {
       openHistory,
       runBulkAction,
       headerSlot: ownHeader ? headerSlot : null,
+    }
+    if (lancesEdition) {
+      return <Suspense fallback={<DetailSkeleton />}><Outlet context={workspace} /></Suspense>
     }
     // the area's main action sits in the header, at the right of the title (admins only)
     const headerAction =

@@ -19,6 +19,9 @@ public record SeasonSummary(
     public record Award(AwardType type, List<Winner> winners) {
     }
 
-    public record Winner(Long userId, int count, Integer attendancePercentage) {
+    public record Winner(Long userId, int count, Integer attendancePercentage, Playmaker playmaker) {
+    }
+
+    public record Playmaker(long goals, long assists) {
     }
 }
