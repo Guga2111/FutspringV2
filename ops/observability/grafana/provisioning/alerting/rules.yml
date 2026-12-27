@@ -1,6 +1,7 @@
 # Alert rules of the Futspring API, evaluated by Grafana every minute and sent to Telegram (policies.yml).
 # Each rule: A = an instant query, C = the threshold on A (the condition). Edit here and redeploy: provisioned rules
-# are read-only in the UI. No "$" in the annotations: provisioning expands $VARS from the environment.
+# are read-only in the UI. No "$" in the annotations: provisioning expands $VARS from the environment
+# (a label is {{ .Labels.name }}).
 # Table and how to silence one: README.md → Alerts.
 apiVersion: 1
 
@@ -444,6 +445,9 @@ groups:
           project: oriens
         annotations:
           summary: "A API do Oriens não responde ao Prometheus há 2 minutos (container oriens-api parado, travado ou fora da rede observability). Runbook: Guga2111/Oriens docs/runbook.md (Oriens #158)."
+      # A count, not a ratio: with one user there is almost no traffic. An error series is born with value 1, which
+      # increase() alone ignores, so the total is 0 while the API is up without errors. A failed scrape (up = 0) adds
+      # no zero: it would look like a counter reset. 2.5 = "3 or more": increase() extrapolates 2 errors to about 2.1.
       - uid: oriens-http-5xx
         title: Oriens erros 5xx
         condition: C
@@ -453,7 +457,7 @@ groups:
             datasourceUid: prometheus
             model:
                 refId: A
-                expr: "(sum(rate(http_server_requests_seconds_count{job=\"oriens-api\", application=\"oriens-api\", outcome=\"SERVER_ERROR\"}[5m])) or vector(0)) / sum(rate(http_server_requests_seconds_count{job=\"oriens-api\", application=\"oriens-api\"}[5m])) and on() sum(rate(http_server_requests_seconds_count{job=\"oriens-api\", application=\"oriens-api\"}[5m])) >= 0.05"
+                expr: "increase((sum(http_server_requests_seconds_count{job=\"oriens-api\", application=\"oriens-api\", outcome=\"SERVER_ERROR\"}) or 0 * sum(up{job=\"oriens-api\"} == 1))[10m:30s])"
                 instant: true
                 range: false
           - refId: C
@@ -463,14 +467,108 @@ groups:
                 type: threshold
                 expression: A
                 conditions:
-                  - evaluator: { type: gt, params: [0.02] }
-        for: 5m
+                  - evaluator: { type: gt, params: [2.5] }
+        for: 0s
         noDataState: OK
         execErrState: Error
         labels:
           project: oriens
         annotations:
-          summary: "Mais de 2% das requisições da API do Oriens terminaram em 5xx nos últimos 5 minutos (com ao menos 0,05 req/s). Loki: {container=\"oriens-api\"}."
+          summary: "A API do Oriens respondeu 3 ou mais erros 5xx nos últimos 10 minutos. Loki: {container=\"oriens-api\"}."
+
+  # Oriens scheduled jobs (ScheduledJobMetrics in Guga2111/Oriens, Oriens #172). The job name is in exported_job: "job"
+  # is the scrape job (honor_labels is off). One alert per job; the annotations read .Labels, which needs no "$".
+  # With the API down there are no series, so only "Oriens API fora" fires.
+  - orgId: 1
+    name: oriens-scheduler
+    folder: Oriens
+    interval: 1m
+    rules:
+      # In the first 15 minutes of the process the counter itself is the count: a job that fails before the first
+      # scrape is born with 1, which increase() ignores.
+      - uid: oriens-scheduler-failed
+        title: Oriens tarefa agendada falhou
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "max by (exported_job) ((oriens_scheduler_failures_total{job=\"oriens-api\"} and on(instance) (time() - process_start_time_seconds{job=\"oriens-api\"} < 900)) or increase(oriens_scheduler_failures_total{job=\"oriens-api\"}[15m]))"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [0] }
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "A tarefa agendada {{ .Labels.exported_job }} do Oriens falhou nos últimos 15 minutos. Loki: {container=\"oriens-api\"}."
+      # The last success is 0 after a restart, so the delay counts from the process start until the first success.
+      - uid: oriens-scheduler-late
+        title: Oriens tarefa agendada atrasada
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "time() - clamp_min(max by (exported_job) (oriens_scheduler_last_success_seconds{job=\"oriens-api\", exported_job=~\"financial-recurring-entries|notification-upcoming-reminders|picture-deletions\"}), scalar(max(process_start_time_seconds{job=\"oriens-api\"})))"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [900] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "A tarefa agendada {{ .Labels.exported_job }} do Oriens está há mais de 15 minutos sem sucesso (roda a cada 1 ou 5 minutos). Loki: {container=\"oriens-api\"}."
+      # Ignored while 0 (no run since the restart). The weekly entertainment jobs only have the failure rule.
+      - uid: oriens-scheduler-daily-late
+        title: Oriens tarefa diária atrasada
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+                refId: A
+                expr: "time() - (max by (exported_job) (oriens_scheduler_last_success_seconds{job=\"oriens-api\", exported_job=\"notification-overdue-reminders\"}) > 0)"
+                instant: true
+                range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+                refId: C
+                type: threshold
+                expression: A
+                conditions:
+                  - evaluator: { type: gt, params: [93600] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: oriens
+        annotations:
+          summary: "A tarefa diária {{ .Labels.exported_job }} do Oriens (8h de Recife) está há mais de 26 horas sem sucesso. Loki: {container=\"oriens-api\"}."
 
   # Oriens daily backup (Guga2111/Oriens ops/backup, Oriens #157), kept only on the VPS in
   # /var/backups/oriens (the weekly Hostinger snapshot is the only off-VPS copy). Textfile metrics written by

@@ -19,14 +19,17 @@ for group in groups:
         if uid in expressions:
             raise ValueError(f"Duplicate Grafana alert UID: {uid}")
         expressions[uid] = rule["data"][0]["model"]["expr"]
-# Futspring cases name the rule without its prefix; the Oriens backup cases (Oriens #157) likewise.
+# Cases name the rule without its prefix. A case is [name, rule, series, expected] or, for series that change over time
+# (promtool notation, one sample per minute), [name, rule, series, expected, eval_time]. "expected" is one unlabelled
+# value or an object of label set -> value; {} means that the query returns nothing.
 cases = [
-    (name, prefix + suffix, series, expected)
+    (name, prefix + suffix, series, expected, *(at or ["0m"]))
     for prefix, file in (("futspring-", "alerts.cases.json"), ("oriens-", "oriens-alerts.cases.json"))
-    for name, suffix, series, expected in json.loads(Path(__file__).with_name(file).read_text())
+    for name, suffix, series, expected, *at in json.loads(Path(__file__).with_name(file).read_text())
 ]
 tests = []
-for name, uid, series, expected in cases:
+for name, uid, series, expected, eval_time in cases:
+    samples = expected if isinstance(expected, dict) else {"{}": expected}
     tests.append(
         {
             "name": name,
@@ -37,8 +40,11 @@ for name, uid, series, expected in cases:
             "promql_expr_test": [
                 {
                     "expr": expressions[uid],
-                    "eval_time": "0m",
-                    "exp_samples": [{"labels": "{}", "value": expected}],
+                    "eval_time": eval_time,
+                    "exp_samples": [
+                        {"labels": labels, "value": value}
+                        for labels, value in samples.items()
+                    ],
                 }
             ],
         }

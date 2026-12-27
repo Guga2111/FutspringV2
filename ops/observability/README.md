@@ -166,11 +166,33 @@ the UI: change the YAML and redeploy (the workflow restarts Grafana, which reads
   label) and counts nothing. Checked only on the VPS (cAdvisor sees no containers on Docker Desktop / OrbStack):
   after a deploy, `changes(container_start_time_seconds{name="futspring_api"}[15m])` in Explore should be 0.
 - **Silence** one (maintenance, a known issue): Alerting → Silences → New silence, matcher `alertname = Disco`.
-- Annotations have no `$`: provisioning expands `$VARS` from the environment (it would eat `{{ $labels }}`).
+- Annotations have no `$`: provisioning expands `$VARS` from the environment (it would eat `{{ $labels }}`). To put a
+  label in the message, use `{{ .Labels.name }}`, the same data without a `$`.
 
-**Oriens** (folder **Oriens**, same Telegram policy): *Oriens API fora* (`up{job="oriens-api"} < 1`, no data
-counts as down, 2 min) and *Oriens erros 5xx* (`application="oriens-api"`, > 2% over 5 min with ≥ 0.05 req/s,
-5 min). The Oriens disk (`/opt/oriens-uploads`, images) is on the host filesystems covered by *Disco*.
+**Oriens** (folder **Oriens**, same Telegram policy):
+
+| Rule | Condition | For |
+|------|-----------|-----|
+| Oriens API fora | `up{job="oriens-api"} < 1` (no data counts as down) | 2 min |
+| Oriens erros 5xx | 3 or more `outcome="SERVER_ERROR"` responses in 10 min, with no minimum traffic | — |
+| Oriens tarefa agendada falhou | `oriens_scheduler_failures_total` grew in 15 min, per job | — |
+| Oriens tarefa agendada atrasada | `financial-recurring-entries` (every minute), `notification-upcoming-reminders` or `picture-deletions` (every 5 min) without a success for 15 min, counted from the last success or the API start, whichever is later | 1 min |
+| Oriens tarefa diária atrasada | `notification-overdue-reminders` (8:00 in Recife) without a success for 26 h; ignored until its first success since the API start | 1 min |
+
+- **5xx is a count** because the app has one user: a ratio with a minimum traffic almost never fired. An error series is born
+  with value 1 and `increase()` ignores a first value, so the rule takes the `increase()` of a total that is 0 while the
+  API is up without errors.
+- **Scheduled jobs:** the metric's own `job` label arrives as `exported_job`, because `job` is the scrape job
+  (`honor_labels` is off; keep it off). Each job is its own alert, and the message names it.
+- *Oriens tarefa agendada falhou* resolves after 15 min without another failure. That doesn't mean the job succeeded: a
+  weekly job (`entertainment-anime-lists`, `entertainment-tmdb-renewal`) only runs again the next week.
+- With the API down these rules have no data and stay OK: only *Oriens API fora* fires.
+- **Not covered:** a daily job that has not run since an API restart, a weekly job that stops running, and the
+  scheduled jobs without `oriens_scheduler_*` metrics (`web-session-cleanup` and the MCP, attachment and
+  creation-receipt cleanups).
+
+The Oriens disk (`/opt/oriens-uploads`, images) is on the host filesystems covered by *Disco*.
+
 Its daily backup (group `oriens-backup`, textfile metrics `oriens_backup_*` from the Oriens repository's
 `ops/backup`) is kept only on the VPS in `/var/backups/oriens`; the weekly Hostinger snapshot is the only
 off-VPS copy. It alerts on a failed run, no success for 26 h, missing metrics or textfile errors, a write refused
