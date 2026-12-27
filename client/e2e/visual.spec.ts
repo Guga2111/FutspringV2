@@ -1546,18 +1546,38 @@ test("Lances holds its playback time during gestures, tab changes and overlays",
   const stage = page.locator(".lances-stage")
   const indicator = page.locator('[role="progressbar"] > div')
   const playbackTime = () => indicator.evaluate((el) => Number(el.getAnimations()[0]?.currentTime))
-  const playbackState = () => indicator.evaluate((el) => el.getAnimations()[0]?.playState)
+  async function expectPaused() {
+    // Chromium can report "paused" one frame before the hold time is committed.
+    await expect.poll(() => indicator.evaluate((el) => el.getAnimations()[0]?.playState)).toBe("paused")
+    const animation = await indicator.evaluateHandle((el) => el.getAnimations()[0])
+    const heldAt = await animation.evaluate(async (clock) => {
+      await clock.ready
+      const time = clock.currentTime
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return time
+    })
+    expect(typeof heldAt).toBe("number")
+    expect(await playbackTime()).toBe(heldAt)
+
+    async function expectResumed() {
+      await expect.poll(() => indicator.evaluate((el, clock) => {
+        if (el.getAnimations()[0] !== clock || clock.playState !== "running") return -1
+        return Number(clock.currentTime)
+      }, animation)).toBeGreaterThan(Number(heldAt))
+    }
+    return { heldAt, expectResumed }
+  }
+
   await page.getByRole("button", { name: "Dar o play" }).click()
   await expect.poll(playbackTime).toBeGreaterThan(100)
   const box = await stage.boundingBox()
   if (!box) throw new Error("Cena sem área de gesto")
   await page.mouse.move(box.x + box.width * 0.6, box.y + 100)
   await page.mouse.down()
-  await expect.poll(playbackState).toBe("paused")
-  const heldAt = await playbackTime()
-  await expect.poll(playbackTime).toBe(heldAt)
+  const gesture = await expectPaused()
   await page.mouse.up()
-  await expect.poll(playbackTime).toBeGreaterThan(heldAt)
+  await gesture.expectResumed()
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.2, box.y + 100)
   await page.mouse.up()
@@ -1570,16 +1590,14 @@ test("Lances holds its playback time during gestures, tab changes and overlays",
     }, hidden)
   }
   await setHidden(true)
-  await expect.poll(playbackState).toBe("paused")
-  const hiddenAt = await playbackTime()
+  const hiddenTab = await expectPaused()
   await setHidden(false)
-  await expect.poll(playbackTime).toBeGreaterThan(hiddenAt)
+  await hiddenTab.expectResumed()
 
   await page.getByRole("navigation", { name: "Cenas do Lances" }).getByRole("button", { name: "Artilheiro" }).click()
   await expect.poll(playbackTime).toBeGreaterThan(100)
   await page.getByRole("button", { name: "Pausar" }).click()
-  await expect.poll(playbackState).toBe("paused")
-  const pausedAt = await playbackTime()
+  const manual = await expectPaused()
   const edit = page.getByRole("button", { name: "Editar fotos de Artilheiro" })
   await edit.click()
   await expect(page.getByRole("dialog", { name: "Fotos dos destaques" })).toBeVisible()
@@ -1587,13 +1605,13 @@ test("Lances holds its playback time during gestures, tab changes and overlays",
   await page.keyboard.press("Escape")
   await expect(edit).toBeFocused()
   await expect(page.getByRole("button", { name: "Continuar" })).toBeVisible()
-  await expect.poll(playbackTime).toBe(pausedAt)
+  expect(await playbackTime()).toBe(manual.heldAt)
   await page.getByRole("button", { name: "Continuar" }).click()
+  await manual.expectResumed()
   await edit.click()
-  await expect.poll(playbackState).toBe("paused")
-  const overlayAt = await playbackTime()
+  const overlay = await expectPaused()
   await page.keyboard.press("Escape")
-  await expect.poll(playbackTime).toBeGreaterThan(overlayAt)
+  await overlay.expectResumed()
   await indicator.evaluate((el) => el.getAnimations()[0]?.finish())
   await expect(stage.getByText("90% de presença")).toBeVisible()
 })

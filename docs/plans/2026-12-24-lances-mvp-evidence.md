@@ -470,3 +470,19 @@ The authorized local run used an isolated API, PostgreSQL 17.12, Redis 7.4.12, s
 ### Review and remaining acceptance
 
 The #318 PR records validation only. Its diff has no security behavior, dependency, configuration or migration impact, so the [security review workflow](../SECURITY_REVIEW.md) does not require a new differential review for this evidence-only PR. The integration's release review remains scoped to its eventual target. The synthetic run provides no confirmation of the owner's real ranking, photos, session corrections or production-scale history. Repeat the comparison on an authorized anonymized copy before accepting that criterion. Native share delivery and WhatsApp transmission were outside the run.
+
+### #318 follow-up — PR #199 visual checks
+
+The owner accepted the synthetic showcase for MVP validation. The limits on real records and native delivery above still apply. This follow-up started from verified integration commit `2a16c660b30fb1aa628d6e4fd496553694a5d21d`.
+
+- Inspected [the failed visual job](https://github.com/Guga2111/FutspringV2/actions/runs/52161310172/job/161294651793) with `gh run view 52161310172 --job 161294651793 --log-failed` and downloaded the report with `gh run download 52161310172`. Compared expected, actual and diff PNGs at both widths. Both expected files matched the tracked baselines byte for byte. The [member catalog](../../client/docs/routing.md) adds “Lances” after “Prêmios” in the area list. Later entries move within the desktop grid and mobile gains one 68 px row (1654 to 1722 px). Only these two reviewed CI captures replaced baselines. The notice, Assinar destination, disabled action, overflow and unmatched-request checks remain intact.
+- The [viewer design](2026-12-26-lances-experiencia-design.md) requires preserving elapsed time. CI sampled the gesture and manual pauses about one frame early. A transform animation probe in the Linux amd64 Playwright image recorded `playState === "paused"` with `pending === true` at 49.97 ms. After `Animation.ready`, the clock held at 66.70 ms across two animation frames and reached 100.11 ms on resume. The test now checks exact stability after readiness and forward progress on the same animation for a hold, simulated tab hide, manual pause and editor overlay. Closing the editor while manually paused must still preserve the original time. No product code, thresholds or CI settings changed.
+
+| Command | Result |
+| --- | --- |
+| `bun install --frozen-lockfile`, `bun run lint && bun run build && bun run test` and `bunx tsc -p e2e/tsconfig.json` in `client/` | Passed. 591 tests in 64 files. Existing React Compiler and Vite warnings remain. |
+| `CI= bunx playwright test e2e/visual.spec.ts:1092 e2e/visual.spec.ts:1543 --workers=1 --timeout=90000 --repeat-each=2 --output=/tmp/l318-focused` | 8/8 passed without retries in 52.2 s. Reused the suite's Vite preview inside the Playwright 1.64.1 Noble Linux amd64 container. Both runs covered mobile-dark (375 × 812) and desktop-dark (1280 × 800). |
+| `CI=true PLATFORM=linux/amd64 bun run test:visual:docker --workers=2 --timeout=90000` | Full suite in 9.4 minutes. 270 passed, zero failures or retries, 18 existing viewport-specific skips (3 mobile, 15 desktop). All four affected cases passed. The local worker and timeout flags accommodate emulation. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 94 Markdown files, zero broken links or whitespace errors. |
+
+Security impact: no. This follow-up changes only synthetic screenshots, playback assertions and evidence. It leaves read-only checks, permissions, data handling and CI configuration unchanged. The visual suite uses mocked APIs and a simulated visibility event. It does not exercise OS-level tab suspension.
