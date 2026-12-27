@@ -1597,3 +1597,133 @@ test("Lances holds its playback time during gestures, tab changes and overlays",
   await indicator.evaluate((el) => el.getAnimations()[0]?.finish())
   await expect(stage.getByText("90% de presença")).toBeVisible()
 })
+
+test("Lances shares a published summary and opens the exact tied winner by link", async ({ page }) => {
+  const path = `${PELADA}/lances/2`
+  const image = { image: "visual-home-champions.webp", x: 30, y: 60, zoom: 130 }
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined })
+  })
+  const unmatched = await open(page, path, true, "h1", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/summary`, (route) => route.fulfill({
+      json: {
+        ...lancesSummary,
+        publishedAt: "2026-01-01T12:00:00Z",
+        title: "Quinta é sagrada",
+        cover: image,
+        awards: [
+          ...lancesSummary.awards,
+          ...["GARCOM", "MAIOR_VENCEDOR", "REI_DA_PELADA", "PUSKAS", "BOLA_MURCHA"].map((type) => ({
+            type, winners: [lancesSummary.awards[0].winners[0]],
+          })),
+          {
+            type: "PLAYMAKER",
+            winners: lancesSummary.awards[0].winners.map((winner, index) => ({
+              ...winner,
+              playmaker: { goals: 12 + index, assists: 9 - index },
+              photo: index === 0 ? image : null,
+            })),
+          },
+        ],
+      },
+    })),
+  )
+  const trigger = page.getByRole("button", { name: "Compartilhar", exact: true })
+  const dialog = page.getByRole("dialog")
+  const preview = dialog.getByRole("img", { name: /^Lances / })
+  await trigger.click()
+  await expect(preview).toHaveJSProperty("naturalHeight", 1350)
+  await expect(preview).toHaveJSProperty("naturalWidth", 1080)
+  await expect(preview).toHaveAttribute("alt", /Artilheiro:[\s\S]+Mais presente:[\s\S]+Garçom:[\s\S]+Maior vencedor:[\s\S]+Rei da pelada:[\s\S]+Puskás:[\s\S]+Bola murcha:[\s\S]+Playmaker:/i)
+  await expect(dialog.getByRole("button", { name: "Compartilhar imagem" })).toHaveCount(0)
+  await page.mouse.move(0, 0)
+  await expect(dialog).toHaveScreenshot("lances-share-feed.png")
+
+  const scenes = page.getByRole("navigation", { name: "Cenas do Lances" })
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+  await scenes.getByRole("button", { name: "Playmaker" }).click()
+  await trigger.click()
+  const choice = dialog.getByRole("combobox", { name: "Escolher cartão" })
+  await expect(choice).toHaveText("Playmaker · Todos os vencedores")
+  await choice.click()
+  await page.getByRole("option", { name: "Playmaker · João Silva" }).click()
+  await dialog.getByRole("radio", { name: "Story · 9:16" }).click()
+  await expect(preview).toHaveJSProperty("naturalHeight", 1920)
+  await expect(preview).toHaveAttribute("alt", /13 gols \+ 8 assistências/)
+  await expect(dialog.getByRole("link", { name: "Baixar imagem" })).toHaveAttribute("download", "lances-2-playmaker-2-story.png")
+  const downloadPromise = page.waitForEvent("download")
+  await dialog.getByRole("link", { name: "Baixar imagem" }).click()
+  expect((await downloadPromise).suggestedFilename()).toBe("lances-2-playmaker-2-story.png")
+  await page.mouse.move(0, 0)
+  await expect(dialog).toHaveScreenshot("lances-share-story.png")
+  const whatsapp = await dialog.getByRole("link", { name: "Enviar texto pelo WhatsApp" }).getAttribute("href")
+  const message = new URL(whatsapp ?? "").searchParams.get("text")
+  const link = message?.split("\n").at(-1) ?? ""
+  expect(new URL(link).pathname).toBe(path)
+  expect(new URL(link).searchParams.get("cartao")).toBe("PLAYMAKER:2")
+
+  await page.goto(link)
+  await expect(choice).toHaveText("Playmaker · João Silva")
+  await expect(preview).toHaveJSProperty("naturalHeight", 1920)
+  await dialog.getByRole("button", { name: "Voltar à retrospectiva" }).click()
+  await expect(trigger).toBeFocused()
+  await expect(scenes.getByRole("button", { name: "Playmaker" })).toHaveAttribute("aria-current", "step")
+  await expect(page).toHaveURL(path)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances share links keep the draft preview gated", async ({ page }) => {
+  await open(page, `${PELADA}/lances/2?cartao=ARTILHEIRO%3A2&formato=story`, true, "h1")
+  await expect(page.getByText("Prévia para admins")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Compartilhar", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
+
+test("Lances keeps the original scene and text options after share failures", async ({ page }) => {
+  const path = `${PELADA}/lances/2`
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true })
+    Object.defineProperty(navigator, "share", { value: async () => { throw new DOMException("Cancelado", "AbortError") } })
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async () => { throw new DOMException("Indisponível", "NotAllowedError") } },
+    })
+  })
+  await open(page, path, true, "h1", async (p) => {
+    await p.route("**/api/v1/files/visual-removed-photo.webp", (route) => route.fulfill({ status: 404 }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/summary`, (route) =>
+      route.fulfill({
+        json: {
+          ...lancesSummary,
+          publishedAt: "2026-01-01T12:00:00Z",
+          awards: lancesSummary.awards.map((award) => ({
+            ...award,
+            winners: award.winners.map((winner) => ({
+              ...winner,
+              photo: { image: "visual-removed-photo.webp", x: 20, y: 70, zoom: 125 },
+              profileImage: "visual-home-champions.webp",
+            })),
+          })),
+        },
+      }),
+    )
+  })
+  const scenes = page.getByRole("navigation", { name: "Cenas do Lances" })
+  const attendance = scenes.getByRole("button", { name: "Mais presente" })
+  const trigger = page.getByRole("button", { name: "Compartilhar", exact: true })
+  const dialog = page.getByRole("dialog")
+  await attendance.click()
+  await trigger.click()
+  await expect(dialog.getByRole("img", { name: /^Lances / })).toHaveAttribute("alt", /90% de presença/)
+  await dialog.getByRole("button", { name: "Compartilhar imagem" }).click()
+  await expect(dialog.getByRole("status")).toHaveText("O link abre para membros da pelada.")
+  await expect(dialog.getByRole("link", { name: "Baixar imagem" })).toBeVisible()
+  await page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = (callback) => callback(null) })
+  await dialog.getByRole("radio", { name: "Story · 9:16" }).click()
+  await expect(dialog.getByRole("alert")).toHaveText(/Não foi possível gerar o PNG/)
+  await dialog.getByRole("button", { name: "Copiar texto" }).click()
+  await expect(dialog.getByRole("textbox", { name: "Texto" })).toHaveValue(/90% de presença/)
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+  await expect(attendance).toHaveAttribute("aria-current", "step")
+})
