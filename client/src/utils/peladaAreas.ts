@@ -1,3 +1,5 @@
+import { matchPath } from "react-router-dom"
+
 // Areas of a pelada workspace: one URL each, grouped in the local area selector
 export type PeladaArea =
   | "overview"
@@ -58,6 +60,10 @@ export function areaPath(peladaId: number | string, area: PeladaArea): string {
 
 export function lancesEditionPath(peladaId: number, seasonId: number): string {
   return `${areaPath(peladaId, "lances")}/${seasonId}`
+}
+
+export function isLancesEditionPath(pathname: string): boolean {
+  return matchPath("/pelada/:id/lances/:seasonId", pathname) !== null
 }
 
 // The area of a /pelada/:id/... pathname; null outside a pelada or on an unknown segment.

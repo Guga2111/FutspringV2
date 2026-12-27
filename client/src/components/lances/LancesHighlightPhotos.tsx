@@ -20,24 +20,27 @@ import { defaultLancesCrop, type LancesHighlightPhotoValues } from "@/schemas/pe
 import { awardTypeLabel, type PeladaSeasonSummary } from "@/types/pelada"
 
 export function LancesHighlightPhotos({
-  summary, award, onSaved,
+  summary, award, onSaved, open, onOpenChange,
 }: {
   summary: PeladaSeasonSummary
   award: PeladaSeasonSummary["awards"][number]
   onSaved: () => Promise<void>
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
   const { writable } = usePeladaWorkspace()
-  const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const winners = award.winners.filter((winner): winner is EditableWinner => winner.userId !== null)
   if (!winners.length) return null
   const label = awardTypeLabel[award.type]
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!saving) setOpen(next) }}>
+    <Sheet open={open} onOpenChange={(next) => {
+      if (!saving) onOpenChange(next)
+    }}>
       <SheetTrigger asChild>
         <Button
-          variant="outline" size="sm" className="mt-2"
+          variant="outline" size="sm"
           disabled={!writable} aria-describedby={writable ? undefined : SUBSCRIPTION_NOTICE_ID}
           aria-label={`Editar fotos de ${label}`}
         >

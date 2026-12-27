@@ -246,6 +246,7 @@ export interface LancesWinner {
   profileImage: string | null
   photo: LancesCover | null
   photoUnavailable: boolean
+  playmaker?: { goals: number; assists: number }
 }
 
 interface MonthlySeasonRecord {

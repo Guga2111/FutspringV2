@@ -255,6 +255,10 @@ export const peladaSeasonSummarySchema = lancesEditionSchema.extend({
       profileImage: z.string().min(1).nullable(),
       photo: lancesPhotoSchema.nullable(),
       photoUnavailable: z.boolean(),
+      playmaker: z.object({
+        goals: z.number().int().nonnegative(),
+        assists: z.number().int().nonnegative(),
+      }).optional(),
     })),
   })),
 })

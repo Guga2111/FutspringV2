@@ -44,14 +44,17 @@ public class AwardsService {
         accessHelper.requireMember(pelada, caller);
 
         var season = seasons.resolve(pelada, seasonId);
-        return calculate(pelada, season == null ? 0 : season.getId());
+        return calculate(pelada, season == null ? 0 : season.getId()).awards();
     }
 
-    PeladaAwardsDTO calculate(Pelada pelada, long periodId) {
+    record Calculation(PeladaAwardsDTO awards, List<SeasonTotals> totals) {
+    }
+
+    Calculation calculate(Pelada pelada, long periodId) {
         Long peladaId = pelada.getId();
         List<AwardType> enabled = pelada.enabledAwards();
         if (enabled.isEmpty()) {
-            return new PeladaAwardsDTO(0, 0, List.of());
+            return new Calculation(new PeladaAwardsDTO(0, 0, List.of()), List.of());
         }
 
         Map<AwardType, List<AwardWinnerDTO>> recorded = new EnumMap<>(AwardType.class);
@@ -82,11 +85,12 @@ public class AwardsService {
                 .mapToInt(AwardWinnerDTO::count)
                 .sum();
 
-        return PeladaAwardsDTO.builder()
+        var awards = PeladaAwardsDTO.builder()
                 .totalCategories(categories.size())
                 .totalAwardsDistributed(totalDistributed)
                 .categories(categories)
                 .build();
+        return new Calculation(awards, totals);
     }
 
     private static boolean isVoted(AwardType type) {

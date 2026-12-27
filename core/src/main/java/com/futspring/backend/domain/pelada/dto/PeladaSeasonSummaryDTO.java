@@ -1,7 +1,9 @@
 package com.futspring.backend.domain.pelada.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.pelada.summary.SeasonSummary.MonthlyRecord;
+import com.futspring.backend.domain.pelada.summary.SeasonSummary.Playmaker;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -25,6 +27,7 @@ public record PeladaSeasonSummaryDTO(
     }
 
     public record Winner(Long userId, String username, int count, Integer attendancePercentage,
-                         String profileImage, LancesCoverDTO photo, boolean photoUnavailable) {
+                         String profileImage, LancesCoverDTO photo, boolean photoUnavailable,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) Playmaker playmaker) {
     }
 }
