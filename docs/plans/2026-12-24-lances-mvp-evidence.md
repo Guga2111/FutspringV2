@@ -430,3 +430,43 @@ The matrix excluded the existing SockJS unload message and the unauthenticated r
 ### Differential review
 
 Trail of Bits `differential-review` revision `149d7b21f4067765b82e67029730b42d228ef4b4` covered the published-edition restriction, link parameters, role and season scope, authenticated image reads, local export lifetime, clipboard and WhatsApp boundaries. Restricted report `.security-reviews/FUTSPRING_DIFFERENTIAL_REVIEW_2026-12-26_317.md`. No backend, API, database or migration changes are required.
+
+## #318 — Integrated season and showcase validation
+
+The initial HEAD and remote `feat/lances-mvp` both matched the coordinator's approved integration SHA `123541222dc68c51f252000b02ccf39af1fbf6b5`. Remote `main` pointed to `bdd72bcd47bbe825ba98ec4a3153f3ac528eedc5`. V1–V25 matched `main`, and V26–V34 were additions on the integration branch. Flyway applied all 34 migrations to a fresh PostgreSQL 17.12 database.
+
+The authorized local run used an isolated API, PostgreSQL 17.12, Redis 7.4.12, synthetic accounts and generated test images. The team had no authorized anonymized copy available locally. The coordinator reported that the original showcase task #31 could not be retrieved. The synthetic showcase used an exempt pelada, a historical season in 2025, one finalized session per month from January through December 2026, a friendly, a canceled session, and a separate pelada with its own admin and photo. The 2026 period ended on December 25. External mail and Web Push were disabled. The local in-app notices reached only synthetic accounts. Production and the owner's original records were outside this run.
+
+### Comparison against persisted records
+
+| Scope | Database and observed results |
+| --- | --- |
+| 2026 edition | 12 finalized sessions, 12 scored matches and 24 goals. All 12 months tied at two goals and two distinct players. The recap kept every tied month in order. The canceled session and its score, the friendly, the historical season and the other pelada's match were excluded. |
+| Ranking and history | Each 2026 leader recorded 12 goals and 12 assists. The 2025 ranking showed three goals for one player. The overall ranking showed 19 and 12 goals respectively, including the four friendly goals. The scoped player history returned the same 12 sessions and 12 goals. The fixture built the legacy overall ranking from the finalized statistics and compared the response with those source rows. |
+| Recap and exports | Both players tied at 12 goals, 12 assists, 24 goal contributions and 12 appearances (100%). The downloaded summary displayed the same 12 sessions, 12 matches and 24 goals, and the individual Playmaker card displayed 24 contributions split into 12 goals and 12 assists. Checked the actual PNGs visually, with OCR and with `sips`. The Feed files were 1080 × 1350, the Story files were 1080 × 1920, and each pair had matching SHA-256 hashes across viewports. |
+| Closing, renewal and publication | The local scheduler captured both closed showcase seasons. The exempt showcase kept its pending renewal offer, which was visible to its admin. The control pelada published automatically with notices disabled. The showcase published its 2026 edition via the admin confirmation. Repeating the publish request preserved the timestamp and recap, with one notice per active member. The PostgreSQL suite used a controlled clock to check local midnight, renewal without a response, expiry of the offer and replay. It also covered concurrent publication and both notice settings in both modes. |
+| Permissions and private images | The member could read the published edition and cover. The draft and its independent cover were hidden from that member before publication. Anonymous reads returned 401 and the unrelated pelada's admin received 403 for the summary and 404 for private images. A season from the other pelada and a foreign gallery selection returned 404. A member publish and photo edit returned 403. The saved gallery portrait and cover appeared in the correct export, and file reads provided `Cache-Control: no-store`. The other recipient could not mark a member's notice read. |
+
+### Browser matrix
+
+`/validar-ui` used playwright-cli and Chromium with the real local API, in dark mode with reduced motion at 375 × 812 and 1280 × 800. The supplied A edition, B banner and sharing references were compared at both widths. Captures, source totals, API results and downloads are under ignored `output/playwright/lances-318/`. The initial local run used an API port different from the Vite WebSocket proxy target and logged 502s. After routing the proxy to the disposable API, `/ws/info` returned 200 and the normal-flow rerun had no uncaught exceptions or unexpected errors. The known SockJS unload warning and the pre-login refresh 401 were excluded.
+
+| Route | 375 × 812 | 1280 × 800 |
+| --- | --- | --- |
+| Home and ranking | The banner opened the exact edition. Keyboard selection changed to the 2025 ranking and to overall history. No horizontal overflow. | Same checks in the desktop shell. |
+| Edition and history | Admin-only draft preview, member denial on the direct draft link, reduced-motion advance by keyboard, arrow navigation, visible focus, and both tied winners in the published edition. | Same checks. The draft's long monthly list can extend below the initial viewport. The published capture shows all 12 months with the controls visible. |
+| Share and notices | Feed and Story previews and PNG downloads, Escape focus return, clipboard link for the exact winner and format, member access through that link, and one notice that opened the exact edition and stayed read after reload. No horizontal overflow. | Same checks with the side-by-side share layout. |
+| Error and access states | The simulated summary 500 showed the retry action. The keyboard retry reloaded the real edition. Invalid share parameters left the viewer available. A valid share link shown to the unrelated admin displayed access denied without opening the card. | Same recovery and permission checks. |
+
+### Checks
+
+| Command | Result |
+| --- | --- |
+| `MAVEN_OPTS=-Xmx512m JAVA_HOME=/opt/homebrew/opt/openjdk@25 DOCKER_HOST=unix:///var/run/docker.sock ./mvnw -o test` in `core/` | 1,322 passed, zero failures, errors or skips. PostgreSQL 17.12 ran 30 Flyway schema and HTTP cases and 26 migration-data cases. |
+| `bun install --frozen-lockfile`, `bun run lint && bun run build && bun run test`, and `bunx tsc -p e2e/tsconfig.json` in `client/` | Passed. Vitest ran 591 tests in 64 files. Existing TanStack React Compiler and Vite warnings were present. |
+| Playwright 1.64.1 official Docker image on `linux/amd64`, Vite preview of the checked build, and `playwright test --grep '[Ll]ances\|Ranking' --workers=2 --timeout=90000` | 32 passed across both dark viewports. The suite also exercised unavailable photo fallback, simulated native share cancellation and copy fallback. |
+| `python3 scripts/check-docs-links.py` and `git diff --check` | 94 Markdown files checked, with zero broken links and no whitespace errors. |
+
+### Review and remaining acceptance
+
+The #318 PR records validation only. Its diff has no security behavior, dependency, configuration or migration impact, so the [security review workflow](../SECURITY_REVIEW.md) does not require a new differential review for this evidence-only PR. The integration's release review remains scoped to its eventual target. The synthetic run provides no confirmation of the owner's real ranking, photos, session corrections or production-scale history. Repeat the comparison on an authorized anonymized copy before accepting that criterion. Native share delivery and WhatsApp transmission were outside the run.
