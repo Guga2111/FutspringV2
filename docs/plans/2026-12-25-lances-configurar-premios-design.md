@@ -1,0 +1,9 @@
+# Configurar os prêmios da pelada (#309)
+
+O coordenador aprovou em 25 de dezembro de 2026 o escopo do Oriens e a referência de `/componentes/premios` em 375 e 1280 px. A entrega fica em um PR para `feat/lances-mvp`.
+
+Em Configurações, admins veem um card “Prêmios da pelada” com a contagem ativa e oito seletores. “Sessão e temporada” reúne Artilheiro (mais gols), Garçom (mais assistências), Playmaker (gols + assistências), Puskás (gols mais bonitos) e Bola Murcha (escolha da turma). “Só na temporada” reúne Maior vencedor (vitórias em partidas), Mais presente (sessões disputadas) e Rei da pelada (títulos de sessão). Salvar grava o conjunto inteiro. Cancelar restaura o conjunto salvo. A lista vazia é válida. O card usa os mesmos controles, mensagens e bloqueio por assinatura das outras configurações.
+
+A preferência pertence à pelada. Uma coluna inteira com bits fixos evita uma nova relação ou consulta para oito opções booleanas. A V30 inicia peladas existentes e novas com Artilheiro e Garçom. O detalhe da pelada inclui `enabledAwards`. O `PUT /peladas/{id}/award-settings` valida o conjunto, confirma o papel de admin na pelada sob o bloqueio da linha e exige assinatura gravável. O membro lê as categorias habilitadas na área Prêmios do ranking, inclusive o estado vazio. A #310 fará a apuração dos novos destaques. A configuração pode ser usada pelo fluxo do Lances quando ele for implementado. Dados de resultados e de retrospectivas publicadas ficam fora da gravação. A publicação deverá ler seus próprios dados preservados.
+
+Validar com os testes Maven em PostgreSQL 17, contratos, lint, build, Vitest, regressões visuais e /validar-ui em tema escuro nas duas larguras. Conferir a V30 contra integração e main, testar a separação de peladas e a autorização, e executar differential-review antes de abrir o PR.

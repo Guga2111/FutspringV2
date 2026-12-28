@@ -10,6 +10,9 @@ import type { BulkMemberAction } from "@/utils/bulkMemberActions"
 import { useAuth } from "@/hooks/useAuth"
 import { useIsMobile } from "@/hooks/useIsMobile"
 import { useMobileHeader, useRefresh } from "@/hooks/useMobileShell"
+import { getPeladaAwards, getRanking } from "@/api/peladas"
+import { usePeladaSeasons } from "@/components/pelada/hooks/usePeladaSeasons"
+import { usePeladaRead } from "@/components/pelada/hooks/usePeladaRead"
 import { usePeladaDetail } from "@/components/pelada/hooks/usePeladaDetail"
 import { usePeladaActions } from "@/components/pelada/hooks/usePeladaActions"
 import type { PeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
@@ -23,7 +26,7 @@ import { CreateSessionDialog } from "@/components/pelada/sessions/CreateSessionD
 import { SetPlayerStarsDialog } from "@/components/pelada/members/SetPlayerStarsDialog"
 import { SUBSCRIPTION_NOTICE_ID, SubscriptionNotice } from "@/components/pelada/SubscriptionNotice"
 import { isWritable } from "@/utils/subscription"
-import { areaFromPath, areaPath, PELADA_AREAS, peladaRole } from "@/utils/peladaAreas"
+import { areaFromPath, areaPath, isLancesEditionPath, PELADA_AREAS, peladaRole } from "@/utils/peladaAreas"
 import { createIntent, isChatPath } from "@/utils/mobileNav"
 import { cn } from "@/lib/utils"
 
@@ -42,6 +45,7 @@ export default function PeladaDetailPage() {
   const navigate = useNavigate()
   const { pathname } = location
   const chat = isChatPath(pathname)
+  const lancesEdition = isLancesEditionPath(pathname)
   const area = areaFromPath(pathname) ?? "overview"
   // these areas write their own header into the layout's slot (the overview's banner holds its own h1)
   const ownHeader = area === "ranking" || area === "awards"
@@ -50,6 +54,9 @@ export default function PeladaDetailPage() {
 
   const detail = usePeladaDetail(id)
   const { pelada, loading, accessDenied, refetchDailies, mergeDaily, mergeMembers, dropMembers } = detail
+  const seasons = usePeladaSeasons(pelada?.id, ownHeader)
+  const ranking = usePeladaRead(getRanking, pelada?.id, area === "members" ? undefined : area === "ranking" ? seasons.seasonId : null)
+  const awards = usePeladaRead(getPeladaAwards, pelada?.id, area === "awards" ? seasons.seasonId : null)
   const actions = usePeladaActions(pelada, refetchDailies, mergeDaily, mergeMembers, dropMembers)
 
   const [invitationVersion, setInvitationVersion] = useState(0)
@@ -80,7 +87,9 @@ export default function PeladaDetailPage() {
     pelada: pelada ? { image: pelada.image } : undefined,
     subtitle: chat && pelada ? `${memberCount} ${memberCount === 1 ? "membro" : "membros"}` : undefined,
   })
-  useRefresh(detail.refetch)
+  useRefresh(async () => {
+    await Promise.all([detail.refetch(), ownHeader && seasons.refetch(), ranking.refetch(), awards.refetch()])
+  })
 
   // the "+" of the mobile tabs opens a form here through the router state, once: closing it clears the state
   const intent = pelada ? createIntent(location.state) : null
@@ -125,12 +134,14 @@ export default function PeladaDetailPage() {
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <h2 className="mb-2 text-xl font-semibold">Acesso negado</h2>
         <p className="text-muted-foreground">Você não faz parte desta pelada.</p>
+        {lancesEdition && <Button asChild variant="link"><Link to="/peladas">Voltar para Peladas</Link></Button>}
       </div>
     )
   } else if (!pelada) {
     content = (
       <div className="flex items-center justify-center py-24">
         <p className="text-muted-foreground">Pelada não encontrada.</p>
+        {lancesEdition && <Button asChild variant="link"><Link to="/peladas">Voltar para Peladas</Link></Button>}
       </div>
     )
   } else {
@@ -138,6 +149,15 @@ export default function PeladaDetailPage() {
       ...detail,
       ...actions,
       pelada,
+      seasons,
+      ranking: ranking.data ?? [],
+      rankingLoading: ranking.loading || (ownHeader && seasons.loading),
+      rankingFailed: ranking.failed,
+      refetchRanking: ranking.refetch,
+      awards: awards.data,
+      awardsLoading: awards.loading || seasons.loading,
+      awardsFailed: awards.failed,
+      refetchAwards: awards.refetch,
       isAdmin,
       isCreator,
       role,
@@ -151,6 +171,9 @@ export default function PeladaDetailPage() {
       openHistory,
       runBulkAction,
       headerSlot: ownHeader ? headerSlot : null,
+    }
+    if (lancesEdition) {
+      return <Suspense fallback={<DetailSkeleton />}><Outlet context={workspace} /></Suspense>
     }
     // the area's main action sits in the header, at the right of the title (admins only)
     const headerAction =
@@ -242,7 +265,7 @@ export default function PeladaDetailPage() {
     <div className="page-enter flex flex-1 flex-col">
       {content}
 
-      {pelada && historyMounted && (
+      {pelada && historyMounted && (area !== "ranking" || seasons.seasonId !== null) && (
         <Suspense fallback={null}>
           <PlayerHistoryDialog
             open={historyOpen}
@@ -250,6 +273,7 @@ export default function PeladaDetailPage() {
             peladaId={pelada.id}
             members={pelada.members}
             initialUserId={historyUserId}
+            seasonId={area === "ranking" ? seasons.seasonId ?? undefined : undefined}
           />
         </Suspense>
       )}

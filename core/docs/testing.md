@@ -32,6 +32,7 @@
 
 - `src/test/resources/application.properties` **replaces** the main file: H2 in PostgreSQL mode, `create-drop`, Flyway off, a fixed JWT secret, 1 h TTL, uploads in a temp dir, the same management settings on a random port, Hibernate statistics on (for `QueryCounter`). A property a test needs is repeated there.
 - Time comes from the injected `Clock`: tests fix or mock it (`Clock.fixed`, `@MockitoBean Clock`).
+- The season rollover job runs every minute by default. Tests set `app.seasons.rollover-cron=-` to keep background queries out of Hibernate statistics. `FlywayMigrationTest` calls the job directly against PostgreSQL with a fixed instant for each rollover step.
 - Tests keep plain-text logs.
 
 ## Helpers
@@ -84,3 +85,5 @@ Start from these classes when changing an area; add the new case next to the exi
 | A race (two requests for the last spot, a retry, a revocation) | a Testcontainers concurrency test |
 | A new rate-limited or encoded path | a real-server test, encoded variant included |
 | A JJWT upgrade | `JwtServiceTest` keeps validating the token signed by the old code (HS256, expires in 2100), so nobody is logged out |
+
+`FlywayMigrationTest` exercises V29 season assignment for manual and scheduled sessions, the local rollover boundary, prospective policy changes and one-time resolution of pending preseason links. It also exercises the exclusive end of a future successor, distant creation before and after renewal, and recovery when imported seasons already exist.

@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
-import { Outlet } from "react-router-dom"
+import { Outlet, useLocation } from "react-router-dom"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { WifiDisconnected01Icon } from "@hugeicons/core-free-icons"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -20,6 +20,7 @@ import { AppSidebar } from "@/components/layout/AppSidebar"
 import { MobileShell } from "@/components/layout/mobile/MobileShell"
 import { useIsMobile } from "@/hooks/useIsMobile"
 import { RealtimeProvider } from "@/components/layout/RealtimeProvider"
+import { isLancesEditionPath } from "@/utils/peladaAreas"
 
 const SIDEBAR_OPEN_KEY = "sidebar_open"
 
@@ -54,6 +55,7 @@ export function AppLayout() {
 
 // Inside RealtimeProvider, so the notifications can subscribe to the user's queue
 function AppShell() {
+  const { pathname } = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen)
   const [createOpen, setCreateOpen] = useState(false)
   const [headerContext, setHeaderContext] = useState<HTMLDivElement | null>(null)
@@ -63,7 +65,7 @@ function AppShell() {
     () => ({ context: headerContext, areas: headerAreas, settings: headerSettings }),
     [headerContext, headerAreas, headerSettings],
   )
-  const { peladas, loading, error, reload, updateNextDaily } = useMyPeladas()
+  const { peladas, loading, error, reload, updateNextDaily, updateSeasonRenewal } = useMyPeladas()
   // A bump notification read in the panel also clears the "Você perdeu a vaga" alert on Home
   const clearBumps = useCallback(
     (dailyId: number | null) => {
@@ -86,8 +88,8 @@ function AppShell() {
   }, [userId])
 
   const contextValue = useMemo<MyPeladasContextValue>(
-    () => ({ peladas, loading, error, reload, updateNextDaily, openCreatePelada: () => setCreateOpen(true) }),
-    [peladas, loading, error, reload, updateNextDaily],
+    () => ({ peladas, loading, error, reload, updateNextDaily, updateSeasonRenewal, openCreatePelada: () => setCreateOpen(true) }),
+    [peladas, loading, error, reload, updateNextDaily, updateSeasonRenewal],
   )
 
   const handleSidebarOpenChange = useCallback((open: boolean) => {
@@ -95,29 +97,37 @@ function AppShell() {
     saveSidebarOpen(open)
   }, [])
 
+  const offlineNotice = !online && (
+    <Alert role="status" className="rounded-none border-x-0 border-t-0 px-4 py-2 [&>svg]:top-2.5">
+      <HugeiconsIcon icon={WifiDisconnected01Icon} className="size-4" />
+      <AlertDescription>Sem conexão. Algumas informações podem não carregar.</AlertDescription>
+    </Alert>
+  )
+
   return (
     <MyPeladasContext.Provider value={contextValue}>
       <NotificationsContext.Provider value={notifications}>
         <MyInvitationsContext.Provider value={invitations}>
-          <HeaderSlotsContext.Provider value={headerSlots}>
-            <SidebarProvider open={sidebarOpen} onOpenChange={handleSidebarOpenChange} className="app-shell">
-              {!isMobile && <AppSidebar />}
-              <div className="app-frame flex min-w-0 flex-1 flex-col">
-                <div data-app-scroll className="app-scroll flex min-w-0 flex-1 flex-col">
-                  {!isMobile && (
-                    <AppHeader
-                      onContextSlot={setHeaderContext}
-                      onAreasSlot={setHeaderAreas}
-                      onSettingsSlot={setHeaderSettings}
-                    />
+          {isLancesEditionPath(pathname) ? (
+            <>
+              {offlineNotice}
+              <Suspense fallback={pageFallback}><Outlet /></Suspense>
+            </>
+          ) : (
+            <HeaderSlotsContext.Provider value={headerSlots}>
+              <SidebarProvider open={sidebarOpen} onOpenChange={handleSidebarOpenChange} className="app-shell">
+                {!isMobile && <AppSidebar />}
+                <div className="app-frame flex min-w-0 flex-1 flex-col">
+                  <div data-app-scroll className="app-scroll flex min-w-0 flex-1 flex-col">
+                    {!isMobile && (
+                      <AppHeader
+                        onContextSlot={setHeaderContext}
+                        onAreasSlot={setHeaderAreas}
+                        onSettingsSlot={setHeaderSettings}
+                      />
                   )}
                   <MobileShell>
-                    {!online && (
-                      <Alert role="status" className="rounded-none border-x-0 border-t-0 px-4 py-2 [&>svg]:top-2.5">
-                        <HugeiconsIcon icon={WifiDisconnected01Icon} className="size-4" />
-                        <AlertDescription>Sem conexão. Algumas informações podem não carregar.</AlertDescription>
-                      </Alert>
-                    )}
+                      {offlineNotice}
                     <Suspense fallback={pageFallback}>
                       <Outlet />
                     </Suspense>
@@ -126,6 +136,7 @@ function AppShell() {
               </div>
             </SidebarProvider>
           </HeaderSlotsContext.Provider>
+          )}
           {createOpen && (
             <CreatePeladaSheet
               onClose={() => setCreateOpen(false)}

@@ -36,7 +36,8 @@ public class FileReadService {
                 .anyMatch(owner -> owner.getId().equals(caller.getId())
                         || peladas.existsSharedPelada(owner.getId(), caller.getId()));
         allowed = allowed || peladas.existsByImageAndMembers_Id(filename, caller.getId())
-                || dailies.existsByChampionImageAndPelada_Members_Id(filename, caller.getId());
+                || dailies.existsByChampionImageAndPelada_Members_Id(filename, caller.getId())
+                || peladas.canReadLancesCover(filename, caller.getId());
         if (!allowed) throw missing();
         Path directory = Path.of(uploadsDir).toAbsolutePath().normalize();
         Path path = directory.resolve(filename).normalize();

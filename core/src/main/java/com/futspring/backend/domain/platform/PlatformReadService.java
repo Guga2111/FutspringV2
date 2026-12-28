@@ -2,7 +2,7 @@ package com.futspring.backend.domain.platform;
 
 import com.futspring.backend.domain.daily.DailyRepository;
 import com.futspring.backend.domain.pelada.Pelada;
-import com.futspring.backend.domain.pelada.PeladaRef;
+import com.futspring.backend.domain.pelada.dto.PeladaRef;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.domain.platform.dto.PlatformViews;
 import com.futspring.backend.domain.subscription.PeladaSubscription;

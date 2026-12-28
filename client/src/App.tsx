@@ -17,6 +17,7 @@ const PeladaOverviewPage = lazy(() => import("@/pages/PeladaOverviewPage"))
 const PeladaMembersPage = lazy(() => import("@/pages/PeladaMembersPage"))
 const PeladaSessionsPage = lazy(() => import("@/pages/PeladaSessionsPage"))
 const PeladaRankingPage = lazy(() => import("@/pages/PeladaRankingPage"))
+const LancesPage = lazy(() => import("@/pages/LancesPage"))
 const PeladaAwardsPage = lazy(() => import("@/pages/PeladaAwardsPage"))
 const FinanceQuickReportPage = lazy(() => import("@/pages/FinanceQuickReportPage"))
 const PeladaFinancePage = lazy(() => import("@/pages/PeladaFinancePage"))
@@ -74,6 +75,7 @@ function App() {
               <Route path="membros" element={<ErrorBoundary><PeladaMembersPage /></ErrorBoundary>} />
               <Route path="sessoes" element={<ErrorBoundary><PeladaSessionsPage /></ErrorBoundary>} />
               <Route path="ranking" element={<ErrorBoundary><PeladaRankingPage /></ErrorBoundary>} />
+              <Route path="lances/:seasonId?" element={<ErrorBoundary><LancesPage /></ErrorBoundary>} />
               <Route path="premios" element={<ErrorBoundary><PeladaAwardsPage /></ErrorBoundary>} />
               <Route path="financeiro" element={<ErrorBoundary><PeladaFinancePage /></ErrorBoundary>} />
               {/* deep link to one collection (the WhatsApp message links here) */}

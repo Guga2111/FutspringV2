@@ -16,6 +16,12 @@ import {
 import { PlayerAvatar } from "@/components/PlayerAvatar"
 import { useFinalizeForm } from "@/components/daily/hooks/useFinalizeForm"
 
+const automaticAwardLabels = {
+  ARTILHEIRO: "Artilheiro",
+  GARCOM: "Garçom",
+  PLAYMAKER: "Playmaker",
+} as const
+
 interface FinalizeModalProps {
   daily: DailyDetail
   onClose: () => void
@@ -77,10 +83,11 @@ export default function FinalizeModal({ daily, onClose, onSuccess }: FinalizeMod
   const { form, sessionPlayers, submit } = useFinalizeForm(daily, onSuccess)
   const submitting = form.formState.isSubmitting
   const rootError = form.formState.errors.root
+  const hasAutomaticWinners = daily.automaticAwards.some((award) => award.winnerIds.length > 0)
 
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && !submitting && onClose()}>
-      <ResponsiveDialogContent restoreFocus className="max-w-md">
+      <ResponsiveDialogContent restoreFocus className="max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle className="text-heading font-medium">Finalizar sessão</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
@@ -88,6 +95,31 @@ export default function FinalizeModal({ daily, onClose, onSuccess }: FinalizeMod
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+          {daily.automaticAwards.length > 0 && (
+            <section aria-label="Destaques automáticos" className="flex flex-col gap-1 border-l border-brand pl-3">
+              <h3 className="text-body-sm font-semibold">Ao finalizar a sessão</h3>
+              {!hasAutomaticWinners && (
+                <p className="text-body-sm text-muted-foreground">
+                  {daily.automaticAwards.map((award) => automaticAwardLabels[award.type]).join(" · ")}
+                </p>
+              )}
+              <p className="text-body-sm">Os gols e as assistências definem esses prêmios automaticamente.</p>
+              {hasAutomaticWinners && (
+                <dl className="mt-1 flex flex-col gap-1 text-body-sm">
+                  {daily.automaticAwards.map((award) => {
+                    const names = sessionPlayers.filter((player) => award.winnerIds.includes(player.id))
+                      .map((player) => player.username)
+                    return (
+                      <div key={award.type} className="flex flex-wrap gap-x-2">
+                        <dt className="font-medium">{automaticAwardLabels[award.type]}</dt>
+                        <dd className="min-w-0 break-words text-muted-foreground">{names.join(", ") || "Sem vencedor"}</dd>
+                      </div>
+                    )
+                  })}
+                </dl>
+              )}
+            </section>
+          )}
           <Controller
             name="puskasWinnerIds"
             control={form.control}

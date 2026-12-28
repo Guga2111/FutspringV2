@@ -91,6 +91,27 @@ class SubscriptionReadOnlyTest extends BaseIntegrationTest {
 
     static Stream<Arguments> lockedCommands() {
         return Stream.of(
+                locked("configurar prêmios", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/award-settings"),
+                        "{\"enabledAwards\":[]}"))),
+                locked("editar foto de destaque do Lances", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/seasons/1/highlight-photo"),
+                        """
+                        {"awardType":"ARTILHEIRO","userId":%d,"x":50,"y":50,"zoom":100}
+                        """.formatted(t.admin.getId())))),
+                locked("classificar jogos entre temporadas", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/interseason-policy"),
+                        """
+                        {"interseasonPolicy":"PRESEASON"}
+                        """))),
+                locked("editar primeira temporada", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/first-season"),
+                        "{\"firstSeasonEndsOn\":\"2026-12-31\"}"))),
+                locked("confirmar próxima temporada", t -> t.asAdmin(json(
+                        put("/api/v1/peladas/" + t.pelada.getId() + "/season-renewal"),
+                        """
+                        {"seasonId":1,"revision":0,"startsOn":"2027-01-01","endsOn":"2027-12-31"}
+                        """))),
                 locked("criar sessão", t -> t.asAdmin(post("/api/v1/peladas/" + t.pelada.getId() + "/dailies")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dailyDate\":\"" + LocalDate.now().plusDays(14) + "\",\"dailyTime\":\"20:00\"}"))),

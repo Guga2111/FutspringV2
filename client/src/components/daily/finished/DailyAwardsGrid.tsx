@@ -1,5 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import { HandHelpingIcon, PaintBrush01Icon, Target02Icon, ThumbsDownIcon } from "@hugeicons/core-free-icons"
+import { FlashIcon, HandHelpingIcon, PaintBrush01Icon, Target02Icon, ThumbsDownIcon } from "@hugeicons/core-free-icons"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Card } from "@/components/ui/card"
 import { PlayerAvatar } from "@/components/PlayerAvatar"
@@ -48,7 +48,7 @@ function AwardCard({ award, daily }: { award: AwardCardData; daily: DailyDetail 
               <AvatarFallback className="bg-avatar-fallback font-semibold">+{award.winnerNames.length}</AvatarFallback>
             </Avatar>
           )}
-          <span className="min-w-0 truncate text-title font-semibold" title={award.winnerNames.join(", ")}>
+          <span className={cn("min-w-0 text-title font-semibold", single ? "truncate" : "break-words")} title={award.winnerNames.join(", ")}>
             {award.winnerNames.join(", ")}
           </span>
         </div>
@@ -60,6 +60,7 @@ function AwardCard({ award, daily }: { award: AwardCardData; daily: DailyDetail 
 export function DailyAwardsGrid({ daily }: { daily: DailyDetail }) {
   const { award } = daily
   if (!award) return null
+  const playmaker = daily.automaticAwards.find((row) => row.type === "PLAYMAKER")
   const cards: AwardCardData[] = [
     {
       title: "Artilheiro",
@@ -98,6 +99,18 @@ export function DailyAwardsGrid({ daily }: { daily: DailyDetail }) {
       winnerNames: award.wiltballWinnerNames,
     },
   ]
+  if (playmaker) {
+    const names = new Map(daily.teams.flatMap((team) => team.players.map((player) => [player.id, player.username])))
+    cards.splice(2, 0, {
+      title: "Playmaker",
+      icon: FlashIcon,
+      tone: "bg-brand-muted text-brand-text",
+      detailClass: "text-brand-text",
+      detail: playmaker.score > 0 ? `${playmaker.score} G+A` : null,
+      winnerIds: playmaker.winnerIds,
+      winnerNames: playmaker.winnerIds.flatMap((id) => names.get(id) ?? []),
+    })
+  }
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-heading font-medium md:text-heading-lg">Prêmios</h2>

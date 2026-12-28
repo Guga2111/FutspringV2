@@ -51,7 +51,10 @@ public record CreatePeladaRequestDTO(
         String timeZone,
 
         @Min(value = 0, message = "O limite de mensalistas não pode ser negativo")
-        int maxMensalistas) {
+        int maxMensalistas,
+
+        @Pattern(regexp = UpdateFirstSeasonRequestDTO.DATE_FORMAT, message = UpdateFirstSeasonRequestDTO.INVALID_DATE)
+        String firstSeasonEndsOn) {
 
     // Jackson uses the builder so omitted settings keep their defaults. Explicit values, including zero,
     // still reach Bean Validation unchanged. The canonical constructor remains available to Java callers.

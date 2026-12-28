@@ -9,6 +9,7 @@ import { RankingCommandPalette } from "@/components/pelada/ranking/RankingComman
 import { RankingHeader, type RankingActions } from "@/components/pelada/ranking/RankingHeader"
 import { RankingPodium } from "@/components/pelada/ranking/RankingPodium"
 import { RankingTable } from "@/components/pelada/ranking/RankingTable"
+import { SeasonSelector } from "@/components/pelada/ranking/SeasonSelector"
 import { usePeladaWorkspace } from "@/components/pelada/hooks/usePeladaWorkspace"
 import { nextSort, rankingPodium, rankingSummary, sortRanking, type RankingCol, type SortDir } from "@/utils/rank"
 
@@ -69,7 +70,7 @@ export default function PeladaRankingPage() {
   } else if (sorted.length === 0) {
     content = (
       <Card className="p-8 text-center text-body text-muted-foreground">
-        O ranking aparece depois da primeira sessão finalizada.
+        Nenhum jogador classificado neste período.
       </Card>
     )
   } else {
@@ -90,7 +91,8 @@ export default function PeladaRankingPage() {
   return (
     <>
       {w.headerSlot && createPortal(header, w.headerSlot)}
-      {content}
+      <SeasonSelector scope={w.seasons} />
+      {!w.seasons.failed && content}
 
       {/* its ⌘K shortcut only listens while this page is open */}
       <RankingCommandPalette
@@ -105,17 +107,23 @@ export default function PeladaRankingPage() {
         onInvitePlayer={w.openInvite}
         onRemovePlayer={w.confirmRemove}
       />
-      <ComparePlayersDialog
-        open={dialog === "compare"}
-        onOpenChange={(open) => setDialog(open ? "compare" : null)}
-        peladaId={w.pelada.id}
-        members={w.pelada.members}
-      />
-      <AttendanceRankingDialog
-        open={dialog === "attendance"}
-        onOpenChange={(open) => setDialog(open ? "attendance" : null)}
-        peladaId={w.pelada.id}
-      />
+      {w.seasons.seasonId !== null && (
+        <>
+          <ComparePlayersDialog
+            open={dialog === "compare"}
+            onOpenChange={(open) => setDialog(open ? "compare" : null)}
+            peladaId={w.pelada.id}
+            seasonId={w.seasons.seasonId}
+            members={w.pelada.members}
+          />
+          <AttendanceRankingDialog
+            open={dialog === "attendance"}
+            onOpenChange={(open) => setDialog(open ? "attendance" : null)}
+            peladaId={w.pelada.id}
+            seasonId={w.seasons.seasonId}
+          />
+        </>
+      )}
     </>
   )
 }

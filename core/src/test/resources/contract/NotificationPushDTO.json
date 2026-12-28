@@ -2,6 +2,7 @@
   "notification" : {
     "id" : 356,
     "invitationId" : 213,
+    "seasonId" : 615,
     "type" : "DIARISTA_BUMPED",
     "category" : "SESSION",
     "award" : "PUSKAS",

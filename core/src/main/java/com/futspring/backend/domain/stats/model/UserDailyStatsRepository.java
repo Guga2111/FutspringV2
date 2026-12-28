@@ -87,6 +87,48 @@ public interface UserDailyStatsRepository extends JpaRepository<UserDailyStats, 
         """)
     List<Object[]> aggregateRankingByUsersAndPelada(@Param("users") Collection<User> users, @Param("pelada") Pelada pelada);
 
+    interface SeasonTotals {
+        Long getUserId();
+        long getGoals();
+        long getAssists();
+        long getMatchesPlayed();
+        long getSessionWins();
+        long getMatchWins();
+        String getUsername();
+        String getUserImage();
+        long getSessions();
+    }
+
+    @Query("""
+        SELECT u.id AS userId, u.username AS username, u.image AS userImage,
+               SUM(uds.goals) AS goals, SUM(uds.assists) AS assists,
+               SUM(uds.matchesPlayed) AS matchesPlayed, SUM(uds.wins) AS matchWins,
+               SUM(CASE WHEN uds.matchesPlayed > 0 THEN 1 ELSE 0 END) AS sessions,
+               SUM(CASE WHEN uds.wonSession = true THEN 1 ELSE 0 END) AS sessionWins
+        FROM UserDailyStats uds JOIN uds.user u JOIN uds.daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED
+          AND (:seasonId = 0 OR d.seasonId = :seasonId) AND (:userId IS NULL OR u.id = :userId)
+        GROUP BY u.id, u.username, u.image
+        """)
+    List<SeasonTotals> aggregateSeason(Long peladaId, Long seasonId, Long userId);
+
+    interface MonthlyPlayers {
+        int getCalendarYear();
+        int getCalendarMonth();
+        long getPlayers();
+    }
+
+    @Query("""
+        SELECT year(d.dailyDate) AS calendarYear, month(d.dailyDate) AS calendarMonth,
+               COUNT(DISTINCT uds.user.id) AS players
+        FROM UserDailyStats uds JOIN uds.daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED AND d.seasonId = :seasonId
+            AND uds.matchesPlayed > 0
+        GROUP BY year(d.dailyDate), month(d.dailyDate)
+        ORDER BY year(d.dailyDate), month(d.dailyDate)
+        """)
+    List<MonthlyPlayers> countSeasonPlayersByMonth(Long peladaId, Long seasonId);
+
     // Batch aggregate for Stats rebuild (global)
     @Query("""
         SELECT uds.user.id,
@@ -114,6 +156,25 @@ public interface UserDailyStatsRepository extends JpaRepository<UserDailyStats, 
 
     @Query("SELECT COUNT(uds) FROM UserDailyStats uds WHERE uds.user.id = :userId AND uds.daily.pelada.id = :peladaId")
     long countHistoryByUserAndPelada(@Param("userId") Long userId, @Param("peladaId") Long peladaId);
+
+    String SCOPED_HISTORY = """
+        WHERE uds.user.id = :userId AND d.pelada.id = :peladaId AND d.status = FINISHED
+          AND (:seasonId = 0 OR d.seasonId = :seasonId)
+        """;
+
+    @Query("SELECT uds FROM UserDailyStats uds JOIN FETCH uds.daily d " + SCOPED_HISTORY
+            + " ORDER BY d.dailyDate DESC, d.id DESC")
+    List<UserDailyStats> findScopedHistory(Long userId, Long peladaId, Long seasonId, Pageable pageable);
+
+    @Query("SELECT COUNT(uds) FROM UserDailyStats uds JOIN uds.daily d " + SCOPED_HISTORY)
+    long countScopedHistory(Long userId, Long peladaId, Long seasonId);
+
+    @Query("""
+        SELECT uds.user.id, COUNT(uds) FROM UserDailyStats uds JOIN uds.daily d
+        WHERE d.pelada.id = :peladaId AND d.status = FINISHED AND (:seasonId = 0 OR d.seasonId = :seasonId)
+        GROUP BY uds.user.id
+        """)
+    List<Object[]> countScopedAttendance(Long peladaId, Long seasonId);
 
     // [userId, sessionsAttended] over the pelada's sessions with `status` dated in [from, to], one grouped query
     @Query("""

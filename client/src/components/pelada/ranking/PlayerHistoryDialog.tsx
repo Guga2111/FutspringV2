@@ -29,6 +29,7 @@ interface PlayerHistoryDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   peladaId: number
+  seasonId?: number
   members: PeladaMember[]
   // null opens the dialog with the player selector empty
   initialUserId: number | null
@@ -76,7 +77,7 @@ function formatFullDate(date: string) {
   return format(parseISO(date), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })
 }
 
-export function PlayerHistoryDialog({ open, onOpenChange, peladaId, members, initialUserId }: PlayerHistoryDialogProps) {
+export function PlayerHistoryDialog({ open, onOpenChange, peladaId, seasonId, members, initialUserId }: PlayerHistoryDialogProps) {
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent restoreFocus className="max-h-[90vh] max-w-2xl overflow-y-auto">
@@ -84,6 +85,7 @@ export function PlayerHistoryDialog({ open, onOpenChange, peladaId, members, ini
           // Remounts on every open, so the selector starts from initialUserId
           <PlayerHistoryContent
             peladaId={peladaId}
+            seasonId={seasonId}
             members={members}
             initialUserId={initialUserId}
             onNavigate={() => onOpenChange(false)}
@@ -96,18 +98,19 @@ export function PlayerHistoryDialog({ open, onOpenChange, peladaId, members, ini
 
 interface PlayerHistoryContentProps {
   peladaId: number
+  seasonId?: number
   members: PeladaMember[]
   initialUserId: number | null
   onNavigate: () => void
 }
 
-function PlayerHistoryContent({ peladaId, members, initialUserId, onNavigate }: PlayerHistoryContentProps) {
+function PlayerHistoryContent({ peladaId, seasonId, members, initialUserId, onNavigate }: PlayerHistoryContentProps) {
   const navigate = useNavigate()
   const [userId, setUserId] = useState<number | null>(initialUserId)
   const [period, setPeriod] = useState<Period>("5")
   const limit = period === "all" ? null : Number(period)
   // rows come from the backend already limited to the period, newest first
-  const { rows, totalSessions, loading, fetching, error, retry } = usePlayerPeladaHistory(peladaId, userId, limit)
+  const { rows, totalSessions, loading, fetching, error, retry } = usePlayerPeladaHistory(peladaId, userId, limit, seasonId)
 
   const player = members.find((m) => m.id === userId) ?? null
   const summary = useMemo(() => summarize(rows), [rows])

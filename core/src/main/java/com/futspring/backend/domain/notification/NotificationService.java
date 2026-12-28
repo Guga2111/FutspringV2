@@ -15,6 +15,7 @@ import com.futspring.backend.domain.pelada.invitation.MemberJoinedEvent;
 import com.futspring.backend.domain.pelada.member.MembersRemovedEvent;
 import com.futspring.backend.domain.pelada.member.MensalistasChangedEvent;
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.summary.LancesPublishedEvent;
 import com.futspring.backend.domain.pelada.member.PeladaTransferredEvent;
 import com.futspring.backend.domain.subscription.checkout.PixClaimedEvent;
 import com.futspring.backend.domain.user.User;
@@ -104,6 +105,18 @@ public class NotificationService {
             }
         }
         save(awards);
+    }
+
+    @EventListener
+    public void onLancesPublished(LancesPublishedEvent event) {
+        save(event.pelada().getMembers().stream()
+                .filter(member -> member.getDeletedAt() == null)
+                .map(member -> {
+                    Notification notice = build(LANCES_PUBLISHED, member, null, event.pelada(), null, event.publishedAt());
+                    notice.setSeasonId(event.seasonId());
+                    return notice;
+                })
+                .toList());
     }
 
     @EventListener

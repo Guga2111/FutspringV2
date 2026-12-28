@@ -29,6 +29,7 @@ public enum NotificationType {
     PELADA_TRANSFERRED(MEMBERSHIP, true, true),
 
     AWARD_WON(AWARDS, true, true),
+    LANCES_PUBLISHED(AWARDS, false, false),
 
     // to the creator, from SubscriptionNoticeJob (valid_until set)
     SUBSCRIPTION_ENDING(BILLING, true, true),

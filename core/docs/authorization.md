@@ -32,6 +32,16 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 | Set a member's stars in the pelada | admin; any member, the creator and the caller included (target must be a member, else 404); one member or a list (atomic) |
 | Mark/unmark a member as mensalista | admin; any member, the creator and the caller included (target must be a member, else 404; 409 past `maxMensalistas`); one member or a list (atomic: a batch that doesn't fit changes nobody) |
 | Delete pelada (cascades dailies, results, teams, attendance, messages, rankings; rebuilds global Stats) | creator; blocked permanently after any published financial list or cash movement |
+| Edit first season (`PUT /peladas/{id}/first-season`) | admin of that pelada, writable subscription and still-editable creation season, checked under the pelada row lock |
+| Set interseason policy (`PUT /peladas/{id}/interseason-policy`) | admin of that pelada and writable subscription, under the same pelada row lock as daily creation and renewal |
+| Set award preferences (`PUT /peladas/{id}/award-settings`) | admin of that pelada and writable subscription, verified under the pelada row lock |
+| List Lances editions and read a season summary | member for a published edition, admin of the same pelada for a draft. The summary endpoint returns 204 for a draft unavailable to the caller. |
+| Read Lances metadata on `/peladas/my` | same edition visibility as the history. The grouped read checks the caller's membership and publication or admin status in the metadata query. |
+| Download a Lances cover | current member of the same pelada for a published edition, also an admin for a draft. Unavailable images return 404. |
+| Read Lances publication settings | admin of that pelada |
+| Select or reset a Lances highlight photo | admin of that pelada and writable subscription under the pelada row lock. The season must contain the active winner in the specified award, and the session and current photo must match the pelada. |
+| Change Lances settings, publish manually or edit an edition appearance | admin of that pelada and writable subscription, verified under the pelada row lock. The season and gallery session must belong to the same pelada. |
+| Confirm or edit renewal (`PUT /peladas/{id}/season-renewal`) | admin of that pelada and writable subscription. The submitted season and revision must match the locked pelada's current offer |
 | Transfer the pelada (`PUT /peladas/{id}/creator`) | creator; the target must be an admin of the pelada; the old creator stays admin |
 | Create daily, change status, delete daily, sort/swap teams, save teams manually, submit results, finalize, populate, champion image | admin of the daily's pelada; writable subscription (else 402, see [Subscriptions](subscriptions.md#subscriptions-domainsubscription)), except cancelling the session |
 | Confirm attendance (self) | member; diaristas only inside their window and while there are spots (see [Attendance](domain-model.md#attendance-mensalistas-and-diaristas)); writable subscription (402) |
@@ -72,6 +82,9 @@ Relationships: **creator** (`pelada.creator`), **admin** (`pelada.admins`), **me
 |-----|-------|
 | No unique constraint on `user_daily_stats(daily_id, user_id)` / `player_match_stats(match_id, user_id)` (the code never writes duplicates, but the database doesn't enforce it). Check production for duplicates before adding them | `V1__baseline.sql` |
 | A logout ends the refresh session, not the access token already issued: it stays valid until it expires (`JWT_EXPIRATION_MS`; the default is still 7 days, production sets 15 min through the GitHub variable) | `JwtService`, `JWT_EXPIRATION_MS` |
+
+
+Season catalog and statistics reads require current pelada membership. A supplied season id is resolved by both id and pelada, after the membership check. Player history and totals also require the player to be a current member of that pelada.
 
 ## Antipatterns
 

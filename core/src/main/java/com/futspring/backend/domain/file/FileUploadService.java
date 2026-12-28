@@ -20,9 +20,9 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.EnumSet;
 import java.util.UUID;
 
@@ -48,21 +48,53 @@ public class FileUploadService {
         }
 
         Encoded encoded = ImageDecoder.withPermit(() -> encode(file));
-        byte[] content = encoded.content();
-        String filename = UUID.randomUUID() + encoded.extension();
+        return store(encoded.extension(), path -> Files.write(path, encoded.content()));
+    }
 
+    /** Copies an already stored gallery image. The caller must resolve its name from an authorized session. */
+    public String copyImage(String source) {
+        Path directory = Path.of(uploadsDir).toAbsolutePath().normalize();
+        Path original = directory.resolve(source).normalize();
+        int extensionStart = source.lastIndexOf('.');
+        if (!directory.equals(original.getParent()) || extensionStart < 0) {
+            throw new AppException(HttpStatus.NOT_FOUND, "Foto da galeria não encontrada");
+        }
+        String extension = source.substring(extensionStart);
+        if (!extension.matches("\\.(jpg|jpeg|png|webp)")) {
+            throw new AppException(HttpStatus.NOT_FOUND, "Foto da galeria não encontrada");
+        }
+        return store(extension, path -> {
+            try (var input = Files.newInputStream(original, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                 var output = Files.newOutputStream(path)) {
+                input.transferTo(output);
+            } catch (NoSuchFileException e) {
+                throw new AppException(HttpStatus.NOT_FOUND, "Foto da galeria não encontrada");
+            }
+        });
+    }
+
+    private String store(String extension, ImageWrite write) {
+        String filename = UUID.randomUUID() + extension;
+        Path pending = null;
         try {
-            Path uploadPath = Paths.get(uploadsDir);
-            Files.createDirectories(uploadPath);
-            Files.write(uploadPath.resolve(filename), content, StandardOpenOption.CREATE_NEW);
+            Path directory = Files.createDirectories(Path.of(uploadsDir));
+            pending = Files.createTempFile(directory, ".upload-", ".tmp");
+            write.to(pending);
+            Files.move(pending, directory.resolve(filename));
         } catch (IOException e) {
             log.error("Failed to store upload {}", filename, e);
             throw new AppException(HttpStatus.INTERNAL_SERVER_ERROR, "Não foi possível salvar o arquivo");
+        } finally {
+            if (pending != null) deleteImage(pending.getFileName().toString());
         }
 
-        // A new file whose transaction rolls back would be orphaned: remove it in that case
         runOnCompletion(false, filename);
         return filename;
+    }
+
+    @FunctionalInterface
+    private interface ImageWrite {
+        void to(Path path) throws IOException;
     }
 
     private record Encoded(byte[] content, String extension) {}

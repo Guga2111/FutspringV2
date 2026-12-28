@@ -19,6 +19,7 @@ old report disagrees with them, inspect the implementation before acting.
 
 ## Open planning and acceptance
 
+- [Lances MVP](plans/2026-12-24-lances-mvp-evidence.md) records implementation and checks for integration, including the [pelada season foundation](plans/2026-12-24-lances-temporadas-design.md).
 - [Message import](plans/message-import-implementation-plan.md): unimplemented
   performance and waiting-feedback proposal, preserved from the local draft.
 - [Runtime upgrade](plans/2026-10-29-java25-boot4-virtual-threads-design.md): retained

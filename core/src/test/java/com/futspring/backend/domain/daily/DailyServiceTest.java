@@ -22,6 +22,7 @@ import com.futspring.backend.domain.file.FileUploadService;
 import com.futspring.backend.domain.pelada.Pelada;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.pelada.PeladaRepository;
+import com.futspring.backend.domain.pelada.PeladaSeasonAssignmentService;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
 import com.futspring.backend.shared.helper.UserAuthenticationHelper;
@@ -86,8 +87,12 @@ class DailyServiceTest {
     Pelada pelada;
     Daily scheduledDaily;
 
+    @Mock PeladaSeasonAssignmentService seasonAssignment;
+
     @BeforeEach
     void setUp() {
+        lenient().when(seasonAssignment.prepareDaily(any(), any(), any())).thenAnswer(call -> Daily.builder()
+                .pelada(call.getArgument(0)).dailyDate(call.getArgument(1)).dailyTime(call.getArgument(2)).build());
         dailyService = new DailyService(mock(com.futspring.backend.domain.finance.FinancePreservation.class),
                 userAuthHelper, new PeladaAccessHelper(peladaRepository), dailyAttendanceService, dailyTeamManagementService,
                 dailyResultsService, aggregateRebuildService, fileUploadService, dailyDTOMapper,
@@ -95,7 +100,7 @@ class DailyServiceTest {
                 matchRepository, playerMatchStatRepository, userDailyStatsRepository,
                 leagueTableEntryRepository, dailyAwardRepository,
                 new DailyListItemAssembler(attendanceRepository, teamRepository, matchRepository, mensalistaRepository, userDailyStatsRepository),
-                notificationRepository, eventPublisher, org.mockito.Mockito.mock(com.futspring.backend.domain.subscription.SubscriptionGuard.class));
+                notificationRepository, eventPublisher, org.mockito.Mockito.mock(com.futspring.backend.domain.subscription.SubscriptionGuard.class), seasonAssignment);
 
         admin = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(1L).email("admin@example.com").username("admin").password("hash").build();
         member = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(2L).email("member@example.com").username("member").password("hash").build();
@@ -130,7 +135,7 @@ class DailyServiceTest {
     @Test
     void createDaily_success_returnsDTO() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
+        when(peladaRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(pelada));
         when(dailyRepository.save(any(Daily.class))).thenAnswer(inv -> {
             Daily d = inv.getArgument(0);
             ReflectionTestUtils.setField(d, "id", 100L);
@@ -160,7 +165,7 @@ class DailyServiceTest {
     @Test
     void createDaily_peladaNotFound_throwsNotFound() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(peladaRepository.findById(999L)).thenReturn(Optional.empty());
+        when(peladaRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
         CreateDailyRequestDTO req = new CreateDailyRequestDTO(LocalDate.now().plusDays(7), "18:00");
 
@@ -172,7 +177,7 @@ class DailyServiceTest {
     @Test
     void createDaily_callerNotAdmin_throwsForbidden() {
         when(userAuthHelper.getAuthenticatedUser("member@example.com")).thenReturn(member);
-        when(peladaRepository.findById(10L)).thenReturn(Optional.of(pelada));
+        when(peladaRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(pelada));
 
         CreateDailyRequestDTO req = new CreateDailyRequestDTO(LocalDate.now().plusDays(7), "18:00");
 
@@ -465,6 +470,7 @@ class DailyServiceTest {
         when(peladaRepository.findByIdForUpdate(pelada.getId())).thenReturn(Optional.of(pelada));
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
         when(dailyRepository.findById(100L)).thenReturn(Optional.of(scheduledDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(scheduledDaily));
         scheduledDaily.setChampionImage("champion.jpg");
 
         when(dailyResultsService.clearResults(scheduledDaily)).thenReturn(Set.of(member));

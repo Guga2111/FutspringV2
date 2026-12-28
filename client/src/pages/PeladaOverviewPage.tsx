@@ -20,6 +20,7 @@ const AREA_ICONS: Record<Exclude<PeladaArea, "overview">, IconSvgElement> = {
   sessions: Calendar03Icon,
   ranking: LeftToRightListNumberIcon,
   awards: Award01Icon,
+  lances: Calendar03Icon,
   finance: Wallet01Icon,
   invitations: MailAdd01Icon,
   settings: Settings01Icon,

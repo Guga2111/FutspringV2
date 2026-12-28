@@ -70,6 +70,34 @@ public interface DailyAwardRepository extends JpaRepository<DailyAward, Long> {
         """)
     List<Object[]> countWinnersByPelada(@Param("peladaId") Long peladaId);
 
+    String SEASON_WINNERS = """
+        WITH eligible_awards AS (
+            SELECT da.id FROM daily_awards da JOIN dailies d ON d.id = da.daily_id
+            WHERE d.pelada_id = :peladaId AND d.season_id = :seasonId AND d.status = 'FINISHED'
+        ), winners AS (
+            SELECT 'ARTILHEIRO' AS category, w.user_id FROM daily_award_artilheiro w
+                JOIN eligible_awards a ON a.id = w.daily_award_id
+            UNION ALL
+            SELECT 'GARCOM', w.user_id FROM daily_award_garcom w JOIN eligible_awards a ON a.id = w.daily_award_id
+            UNION ALL
+            SELECT 'PUSKAS', w.user_id FROM daily_award_puskas w JOIN eligible_awards a ON a.id = w.daily_award_id
+            UNION ALL
+            SELECT 'BOLA_MURCHA', w.user_id FROM daily_award_wiltball w JOIN eligible_awards a ON a.id = w.daily_award_id
+        )
+        """;
+
+    @Query(nativeQuery = true, value = SEASON_WINNERS + """
+        SELECT category, u.id, u.username, u.image, COUNT(*)
+        FROM winners w JOIN users u ON u.id = w.user_id
+        GROUP BY category, u.id, u.username, u.image
+        """)
+    List<Object[]> countSeasonWinners(Long peladaId, Long seasonId);
+
+    @Query(nativeQuery = true, value = SEASON_WINNERS + """
+        SELECT category, COUNT(*) FROM winners WHERE user_id = :userId GROUP BY category
+        """)
+    List<Object[]> countSeasonAwardsByPlayer(Long peladaId, Long seasonId, Long userId);
+
     @Query("SELECT u.id, d.dailyDate FROM DailyAward da JOIN da.puskasWinners u JOIN da.daily d WHERE u IN :users")
     List<Object[]> findPuskasDatesByUsers(@Param("users") Collection<User> users);
 }

@@ -9,7 +9,7 @@ Every route acts on the caller's notifications only, except unsubscribe, which a
 
 | Method | Path | Body | Response |
 |--------|------|------|----------|
-| GET | `/notifications?page=0&size=20&unread=false` | — | `List<NotificationDTO {id, invitationId, type, category, award, createdAt, readAt, pelada {id, name, image}, daily {id, date, time}, actor (PublicUserDTO), team {name, color}, validUntil}>`, newest first; `size` clamped to 1–50, `page` ≥ 0; `unread=true` returns only unread ones. `team` is the caller's team, only on `TEAMS_SORTED`; `validUntil` only on `SUBSCRIPTION_ENDING` / `SUBSCRIPTION_PAST_DUE`. Two queries (page with fetch joins + the caller's teams of those sessions) |
+| GET | `/notifications?page=0&size=20&unread=false` | — | `List<NotificationDTO {id, invitationId, type, category, award, createdAt, readAt, pelada {id, name, image}, daily {id, date, time}, actor (PublicUserDTO), team {name, color}, validUntil, seasonId?}>`, newest first; `size` clamped to 1–50, `page` ≥ 0; `unread=true` returns only unread ones. `team` is the caller's team, only on `TEAMS_SORTED`; `validUntil` only on `SUBSCRIPTION_ENDING` / `SUBSCRIPTION_PAST_DUE`. Two queries (page with fetch joins + the caller's teams of those sessions) |
 | GET | `/notifications/unread-count` | — | `{count}` |
 | POST | `/notifications/{id}/read` | — | 204; idempotent; missing or someone else's → 404. A `DIARISTA_BUMPED` notification also sets the bump's `seenAt` |
 | POST | `/notifications/read-all` | — | 204; also sets `seenAt` on the bumps of the `DIARISTA_BUMPED` notifications it reads |
@@ -23,6 +23,8 @@ Types and recipients (the actor is always left out): `DIARISTA_BUMPED` (bumped d
 E-mail: the emailable types go by e-mail when the recipient's category is on (see [Notification e-mails](notifications.md#notification-e-mails)). Not emailable: `ATTENDANCE_CONFIRMED_BY_ADMIN`, `TEAMS_SORTED`, `ADMIN_REVOKED`, `MEMBER_JOINED`.
 
 Web Push: every type but `ADMIN_REVOKED` goes to the recipient's subscribed devices when the category's push preference is on (see [Web Push](notifications.md#web-push)).
+
+`LANCES_PUBLISHED` is an in-app type in category `AWARDS`. It includes `seasonId` and `pelada.id` for the link to `/pelada/{id}/lances/{seasonId}`. Publication creates one unread notice for every active member if the pelada enabled notices, including the publishing admin. The inbox and read endpoints use their existing recipient scoping.
 
 Realtime: after the commit every new or collapsed notification is sent to its recipient on the STOMP user queue `/user/queue/notifications` as `NotificationPushDTO {notification: NotificationDTO, unreadCount}` (`unreadCount` is the recipient's unread total after it, so a collapsed notification isn't counted twice). Three queries per batch (rows with fetch joins, the recipients' teams of `TEAMS_SORTED`, a grouped unread count). Nothing is replayed: a client that was offline refetches `unread-count` when it reconnects.
 

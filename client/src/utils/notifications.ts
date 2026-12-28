@@ -3,6 +3,7 @@ import { Alert02Icon, ArrowDataTransferHorizontalIcon, CalendarAdd01Icon, Calend
 import type { NotificationAward, NotificationResponse, NotificationType } from "@/types/notification"
 import { formatWeekdayDayMonth } from "@/utils/dates"
 import { formatBillingDay } from "@/utils/platform"
+import { lancesEditionPath } from "@/utils/peladaAreas"
 import { GRACE_DAYS } from "@/utils/subscription"
 
 // A piece of a notification's text; names are bold
@@ -144,6 +145,11 @@ const views: Record<NotificationType, ViewBuilder> = {
     icon: ChampionIcon,
     parts: awardParts(n),
   }),
+  LANCES_PUBLISHED: (n) => ({
+    icon: ChampionIcon,
+    parts: [t("Nova edição do Lances da "), b(peladaName(n))],
+    href: n.pelada && n.seasonId ? lancesEditionPath(n.pelada.id, n.seasonId) : null,
+  }),
   SUBSCRIPTION_ENDING: (n) => ({
     icon: CreditCardIcon,
     parts: [t("O plano da "), b(peladaName(n)), t(` vence em ${validUntilDay(n)}`)],
@@ -202,6 +208,7 @@ export const notificationToast: Record<NotificationType, boolean> = {
   MENSALISTA_REVOKED: false,
   PELADA_TRANSFERRED: false,
   AWARD_WON: false,
+  LANCES_PUBLISHED: false,
   SUBSCRIPTION_ENDING: false,
   SUBSCRIPTION_PAST_DUE: false,
   SUBSCRIPTION_PIX_CLAIMED: false,

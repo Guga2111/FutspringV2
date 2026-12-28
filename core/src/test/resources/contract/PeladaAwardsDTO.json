@@ -9,7 +9,8 @@
       "userId" : 95,
       "username" : "username",
       "userImage" : "userImage",
-      "count" : 344
+      "count" : 344,
+      "attendancePercentage" : 252
     } ]
   } ]
 }

@@ -11,7 +11,10 @@ import type { DailyDetail } from "@/types/daily"
 export function useFinalizeForm(daily: DailyDetail, onSuccess: (updated: DailyDetail) => void) {
   const form = useForm<FinalizeDailyValues>({
     resolver: zodResolver(finalizeDailySchema),
-    defaultValues: { puskasWinnerIds: [], wiltballWinnerIds: [] },
+    defaultValues: {
+      puskasWinnerIds: daily.award?.puskasWinnerIds ?? [],
+      wiltballWinnerIds: daily.award?.wiltballWinnerIds ?? [],
+    },
   })
   // Awards go to players on the teams (the backend's session players), not the confirmed list
   const sessionPlayers = useMemo(() => daily.teams.flatMap((t) => t.players), [daily.teams])

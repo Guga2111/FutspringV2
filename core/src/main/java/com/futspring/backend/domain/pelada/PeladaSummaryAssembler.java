@@ -8,6 +8,7 @@ import com.futspring.backend.domain.daily.attendance.DailyAttendanceBumpReposito
 import com.futspring.backend.domain.daily.attendance.DailyAttendanceRepository;
 import com.futspring.backend.domain.daily.dto.AttendanceBumpDTO;
 import com.futspring.backend.domain.finance.FinancePreservation;
+import com.futspring.backend.domain.pelada.dto.LancesEditionPageDTO;
 import com.futspring.backend.domain.pelada.dto.PeladaResponseDTO;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.subscription.SubscriptionGuard;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The pelada cards of {@code /peladas/my} and {@code /users/{id}/peladas}: member count, the caller's admin and finance-manager flags,
@@ -45,10 +47,11 @@ public class PeladaSummaryAssembler {
     private final PeladaMensalistaRepository mensalistaRepository;
     private final SubscriptionGuard subscriptionGuard;
     private final FinancePreservation financePreservation;
+    private final PeladaSeasonRepository seasonRepository;
     private final Clock clock;
 
     // Member counts, admin and finance-manager flags, next sessions and subscriptions in grouped queries instead of one per pelada
-    public List<PeladaResponseDTO> toSummaries(List<Pelada> peladas, User caller) {
+    public List<PeladaResponseDTO> toSummaries(List<Pelada> peladas, User caller, boolean includeHomeDetails) {
         if (peladas.isEmpty()) {
             return List.of();
         }
@@ -86,6 +89,21 @@ public class PeladaSummaryAssembler {
                 : bumpRepository.findUnseenByUserAndDailyIn(caller.getId(), nextIds).stream()
                         .collect(Collectors.toMap(b -> b.getDaily().getId(), AttendanceBumpDTO::from, (newest, older) -> newest));
         Map<Long, SubscriptionSummaryDTO> subscriptions = subscriptionGuard.summaries(ids);
+        Map<Long, LancesEditionPageDTO.Edition> editions = includeHomeDetails
+                ? seasonRepository.findLatestVisibleEditions(ids, caller.getId()).stream()
+                        .collect(Collectors.toMap(PeladaSeasonRepository.Edition::getPeladaId,
+                                PeladaSeasonRepository.Edition::toDto))
+                : Map.of();
+        Map<Long, List<PeladaSeason>> renewalPeriods = includeHomeDetails && !administered.isEmpty()
+                ? byToday.entrySet().stream()
+                        .flatMap(entry -> {
+                            List<Long> adminIds = entry.getValue().stream().map(Pelada::getId)
+                                    .filter(administered::contains).toList();
+                            return adminIds.isEmpty() ? Stream.empty()
+                                    : seasonRepository.findPeriodsAround(adminIds, entry.getKey()).stream();
+                        })
+                        .collect(Collectors.groupingBy(s -> s.getPelada().getId()))
+                : Map.of();
 
         return peladas.stream()
                 .map(p -> {
@@ -106,7 +124,9 @@ public class PeladaSummaryAssembler {
                             .build();
                     return PeladaResponseDTO.from(p, memberCounts.getOrDefault(p.getId(), 0),
                             administered.contains(p.getId()), financeManaged.contains(p.getId()), nextDaily,
-                            subscriptions.get(p.getId()));
+                            subscriptions.get(p.getId()), PeladaSeasonRenewalService.offer(
+                                    renewalPeriods.getOrDefault(p.getId(), List.of()),
+                                    PeladaSeasonRenewalService.localDay(p, now)), editions.get(p.getId()));
                 })
                 .toList();
     }

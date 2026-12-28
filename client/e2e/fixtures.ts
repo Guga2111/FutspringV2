@@ -1,8 +1,9 @@
+import type { LancesEditionPage, LancesSettings, PeladaSeasonSummary } from "../src/types/pelada"
 // Typed API fixtures for the visual tests. Types come from src/types, so a DTO change breaks `tsc`
 // here instead of silently rendering a stale screen. Dates are relative to NOW (the frozen clock).
 import type { UserResponseDTO } from "../src/types/auth"
 import type { DeletionBlocker, ProfileDTO, PublicUser } from "../src/types/user"
-import type { PeladaAwards, PeladaAttendanceDTO, PeladaDetail, PeladaMember, PeladaResponse, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "../src/types/pelada"
+import type { PeladaAwards, PeladaAttendanceDTO, PeladaSeasonCatalog, PeladaDetail, PeladaMember, PeladaResponse, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "../src/types/pelada"
 import type { DailyDetail, DailyListItem, PlayerDTO, RankingDTO, TeamDTO } from "../src/types/daily"
 import type { HomeSessions, StatsDTO, UserMatchHistoryDTO, UserStatsTimelineDTO } from "../src/types/stats"
 import type { NotificationPreference, NotificationResponse } from "../src/types/notification"
@@ -122,7 +123,15 @@ export const myPeladas: PeladaResponse[] = [
 ]
 
 // the detail has no caller flags; the extra summary fields are ignored by the client
-export const peladaDetail: PeladaDetail = { ...myPeladas[0], creatorId: 1, maxMensalistas: 4, members }
+export const peladaDetail: PeladaDetail = {
+  interseasonPolicy: "FRIENDLY",
+  enabledAwards: ["ARTILHEIRO", "GARCOM"],
+  ...myPeladas[0],
+  creatorId: 1,
+  maxMensalistas: 4,
+  members,
+  firstSeason: { startsOn: "2026-11-04", endsOn: "2026-12-31", editable: true },
+}
 
 export const dailies: DailyListItem[] = [
   {
@@ -164,6 +173,14 @@ export const dailies: DailyListItem[] = [
   }),
 ]
 
+const currentSeason = { id: 3, startsOn: "2026-01-01", endsOn: "2026-10-31" }
+export const seasons: PeladaSeasonCatalog = {
+  defaultSeason: currentSeason,
+  interseason: true,
+  seasons: [currentSeason, { id: 2, startsOn: "2025-01-01", endsOn: "2025-12-31" }],
+  hasMore: false,
+}
+
 export const ranking: RankingDTO[] = members.map((m, i) => ({
   userId: m.id,
   username: m.username,
@@ -175,15 +192,12 @@ export const ranking: RankingDTO[] = members.map((m, i) => ({
 }))
 
 export const awards: PeladaAwards = {
-  totalCategories: 4,
-  totalAwardsDistributed: 28,
-  categories: [
-    ["ARTILHEIRO", "Artilheiro", "Mais gols na sessão"],
-    ["GARCOM", "Garçom", "Mais assistências na sessão"],
-    ["PUSKAS", "Puskás", "Gol mais bonito"],
-    // the type AwardsService sends (notifications call it WILTBALL)
-    ["BOLA_MURCHA", "Bola Murcha", "Pior desempenho da sessão"],
-  ].map(([type, name, description], c) => ({
+  totalCategories: 2,
+  totalAwardsDistributed: 24,
+  categories: ([
+    ["ARTILHEIRO", "Artilheiro", "Mais gols"],
+    ["GARCOM", "Garçom", "Mais assistências"],
+  ] as const).map(([type, name, description], c) => ({
     type,
     name,
     description,
@@ -222,8 +236,8 @@ export function playerPeladaStats(userId: number): PlayerPeladaStatsDTO {
 }
 
 export const attendance: PeladaAttendanceDTO = {
-  from: "2026-05-04",
-  to: "2026-11-04",
+  from: currentSeason.startsOn,
+  to: currentSeason.endsOn,
   totalSessions: 24,
   rows: members.map((m, i) => ({
     userId: m.id,
@@ -304,6 +318,7 @@ export const scheduledDaily: DailyDetail = {
   matches: [],
   playerStats: [],
   leagueTable: [],
+  automaticAwards: [],
   award: null,
   startsAt: "2026-11-06T00:00:00.000Z",
   bumps: [{ user: publicUser(members[10]), bumpedBy: publicUser(members[3]), bumpedAt: "2026-11-04T12:00:00.000Z" }],
@@ -326,6 +341,7 @@ export const confirmedDaily: DailyDetail = {
   matches: [],
   playerStats: [],
   leagueTable: [],
+  automaticAwards: [],
   award: null,
   startsAt: "2026-11-06T00:00:00.000Z",
   bumps: [],
@@ -357,6 +373,10 @@ export const liveDaily: DailyDetail = {
   matches: matches.slice(0, 2),
   playerStats: [],
   leagueTable,
+  automaticAwards: [
+    { type: "ARTILHEIRO", score: 2, winnerIds: [1] },
+    { type: "GARCOM", score: 1, winnerIds: [1, 2] },
+  ],
   award: null,
   startsAt: "2026-11-04T17:00:00.000Z",
   bumps: [],
@@ -374,6 +394,7 @@ export const finishedDaily: DailyDetail = {
   matches,
   playerStats,
   leagueTable,
+  automaticAwards: [],
   award: {
     puskasWinnerIds: [3],
     puskasWinnerNames: ["Caio"],
@@ -799,4 +820,31 @@ export const peladaSubscription: PeladaSubscription = {
     { plan: "ANNUAL", amount: "199.00", pixCode: "00020126360014br.gov.bcb.pix0114+55119999900005204000053039865406199.005802BR5909FUTSPRING6009SAO PAULO62080504FUT16304B977" },
   ],
   payments: [{ paidOn: "2026-09-10", amount: "19.90", plan: "MONTHLY", periodEnd: endOfDay("2026-10-10") }],
+}
+
+export const lancesSettings: LancesSettings = { autoPublish: true, notifyMembers: true }
+export const lancesSummary: PeladaSeasonSummary = {
+  seasonId: 2, startsOn: "2025-01-01", endsOn: "2025-12-31", publishedAt: null, title: null, cover: null,
+  sessions: 20, matches: 84, goals: 227,
+  goalRecords: [{ month: "2025-11", count: 32 }],
+  playerRecords: [{ month: "2025-05", count: 24 }, { month: "2025-11", count: 24 }],
+  awards: [
+    { type: "ARTILHEIRO", winners: [
+      { userId: 1, username: "Leal", count: 21, attendancePercentage: null, profileImage: null, photo: null, photoUnavailable: false },
+      { userId: 2, username: "João Silva", count: 21, attendancePercentage: null, profileImage: null, photo: null, photoUnavailable: false },
+    ] },
+    { type: "MAIS_PRESENTE", winners: [
+      { userId: 2, username: "João Silva", count: 18, attendancePercentage: 90, profileImage: null, photo: null, photoUnavailable: false },
+    ] },
+  ],
+}
+export const lancesEditions: LancesEditionPage = {
+  editions: [
+    { seasonId: 2, startsOn: lancesSummary.startsOn, endsOn: lancesSummary.endsOn, publishedAt: null, title: null, cover: null },
+    {
+      seasonId: 1, startsOn: "2024-01-01", endsOn: "2024-12-31", publishedAt: "2025-01-01T12:00:00Z",
+      title: "Ranking dos amigos", cover: { image: "visual-home-champions.webp", x: 55, y: 65, zoom: 120 },
+    },
+  ],
+  hasMore: false,
 }

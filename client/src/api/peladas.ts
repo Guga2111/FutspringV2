@@ -1,5 +1,7 @@
 import apiClient from "./client"
-import type { PeladaResponse, PeladaDetail, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import type { LancesEdition, LancesEditionPage, LancesSettings, AwardSettings, PeladaResponse, PeladaDetail, PeladaFirstSeason, PeladaSeasonRenewal, PeladaSeasonCatalog, PeladaSeasonSummary, PeladaMember, PeladaAwards, PeladaAttendanceDTO, PlayerPeladaHistoryDTO, PlayerPeladaStatsDTO } from "@/types/pelada"
+import { lancesAppearanceSchema, type LancesAppearanceValues, lancesEditionPageSchema, lancesEditionSchema, lancesSettingsSchema, awardSettingsSchema, peladaAwardsSchema, peladaSeasonCatalogSchema, peladaSeasonSummarySchema, type InterseasonPolicyValues, type UpdateFirstSeasonValues, type UpdateSeasonRenewalValues } from "@/schemas/pelada"
+import { lancesHighlightPhotoSchema, type LancesHighlightPhotoValues } from "@/schemas/pelada"
 import { nextDailyHomeFieldsSchema } from "@/schemas/home"
 import type { PublicUser } from "@/types/user"
 import type { RankingDTO } from "@/types/daily"
@@ -17,6 +19,7 @@ export interface CreatePeladaData {
   // IANA zone; the backend defaults to America/Sao_Paulo
   timeZone?: string
   maxMensalistas?: number
+  firstSeasonEndsOn: string
 }
 
 export interface UpdatePeladaData {
@@ -36,16 +39,17 @@ export interface UpdatePeladaData {
 
 export async function getMyPeladas(): Promise<PeladaResponse[]> {
   const response = await apiClient.get<PeladaResponse[]>("/api/v1/peladas/my")
-  return response.data.map((pelada) => pelada.nextDaily ? {
+  return response.data.map((pelada) => ({
     ...pelada,
-    nextDaily: {
+    lancesEdition: lancesEditionSchema.optional().parse(pelada.lancesEdition),
+    nextDaily: pelada.nextDaily && {
       ...pelada.nextDaily,
       ...nextDailyHomeFieldsSchema.parse({
         confirmedPreview: pelada.nextDaily.confirmedPreview,
         diaristaOpensAt: pelada.nextDaily.diaristaOpensAt ?? pelada.nextDaily.confirmOpensAt,
       }),
     },
-  } : pelada)
+  }))
 }
 
 export async function getPelada(id: number): Promise<PeladaDetail> {
@@ -61,6 +65,26 @@ export async function createPelada(data: CreatePeladaData): Promise<PeladaRespon
 export async function updatePelada(id: number, data: UpdatePeladaData): Promise<PeladaResponse> {
   const response = await apiClient.put<PeladaResponse>(`/api/v1/peladas/${id}`, data)
   return response.data
+}
+
+export async function updateFirstSeason(id: number, data: UpdateFirstSeasonValues): Promise<PeladaFirstSeason> {
+  const response = await apiClient.put<PeladaFirstSeason>(`/api/v1/peladas/${id}/first-season`, data)
+  return response.data
+}
+
+export async function updateAwardSettings(id: number, data: AwardSettings): Promise<AwardSettings> {
+  const response = await apiClient.put<unknown>(`/api/v1/peladas/${id}/award-settings`, data)
+  return awardSettingsSchema.parse(response.data)
+}
+
+export async function updateInterseasonPolicy(id: number, data: InterseasonPolicyValues): Promise<InterseasonPolicyValues> {
+  const response = await apiClient.put<InterseasonPolicyValues>(`/api/v1/peladas/${id}/interseason-policy`, data)
+  return response.data
+}
+
+export async function updateSeasonRenewal(id: number, data: UpdateSeasonRenewalValues): Promise<PeladaSeasonRenewal | null> {
+  const response = await apiClient.put<PeladaSeasonRenewal>(`/api/v1/peladas/${id}/season-renewal`, data)
+  return response.status === 204 ? null : response.data
 }
 
 export async function deletePelada(id: number): Promise<void> {
@@ -137,31 +161,82 @@ export async function searchUsers(q: string): Promise<PublicUser[]> {
   return response.data
 }
 
-export async function getRanking(peladaId: number): Promise<RankingDTO[]> {
-  const response = await apiClient.get<RankingDTO[]>(`/api/v1/peladas/${peladaId}/ranking`)
+export async function getPeladaSeasons(peladaId: number, page = 0): Promise<PeladaSeasonCatalog> {
+  const response = await apiClient.get<unknown>(`/api/v1/peladas/${peladaId}/seasons`, { params: { page } })
+  return peladaSeasonCatalogSchema.parse(response.data)
+}
+
+export async function getLancesEditions(peladaId: number, page = 0): Promise<LancesEditionPage> {
+  const response = await apiClient.get(`/api/v1/peladas/${peladaId}/lances`, { params: { page } })
+  return lancesEditionPageSchema.parse(response.data)
+}
+
+export async function getLancesSettings(peladaId: number): Promise<LancesSettings> {
+  const response = await apiClient.get(`/api/v1/peladas/${peladaId}/lances/settings`)
+  return lancesSettingsSchema.parse(response.data)
+}
+
+export async function updateLancesSettings(peladaId: number, values: LancesSettings): Promise<LancesSettings> {
+  const response = await apiClient.put(`/api/v1/peladas/${peladaId}/lances/settings`, lancesSettingsSchema.parse(values))
+  return lancesSettingsSchema.parse(response.data)
+}
+
+export async function publishLancesEdition(peladaId: number, seasonId: number): Promise<LancesEdition> {
+  const response = await apiClient.post(`/api/v1/peladas/${peladaId}/seasons/${seasonId}/publish`)
+  return lancesEditionSchema.parse(response.data)
+}
+
+export async function getPeladaSeasonSummary(peladaId: number, seasonId: number): Promise<PeladaSeasonSummary | null> {
+  const response = await apiClient.get(`/api/v1/peladas/${peladaId}/seasons/${seasonId}/summary`)
+  return response.status === 204 ? null : peladaSeasonSummarySchema.parse(response.data)
+}
+
+export async function selectLancesHighlightPhoto(peladaId: number, seasonId: number, values: LancesHighlightPhotoValues) {
+  await apiClient.put(
+    `/api/v1/peladas/${peladaId}/seasons/${seasonId}/highlight-photo`,
+    lancesHighlightPhotoSchema.parse(values),
+  )
+}
+
+export async function getRanking(peladaId: number, seasonId?: number): Promise<RankingDTO[]> {
+  const response = await apiClient.get<RankingDTO[]>(`/api/v1/peladas/${peladaId}/ranking`, { params: { seasonId } })
   return response.data
 }
 
-export async function getPeladaAwards(peladaId: number): Promise<PeladaAwards> {
-  const r = await apiClient.get<PeladaAwards>(`/api/v1/peladas/${peladaId}/awards`)
-  return r.data
+export async function getPeladaAwards(peladaId: number, seasonId?: number): Promise<PeladaAwards> {
+  const r = await apiClient.get<unknown>(`/api/v1/peladas/${peladaId}/awards`, { params: { seasonId } })
+  return peladaAwardsSchema.parse(r.data)
 }
 
-export async function getPlayerPeladaStats(peladaId: number, userId: number): Promise<PlayerPeladaStatsDTO> {
-  const r = await apiClient.get<PlayerPeladaStatsDTO>(`/api/v1/peladas/${peladaId}/members/${userId}/stats`)
+export async function getPlayerPeladaStats(peladaId: number, userId: number, seasonId?: number): Promise<PlayerPeladaStatsDTO> {
+  const r = await apiClient.get<PlayerPeladaStatsDTO>(`/api/v1/peladas/${peladaId}/members/${userId}/stats`, { params: { seasonId } })
   return r.data
 }
 
 // limit = last N sessions (1–100); null = every session
-export async function getPlayerPeladaHistory(peladaId: number, userId: number, limit: number | null): Promise<PlayerPeladaHistoryDTO> {
+export async function getPlayerPeladaHistory(peladaId: number, userId: number, limit: number | null, seasonId?: number): Promise<PlayerPeladaHistoryDTO> {
   const r = await apiClient.get<PlayerPeladaHistoryDTO>(`/api/v1/peladas/${peladaId}/members/${userId}/history`, {
-    params: limit !== null ? { limit } : undefined,
+    params: { limit, seasonId },
   })
   return r.data
 }
 
-// Attendance ranking of the last 6 months (finalized sessions only)
-export async function getPeladaAttendance(peladaId: number): Promise<PeladaAttendanceDTO> {
-  const r = await apiClient.get<PeladaAttendanceDTO>(`/api/v1/peladas/${peladaId}/attendance`)
+// Without a seasonId, attendance uses the legacy six-month window.
+export async function getPeladaAttendance(peladaId: number, seasonId?: number): Promise<PeladaAttendanceDTO> {
+  const r = await apiClient.get<PeladaAttendanceDTO>(`/api/v1/peladas/${peladaId}/attendance`, { params: { seasonId } })
   return r.data
+}
+
+
+export async function customizeLancesEdition(
+  peladaId: number,
+  seasonId: number,
+  values: LancesAppearanceValues,
+  file?: File,
+): Promise<LancesEdition> {
+  const body = new FormData()
+  body.append("appearance", new Blob([JSON.stringify(lancesAppearanceSchema.parse(values))], { type: "application/json" }))
+  if (file) body.append("file", file)
+  const response = await apiClient.put(`/api/v1/peladas/${peladaId}/seasons/${seasonId}/appearance`, body)
+  return lancesEditionSchema.parse(response.data)
 }

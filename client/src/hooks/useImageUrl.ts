@@ -29,5 +29,5 @@ export function useImageUrl(filename: string | null | undefined) {
     visible && filename && userId ? imageSnapshot(userId, filename) : undefined
   ), [visible, filename, userId])
   const url = useSyncExternalStore(subscribe, snapshot, () => undefined)
-  return { url, ref }
+  return { url: url ?? undefined, failed: url === null, ref }
 }

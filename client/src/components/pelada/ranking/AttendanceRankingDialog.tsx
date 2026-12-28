@@ -42,6 +42,7 @@ interface AttendanceRankingDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   peladaId: number
+  seasonId: number
 }
 
 
@@ -49,9 +50,9 @@ const FILTERS: { value: MembershipFilter; label: string }[] = [{ value: "ALL", l
 
 const cell = "px-2 md:px-3"
 
-export function AttendanceRankingDialog({ open, onOpenChange, peladaId }: AttendanceRankingDialogProps) {
+export function AttendanceRankingDialog({ open, onOpenChange, peladaId, seasonId }: AttendanceRankingDialogProps) {
   // Refetches on every open; the previous ranking stays on screen meanwhile
-  const { data, loading, error, retry } = usePeladaAttendance(peladaId, open)
+  const { data, loading, error, retry } = usePeladaAttendance(peladaId, open, seasonId)
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -60,10 +61,11 @@ export function AttendanceRankingDialog({ open, onOpenChange, peladaId }: Attend
           <ResponsiveDialogTitle className="text-heading font-medium">Ranking de presença</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             {data
-              ? `${attendancePeriodLabel(data.from, data.to)} · ${
-                  data.totalSessions === 1 ? "1 sessão finalizada" : `${data.totalSessions} sessões finalizadas`
-                }`
-              : "Sessões finalizadas nos últimos 6 meses."}
+              ? [
+                  seasonId === 0 ? "Histórico geral" : data.from && data.to ? attendancePeriodLabel(data.from, data.to) : null,
+                  data.totalSessions === 1 ? "1 sessão finalizada" : `${data.totalSessions} sessões finalizadas`,
+                ].filter(Boolean).join(" · ")
+              : "Presença nas sessões finalizadas do período selecionado."}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
@@ -80,7 +82,7 @@ export function AttendanceRankingDialog({ open, onOpenChange, peladaId }: Attend
           </Alert>
         ) : !data || data.totalSessions === 0 ? (
           <Card variant="inset" className="p-8 text-center text-body-sm text-muted-foreground">
-            Nenhuma sessão finalizada nos últimos 6 meses.
+            Nenhuma sessão finalizada no período selecionado.
           </Card>
         ) : (
           <AttendanceRanking data={data} onNavigate={() => onOpenChange(false)} />

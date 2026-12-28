@@ -1,6 +1,7 @@
 package com.futspring.backend.domain.daily.dto;
 
 import com.futspring.backend.domain.daily.DailyStatus;
+import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.subscription.dto.SubscriptionSummaryDTO;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -25,6 +26,7 @@ public record DailyDetailDTO(
         List<UserDailyStatsDTO> playerStats,
         List<LeagueTableEntryDTO> leagueTable,
         AwardDTO award,
+        List<AutomaticAwardDTO> automaticAwards,
         Long peladaId,
         String peladaName,
         // who created the pelada (the subscription banner differs for them)
@@ -47,6 +49,9 @@ public record DailyDetailDTO(
         List<AttendanceBumpDTO> bumps,
         // the pelada's subscription; null without a row (read as writable)
         SubscriptionSummaryDTO subscription) {
+
+    public record AutomaticAwardDTO(AwardType type, long score, List<Long> winnerIds) {
+    }
 
     @Builder
     public record PlayerDTO(

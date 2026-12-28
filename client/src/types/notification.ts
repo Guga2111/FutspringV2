@@ -21,6 +21,7 @@ export type NotificationType =
   | "MENSALISTA_REVOKED"
   | "PELADA_TRANSFERRED"
   | "AWARD_WON"
+  | "LANCES_PUBLISHED"
   | "SUBSCRIPTION_ENDING"
   | "SUBSCRIPTION_PAST_DUE"
   | "SUBSCRIPTION_PIX_CLAIMED"
@@ -81,6 +82,7 @@ export const notificationTypeCategory: Record<NotificationType, NotificationCate
   MENSALISTA_REVOKED: "MEMBERSHIP",
   PELADA_TRANSFERRED: "MEMBERSHIP",
   AWARD_WON: "AWARDS",
+  LANCES_PUBLISHED: "AWARDS",
   SUBSCRIPTION_ENDING: "BILLING",
   SUBSCRIPTION_PAST_DUE: "BILLING",
   SUBSCRIPTION_PIX_CLAIMED: "BILLING",
@@ -90,6 +92,7 @@ export const notificationTypeCategory: Record<NotificationType, NotificationCate
 export interface NotificationResponse {
   id: number
   invitationId: number | null
+  seasonId?: number
   type: NotificationType
   category: NotificationCategory
   award: NotificationAward | null

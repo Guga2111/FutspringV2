@@ -1,5 +1,6 @@
 package com.futspring.backend.domain.pelada;
 
+import com.futspring.backend.domain.pelada.dto.PeladaRef;
 import com.futspring.backend.domain.user.User;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,12 +15,21 @@ import java.util.Optional;
 
 public interface PeladaRepository extends JpaRepository<Pelada, Long> {
 
-    // Row lock on the pelada: two admins marking mensalistas at once can't go past the limit
+    // Serializes pelada-wide changes, including membership, subscription and daily creation.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pelada p WHERE p.id = :id")
     Optional<Pelada> findByIdForUpdate(@Param("id") Long id);
 
     boolean existsByImageAndMembers_Id(String image, Long userId);
+
+    @Query("""
+        SELECT COUNT(s) > 0 FROM PeladaSeason s JOIN s.pelada.members m
+        WHERE s.coverImage = :image AND s.summary IS NOT NULL AND m.id = :userId
+            AND (s.publishedAt IS NOT NULL OR EXISTS (
+                SELECT a.id FROM Pelada p JOIN p.admins a WHERE p = s.pelada AND a.id = :userId
+            ))
+        """)
+    boolean canReadLancesCover(String image, Long userId);
 
     List<Pelada> findByMembersContaining(User user);
 
@@ -79,7 +89,7 @@ public interface PeladaRepository extends JpaRepository<Pelada, Long> {
     List<Long> lockIdsByMemberId(@Param("userId") Long userId);
 
     @Query("""
-        SELECT new com.futspring.backend.domain.pelada.PeladaRef(p.id, p.name)
+        SELECT new com.futspring.backend.domain.pelada.dto.PeladaRef(p.id, p.name)
         FROM Pelada p WHERE p.creator.id = :userId ORDER BY p.id
         """)
     List<PeladaRef> findCreatedBy(@Param("userId") Long userId);
@@ -103,11 +113,11 @@ public interface PeladaRepository extends JpaRepository<Pelada, Long> {
 
     // Account export: the peladas the user belongs to / a set of peladas, as id and name
     @Query("""
-        SELECT new com.futspring.backend.domain.pelada.PeladaRef(p.id, p.name)
+        SELECT new com.futspring.backend.domain.pelada.dto.PeladaRef(p.id, p.name)
         FROM Pelada p JOIN p.members m WHERE m.id = :userId ORDER BY p.id
         """)
     List<PeladaRef> findRefsByMemberId(@Param("userId") Long userId);
 
-    @Query("SELECT new com.futspring.backend.domain.pelada.PeladaRef(p.id, p.name) FROM Pelada p WHERE p.id IN :ids")
+    @Query("SELECT new com.futspring.backend.domain.pelada.dto.PeladaRef(p.id, p.name) FROM Pelada p WHERE p.id IN :ids")
     List<PeladaRef> findRefsByIdIn(@Param("ids") Collection<Long> ids);
 }

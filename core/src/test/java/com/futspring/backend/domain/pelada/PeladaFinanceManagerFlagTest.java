@@ -6,6 +6,7 @@ import com.futspring.backend.domain.daily.attendance.DailyAttendance;
 import com.futspring.backend.domain.daily.attendance.DailyAttendanceRepository;
 import com.futspring.backend.domain.finance.account.FinanceManager;
 import com.futspring.backend.domain.finance.account.FinanceManagerRepository;
+import com.futspring.backend.domain.pelada.summary.SeasonSummary;
 import com.futspring.backend.domain.user.User;
 import com.futspring.backend.domain.user.UserRepository;
 import com.futspring.backend.support.BaseIntegrationTest;
@@ -15,9 +16,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +33,8 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
 
     @Autowired private UserRepository userRepository;
     @Autowired private PeladaRepository peladaRepository;
+    @Autowired private PeladaSeasonRepository seasonRepository;
+    @Autowired private Clock clock;
     @Autowired private FinanceManagerRepository financeManagerRepository;
     @Autowired private PeladaService peladaService;
     @Autowired private DailyRepository dailyRepository;
@@ -71,11 +76,41 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
     @Test
     void myPeladas_runsAConstantNumberOfStatements() {
         for (int i = 0; i < 2; i++) createUpcomingPelada("Pequena " + i);
-        long few = statementsOfMyPeladas();
+        long few = statementsOfMyPeladas(manager);
         for (int i = 0; i < 18; i++) createUpcomingPelada("Grande " + i);
-        long many = statementsOfMyPeladas();
+        long many = statementsOfMyPeladas(manager);
 
         assertThat(many).isEqualTo(few);
+    }
+
+    @Test
+    void homeEditionsAndRenewalNoticesUseTheSameNumberOfQueriesForTwoOrTwentyPeladas() {
+        for (int i = 0; i < 2; i++) createPeladaWithRenewal("Pequena " + i);
+        long few = statementsOfMyPeladas(creator);
+        for (int i = 0; i < 18; i++) createPeladaWithRenewal("Grande " + i);
+        long many = statementsOfMyPeladas(creator);
+
+        assertThat(many).isEqualTo(few);
+        assertThat(peladaService.getMyPeladas(creator.getEmail())).hasSize(20)
+                .allSatisfy(p -> {
+                    assertThat(p.seasonRenewal()).isNotNull();
+                    assertThat(p.lancesEdition()).isNotNull();
+                });
+        assertThat(peladaService.getSharedPeladas(member.getId(), creator.getEmail())).hasSize(20)
+                .allSatisfy(p -> {
+                    assertThat(p.seasonRenewal()).isNull();
+                    assertThat(p.lancesEdition()).isNull();
+                });
+    }
+
+    private void createPeladaWithRenewal(String name) {
+        Pelada pelada = pelada(name);
+        LocalDate today = PeladaSeasonRenewalService.localDay(pelada, clock.instant());
+        seasonRepository.save(PeladaSeason.successor(pelada, today, today, false));
+        var previous = PeladaSeason.first(pelada, today.minusYears(1), today.minusDays(1));
+        previous.close(clock.instant());
+        previous.recordSummary(new SeasonSummary(0, 0, 0, List.of(), List.of(), List.of()));
+        seasonRepository.save(previous);
     }
 
     @Test
@@ -114,12 +149,12 @@ class PeladaFinanceManagerFlagTest extends BaseIntegrationTest {
                 .dailyTime("18:00").build());
     }
 
-    private long statementsOfMyPeladas() {
+    private long statementsOfMyPeladas(User caller) {
         entityManager.flush();
         entityManager.clear();
-        peladaService.getMyPeladas(manager.getEmail()); // warm-up
+        peladaService.getMyPeladas(caller.getEmail()); // warm-up
         entityManager.clear();
-        return queryCounter.statements(() -> peladaService.getMyPeladas(manager.getEmail()));
+        return queryCounter.statements(() -> peladaService.getMyPeladas(caller.getEmail()));
     }
 
     private void expectFlag(User caller, String path, boolean isAdmin, boolean isFinanceManager) throws Exception {

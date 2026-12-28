@@ -77,6 +77,11 @@
     "garcomWinnerIds" : [ 361 ],
     "garcomWinnerNames" : [ "garcomWinnerNames" ]
   },
+  "automaticAwards" : [ {
+    "type" : "ARTILHEIRO",
+    "score" : 531,
+    "winnerIds" : [ 26 ]
+  } ],
   "peladaId" : 995,
   "peladaName" : "peladaName",
   "creatorId" : 240,

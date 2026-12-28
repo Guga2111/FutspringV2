@@ -37,6 +37,8 @@ export interface PeladaResponse {
   nextDaily: NextDaily | null
   // only filled by /peladas/my and /users/{id}/peladas (null in command responses and without a row: writable)
   subscription: SubscriptionSummary | null
+  seasonRenewal?: PeladaSeasonRenewal | null
+  lancesEdition?: LancesEdition
 }
 
 // mirrors PeladaResponseDTO.NextDailyDTO
@@ -61,11 +63,56 @@ export interface NextDaily {
 }
 
 // mirrors PeladaDetailResponseDTO: no caller flags (isAdmin comes from members[]) and no next session
-export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDaily"> {
+export interface PeladaDetail extends Omit<PeladaResponse, "isAdmin" | "nextDaily" | "seasonRenewal" | "lancesEdition"> {
   creatorId: number | null
   // how many members can be mensalistas (0 ≤ max ≤ numberOfTeams × playersPerTeam)
   maxMensalistas: number
   members: PeladaMember[]
+  firstSeason: PeladaFirstSeason | null
+  interseasonPolicy: InterseasonPolicy
+  enabledAwards: AwardType[]
+}
+
+export type InterseasonPolicy = "FRIENDLY" | "PRESEASON"
+
+// Inclusive ISO calendar dates in the pelada's creation year.
+export interface PeladaFirstSeason {
+  startsOn: string
+  endsOn: string
+  editable: boolean
+}
+
+export interface PeladaSeasonRenewal {
+  seasonId: number
+  revision: number
+  confirmed: boolean
+  startsOn: string
+  endsOn: string
+  earliestStart: string
+  suggestedStart: string
+  suggestedEnd: string
+}
+
+export const AWARD_TYPES = [
+  "ARTILHEIRO", "GARCOM", "PLAYMAKER", "PUSKAS", "BOLA_MURCHA",
+  "MAIOR_VENCEDOR", "MAIS_PRESENTE", "REI_DA_PELADA",
+] as const
+
+export type AwardType = (typeof AWARD_TYPES)[number]
+
+export const awardTypeLabel: Record<AwardType, string> = {
+  ARTILHEIRO: "Artilheiro",
+  GARCOM: "Garçom",
+  PLAYMAKER: "Playmaker",
+  PUSKAS: "Puskás",
+  BOLA_MURCHA: "Bola Murcha",
+  MAIOR_VENCEDOR: "Maior vencedor",
+  MAIS_PRESENTE: "Mais presente",
+  REI_DA_PELADA: "Rei da pelada",
+}
+
+export interface AwardSettings {
+  enabledAwards: AwardType[]
 }
 
 export interface AwardWinner {
@@ -73,10 +120,11 @@ export interface AwardWinner {
   username: string
   userImage: string | null
   count: number
+  attendancePercentage?: number
 }
 
 export interface AwardCategory {
-  type: string
+  type: AwardType
   name: string
   description: string
   topWinners: AwardWinner[]
@@ -117,9 +165,22 @@ export interface PeladaAttendanceRow {
 }
 
 // mirrors PeladaAttendanceDTO (last 6 months, rows best rate first)
+export interface PeladaSeason {
+  id: number
+  startsOn: string
+  endsOn: string
+}
+
+export interface PeladaSeasonCatalog {
+  defaultSeason: PeladaSeason | null
+  interseason: boolean
+  seasons: PeladaSeason[]
+  hasMore: boolean
+}
+
 export interface PeladaAttendanceDTO {
-  from: string
-  to: string
+  from: string | null
+  to: string | null
   totalSessions: number
   rows: PeladaAttendanceRow[]
 }
@@ -137,4 +198,58 @@ export interface PlayerPeladaStatsDTO {
   garcomWins: number
   puskasWins: number
   bolaMurchaWins: number
+}
+
+export interface LancesSettings {
+  autoPublish: boolean
+  notifyMembers: boolean
+}
+
+export interface LancesCrop {
+  x: number
+  y: number
+  zoom: number
+}
+
+export interface LancesCover extends LancesCrop {
+  image: string
+}
+
+export interface LancesEdition {
+  seasonId: number
+  startsOn: string
+  endsOn: string
+  publishedAt: string | null
+  title: string | null
+  cover: LancesCover | null
+}
+
+export interface LancesEditionPage {
+  editions: LancesEdition[]
+  hasMore: boolean
+}
+
+export interface PeladaSeasonSummary extends LancesEdition {
+  sessions: number
+  matches: number
+  goals: number
+  goalRecords: MonthlySeasonRecord[]
+  playerRecords: MonthlySeasonRecord[]
+  awards: { type: AwardType; winners: LancesWinner[] }[]
+}
+
+export interface LancesWinner {
+  userId: number | null
+  username: string
+  count: number
+  attendancePercentage: number | null
+  profileImage: string | null
+  photo: LancesCover | null
+  photoUnavailable: boolean
+  playmaker?: { goals: number; assists: number }
+}
+
+interface MonthlySeasonRecord {
+  month: string
+  count: number
 }

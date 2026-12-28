@@ -19,6 +19,12 @@ import java.time.LocalDateTime;
 @Builder
 public class Daily {
 
+    public enum SeasonKind {
+        REGULAR,
+        FRIENDLY,
+        PRESEASON
+    }
+
     @Id
     @ToString.Include
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,6 +33,20 @@ public class Daily {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "pelada_id", nullable = false)
     private Pelada pelada;
+
+    // Set on creation. Calendar renewal resolves pending links with one scoped update.
+    @Setter(AccessLevel.NONE)
+    @Column(name = "season_id", updatable = false)
+    private Long seasonId;
+
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false, length = 16)
+    private SeasonKind seasonKind;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "preseason_after_id", updatable = false)
+    private Long preseasonAfterId;
 
     @Column(nullable = false)
     private LocalDate dailyDate;

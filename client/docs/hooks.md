@@ -53,7 +53,11 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 
 | Hook | Where | Owns |
 |---|---|---|
-| `usePeladaDetail` | `pelada/hooks` | pelada, sessions, ranking and awards of the pelada layout; `merge*` / `drop*` helpers; `rankingFailed` / `awardsFailed` (the first read failed, a failed reload keeps the data) with `refetchRanking` / `refetchAwards` |
+| `usePeladaDetail` | `pelada/hooks` | pelada and sessions of the pelada layout, with `merge*` / `drop*` helpers |
+| `usePeladaSeasons`, `usePeladaRead` | `pelada/hooks` | shared season selection and paged catalog, plus ranking and award reads keyed by pelada and selected period. Lances also uses the reader for settings, edition pages and a selected edition. |
+| `useLancesHighlightPhoto` | `components/lances/hooks` | Saves or resets the crop for one edition, award and winner, blocks duplicate submissions and refreshes the summary. A missing reference refreshes the gallery. |
+| `useLancesPlayback` | `components/lances/hooks` | Holds scene position and playback intent. The continuous progress animation is the clock. Holding the poster, an active overlay, a hidden tab and reduced motion suspend it at the current position. |
+| `useLancesEdition` | `components/lances` | Reads the authorized summary, merges the publication timestamp and refreshes the home list after publication. |
 | `usePeladaActions` | `pelada/hooks` | member commands (single and bulk) and the caller's attendance in the next session |
 | `usePeladaWorkspace` | `pelada/hooks` | what the pelada layout passes to its areas through `<Outlet context>` |
 | `usePeladaChat` | `pelada/hooks` | chat history, the pelada topic and the error queue |
@@ -64,8 +68,9 @@ Reference: `components/account-settings/hooks/useProfileSettings.ts`; field arra
 | `useDailyDetail`, `useDailyActions`, `useDailyModals` | `daily/hooks` | session detail, its commands and its dialogs |
 | `useTeamsEditor`, `useResultsForm`, `useFinalizeForm`, `useImportFromMessage`, `useDeleteDailyForm` | `daily/hooks` | the session's forms |
 | `useProfile` | `profile/hooks` | profile page (`loading \| ready \| forbidden \| notFound \| error`) |
+| `useSeasonRenewal` | `home/season` | Confirms or edits the proposed period, merges the saved state and refreshes offers after a conflict. |
 | `useHomeData`, `useUpcomingAttendance` | `home/hooks` | Account-keyed totals and Home session summary in parallel. Confirm / withdraw merges the server count and caller state into the shared list, then reloads the three-player preview. |
-| `usePeladaSettings`, `useSettingsSubmit` | `pelada-settings/hooks` | the settings page's pelada and each card's submit |
+| `usePeladaSettings`, `useSettingsSubmit`, `useFirstSeasonSettings`, `useInterseasonSettings` | `pelada-settings/hooks` | the settings page's pelada, each card's submit and the season settings forms |
 | `useProfileSettings`, `useChangePassword`, `useDeletionBlockers`, `useAccountExport`, `useDeleteAccount` | `account-settings/hooks` | the `/settings` cards |
 | `useNotificationPreferences`, `useEmailUnsubscribe` | `notification-settings/hooks` | notification preferences and the unsubscribe page |
 | `useLoginForm`, `useRegisterForm`, `useForgotPasswordForm`, `useResetPasswordForm` | `auth/hooks` | the auth forms |

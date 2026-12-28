@@ -3,6 +3,7 @@ package com.futspring.backend.domain.stats;
 import com.futspring.backend.domain.daily.DailyStatus;
 import com.futspring.backend.domain.daily.DailyRepository;
 import com.futspring.backend.domain.pelada.Pelada;
+import com.futspring.backend.domain.pelada.PeladaSeasonCatalog;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.domain.stats.dto.PeladaAttendanceDTO;
@@ -41,6 +42,9 @@ class AttendanceServiceTest {
     @Mock
     PeladaMensalistaRepository mensalistaRepository;
 
+    @Mock
+    PeladaSeasonCatalog seasons;
+
     AttendanceService attendanceService;
 
     User ana;
@@ -53,7 +57,7 @@ class AttendanceServiceTest {
     void setUp() {
         attendanceService = new AttendanceService(peladaRepository, userAuthHelper,
                 new PeladaAccessHelper(peladaRepository), dailyRepository, userDailyStatsRepository, mensalistaRepository,
-                java.time.Clock.fixed(java.time.Instant.parse("2026-11-15T01:00:00Z"), java.time.ZoneOffset.UTC));
+                java.time.Clock.fixed(java.time.Instant.parse("2026-11-15T01:00:00Z"), java.time.ZoneOffset.UTC), seasons);
 
         ana = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(1L).email("ana@example.com").username("ana").password("hash").build();
         bruno = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(2L).email("bruno@example.com").username("Bruno").password("hash").build();
@@ -82,7 +86,7 @@ class AttendanceServiceTest {
         stubCaller(ana);
         pelada.setTimeZone("Pacific/Kiritimati");
 
-        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, ana.getEmail());
+        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, null, ana.getEmail());
 
         assertThat(result.to()).isEqualTo(LocalDate.of(2026, 11, 15));
         assertThat(result.from()).isEqualTo(LocalDate.of(2026, 5, 15));
@@ -102,7 +106,7 @@ class AttendanceServiceTest {
         when(userDailyStatsRepository.countAttendanceByUser(10L, DailyStatus.FINISHED, from, to))
                 .thenReturn(List.of(new Object[]{1L, 2L}, new Object[]{2L, 4L}));
 
-        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, "ana@example.com");
+        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, null, "ana@example.com");
 
         assertThat(result.from()).isEqualTo(from);
         assertThat(result.to()).isEqualTo(to);
@@ -120,7 +124,7 @@ class AttendanceServiceTest {
         when(userDailyStatsRepository.countAttendanceByUser(eq(10L), eq(DailyStatus.FINISHED), any(), any()))
                 .thenReturn(List.of(new Object[]{1L, 1L}, new Object[]{2L, 1L}, new Object[]{3L, 1L}));
 
-        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, "ana@example.com");
+        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, null, "ana@example.com");
 
         assertThat(result.rows()).extracting(PeladaAttendanceDTO.Row::username)
                 .containsExactly("ana", "Bruno", "carla");
@@ -134,7 +138,7 @@ class AttendanceServiceTest {
         when(userDailyStatsRepository.countAttendanceByUser(eq(10L), eq(DailyStatus.FINISHED), any(), any()))
                 .thenReturn(List.of());
 
-        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, "bruno@example.com");
+        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, null, "bruno@example.com");
 
         assertThat(result.totalSessions()).isZero();
         assertThat(result.rows()).hasSize(3).allSatisfy(row -> {
@@ -151,7 +155,7 @@ class AttendanceServiceTest {
         when(userDailyStatsRepository.countAttendanceByUser(eq(10L), eq(DailyStatus.FINISHED), any(), any()))
                 .thenReturn(List.<Object[]>of(new Object[]{4L, 3L}));
 
-        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, "ana@example.com");
+        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, null, "ana@example.com");
 
         assertThat(result.rows()).extracting(PeladaAttendanceDTO.Row::userId)
                 .containsExactlyInAnyOrder(1L, 2L, 3L);
@@ -166,7 +170,7 @@ class AttendanceServiceTest {
                 .thenReturn(List.of());
         when(mensalistaRepository.findUserIdsByPelada(pelada)).thenReturn(Set.of(1L));
 
-        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, "ana@example.com");
+        PeladaAttendanceDTO result = attendanceService.getAttendanceRanking(10L, null, "ana@example.com");
 
         assertThat(result.rows())
                 .extracting(PeladaAttendanceDTO.Row::userId, PeladaAttendanceDTO.Row::isMensalista)
@@ -177,7 +181,7 @@ class AttendanceServiceTest {
     void getAttendanceRanking_notMember_throwsForbidden() {
         stubCaller(outsider);
 
-        assertThatThrownBy(() -> attendanceService.getAttendanceRanking(10L, "out@example.com"))
+        assertThatThrownBy(() -> attendanceService.getAttendanceRanking(10L, null, "out@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
         verifyNoInteractions(dailyRepository, userDailyStatsRepository, mensalistaRepository);
@@ -188,7 +192,7 @@ class AttendanceServiceTest {
         when(userAuthHelper.getAuthenticatedUser("ana@example.com")).thenReturn(ana);
         when(peladaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> attendanceService.getAttendanceRanking(99L, "ana@example.com"))
+        assertThatThrownBy(() -> attendanceService.getAttendanceRanking(99L, null, "ana@example.com"))
                 .isInstanceOf(AppException.class)
                 .satisfies(e -> assertThat(((AppException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }

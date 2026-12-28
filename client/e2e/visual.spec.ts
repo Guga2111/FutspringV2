@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
+import type { LancesSettings, PeladaAwards } from "../src/types/pelada"
+import type { LancesHighlightPhotoValues } from "../src/schemas/pelada"
 import type { MessageDTO } from "../src/types/chat"
 import { mockApi, login, type PushState } from "./mockApi"
-import { CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
+import { lancesEditions, lancesSettings, lancesSummary, CONFIRMED_ID, FINISHED_ID, LIVE_ID, NOW, PELADA_ID, dailies, myPeladas, notifications, SCHEDULED_ID, pendingDeletionBlockers, financeDetail, financeMemberDetail, financeMemberOverview, financeOverview, pastDueSubscription, peladaDetail, platformPelada, peladaInvitationsPending, readOnlySubscription, scheduledDaily } from "./fixtures"
 
 const PELADA = `/pelada/${PELADA_ID}`
 
@@ -29,6 +31,8 @@ const pages: { name: string; path: string; auth?: boolean; ready?: string; mask?
   { name: "pelada-ranking", path: `${PELADA}/ranking` },
   { name: "pelada-awards", path: `${PELADA}/premios` },
   { name: "pelada-finance", path: `${PELADA}/financeiro` },
+  { name: "lances-editions", path: `${PELADA}/lances`, ready: "h1" },
+  { name: "lances-preview", path: `${PELADA}/lances/2`, ready: "h1" },
   { name: "pelada-settings", path: `${PELADA}/settings` },
   { name: "pelada-invitations", path: `${PELADA}/convites` },
   { name: "pelada-subscription", path: `${PELADA}/assinatura` },
@@ -215,6 +219,127 @@ test("home ticket stays in place when attendance changes and the trophy expands 
   expect(unmatched).toEqual([])
 })
 
+test("home shows and edits a season renewal for its admin", async ({ page }) => {
+  let renewal = {
+    seasonId: 10, revision: 0, confirmed: false,
+    startsOn: "2027-01-01", endsOn: "2027-10-29",
+    earliestStart: "2026-11-04", suggestedStart: "2027-01-01", suggestedEnd: "2027-10-29",
+  }
+  let saved: unknown
+  const unmatched = await open(page, "/home", true, "h1", async (p) => {
+    await p.route("**/api/v1/peladas/my", async (route) => route.fulfill({
+      json: myPeladas.map((pelada) => ({
+        ...pelada,
+        isAdmin: pelada.id === PELADA_ID,
+        seasonRenewal: renewal,
+      })),
+    }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/season-renewal`, async (route) => {
+      saved = route.request().postDataJSON()
+      renewal = { ...renewal, ...route.request().postDataJSON(), seasonId: 11, confirmed: true }
+      await route.fulfill({ json: renewal })
+    })
+  })
+
+  const notice = page.getByRole("region", { name: "Próxima temporada · Pelada do Fut" })
+  await expect(page.getByRole("region", { name: /Próxima temporada/ })).toHaveCount(1)
+  await expect(notice).toHaveScreenshot("home-season-renewal.png")
+  const edit = notice.getByRole("button", { name: "Alterar datas" })
+  await edit.focus()
+  await edit.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Próxima temporada" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveScreenshot("dialog-season-renewal.png", DIALOG_SHOT)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  await expect(edit).toBeFocused()
+
+  await edit.click()
+  await dialog.getByRole("button", { name: "Próximo mês" }).click()
+  await expect(dialog.getByText("fevereiro 2027", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "Mês anterior" }).click()
+  await dialog.getByRole("button", { name: /\b3 de janeiro de 2027/ }).click()
+  await dialog.getByRole("button", { name: /Fim/ }).click()
+  await dialog.getByRole("button", { name: /30 de outubro de 2027/ }).click()
+  await dialog.getByRole("button", { name: "Confirmar datas" }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(saved).toEqual({ seasonId: 10, revision: 0, startsOn: "2027-01-03", endsOn: "2027-10-30" })
+  const confirmed = page.getByRole("region", { name: "Período confirmado · Pelada do Fut" })
+  await expect(confirmed.getByRole("button", { name: "Confirmar datas" })).toHaveCount(0)
+  await expect(confirmed.getByText("03/01/2027 a 30/10/2027")).toBeVisible()
+  await expect(confirmed).toHaveScreenshot("home-season-confirmed.png")
+  expect(unmatched).toEqual([])
+})
+
+test("home Lances banners, history and notice open the matching editions", async ({ page }) => {
+  test.setTimeout(120_000)
+  const older = lancesEditions.editions[1]
+  const draft = { ...lancesEditions.editions[0], title: "Quinta é sagrada.", cover: older.cover }
+  const renewal = {
+    seasonId: 10, revision: 0, confirmed: false, startsOn: "2027-01-01", endsOn: "2027-10-29",
+    earliestStart: "2026-11-04", suggestedStart: "2027-01-01", suggestedEnd: "2027-10-29",
+  }
+  let showEditions = true
+  const unmatched = await open(page, "/home", true, "h1", async (p) => {
+    await p.route("**/api/v1/peladas/my", (route) => route.fulfill({
+      json: showEditions ? [
+        { ...myPeladas[0], lancesEdition: draft, seasonRenewal: renewal },
+        { ...myPeladas[1], lancesEdition: { ...older, title: null, cover: null } },
+      ] : myPeladas,
+    }))
+    await p.route(new RegExp(`/api/v1/peladas/${PELADA_ID}/lances(?:\\?.*)?$`), (route) =>
+      route.fulfill({ json: { editions: [draft, older], hasMore: false } }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/${draft.seasonId}/summary`, (route) =>
+      route.fulfill({ json: { ...lancesSummary, ...draft } }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/${older.seasonId}/summary`, (route) =>
+      route.fulfill({ json: { ...lancesSummary, ...older } }))
+    await p.route(/\/api\/v1\/notifications(?:\?.*)?$/, (route) => route.fulfill({
+      json: [{ ...notifications[0], type: "LANCES_PUBLISHED", category: "AWARDS", daily: null, seasonId: older.seasonId }],
+    }))
+    await p.route("**/api/v1/notifications/1/read", (route) => route.fulfill({ status: 204 }))
+  })
+
+  const banner = page.getByRole("region", { name: "Lances · Pelada do Fut" })
+  const fallback = page.getByRole("region", { name: "Lances · Fut de Domingo" })
+  await expect(page.getByRole("region", { name: "Próxima temporada · Pelada do Fut" })).toBeVisible()
+  await expect(banner.getByRole("heading", { name: draft.title })).toBeVisible()
+  await expect(banner.locator("img")).toHaveCSS("object-position", "55% 65%")
+  await expect(fallback.getByRole("heading", { name: "Temporada 2024" })).toBeVisible()
+  await expect(fallback.locator("img")).toHaveCount(0)
+  await expect(fallback.getByRole("link", { name: /Reviver/ })).toHaveAttribute("href", "/pelada/2/lances/1")
+  await expectNoHorizontalScroll(page)
+  await shot(page, "home-lances-renewal.png")
+
+  const preview = banner.getByRole("link", { name: /Ver prévia/ })
+  await preview.focus()
+  await expect(preview).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances/${draft.seasonId}$`))
+  await expect(page.getByRole("heading", { name: draft.title })).toBeVisible({ timeout: READY_TIMEOUT })
+  await expect(page.getByText("Prévia para admins")).toBeVisible({ timeout: READY_TIMEOUT })
+
+  await page.goBack()
+  await banner.getByRole("link", { name: /Ver histórico do Lances/ }).click()
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances$`))
+  await page.getByRole("link", { name: "Reviver" }).click()
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances/${older.seasonId}$`))
+  await expect(page.getByRole("heading", { name: older.title! })).toBeVisible({ timeout: READY_TIMEOUT })
+
+  await page.goto("/notificacoes")
+  const read = page.waitForResponse("**/api/v1/notifications/1/read")
+  await page.getByText(/Nova edição do Lances da/).click()
+  expect((await read).status()).toBe(204)
+  await expect(page).toHaveURL(new RegExp(`${PELADA}/lances/${older.seasonId}$`))
+  await expect(page.getByRole("heading", { name: older.title! })).toBeVisible({ timeout: READY_TIMEOUT })
+
+  showEditions = false
+  await page.goto("/home")
+  await expect(page.getByRole("heading", { name: "Minhas peladas" })).toBeVisible()
+  await expect(page.getByRole("region", { name: /Lances ·/ })).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
+  expect(unmatched).toEqual([])
+})
+
 test.describe("home on an iPhone", () => {
   test.use({ userAgent: USER_AGENTS.ios })
 
@@ -389,6 +514,70 @@ async function pickOption(page: Page, combobox: Locator, name: string) {
   await page.getByRole("option", { name, exact: true }).click()
 }
 
+test("awards show Playmaker ties and attendance rates", async ({ page }) => {
+  const tied = ["Ana", "Bia", "Caio", "Davi"].map((username, index) => ({
+    userId: index + 1, username, userImage: null, count: 7,
+  }))
+  const awards: PeladaAwards = {
+    totalCategories: 2,
+    totalAwardsDistributed: 8,
+    categories: [
+      { type: "PLAYMAKER", name: "Playmaker", description: "Gols + assistências", topWinners: tied },
+      { type: "MAIS_PRESENTE", name: "Mais presente", description: "Sessões disputadas",
+        topWinners: [{ ...tied[0], count: 3, attendancePercentage: 75 }] },
+    ],
+  }
+  await open(page, `${PELADA}/premios`, true, "h1, h2", (p) =>
+    p.route(/\/awards(?:\?.*)?$/, (route) => route.fulfill({ json: awards })))
+  await expect(page.getByText("Líder · empate", { exact: true })).toHaveCount(4)
+  await expect(page.getByText("sessões · 75%")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Playmaker" })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Ver todos/ })).toHaveCount(0)
+})
+
+test("ranking and awards share the selected season", async ({ page }) => {
+  await open(page, `${PELADA}/ranking`)
+  const season = page.getByRole("button", { name: /Selecionar temporada/ })
+  await expect(season).toHaveText("2026")
+  await expect(page.getByText(/Intervalo · 01\/01\/2026 a 31\/10\/2026/)).toBeVisible()
+
+  await season.focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("menuitemradio", { name: /Temporada 2026/ })).toHaveAttribute("aria-checked", "true")
+  await page.keyboard.press("Escape")
+  await expect(season).toBeFocused()
+  await season.click()
+  await page.getByRole("menuitemradio", { name: /Temporada 2025/ }).click()
+  await expect(page.getByText("Nenhum jogador classificado neste período.")).toBeVisible()
+  await expectNoHorizontalScroll(page)
+
+  const attendance = page.waitForRequest((request) => request.url().endsWith("/attendance?seasonId=2"))
+  await openRankingAction(page, "Presença", "Ranking de presença")
+  await attendance
+  await page.keyboard.press("Escape")
+
+  const awards = page.waitForRequest((request) => request.url().endsWith("/awards?seasonId=2"))
+  if (test.info().project.name.startsWith("mobile")) {
+    await page.getByRole("button", { name: "Mais áreas", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Prêmios" }).click()
+  } else {
+    await page.getByRole("link", { name: "Prêmios", exact: true }).click()
+  }
+  await awards
+  await expect(season).toHaveText("2025")
+
+  await season.click()
+  const overall = page.waitForRequest((request) => request.url().endsWith("/awards?seasonId=0"))
+  await page.getByRole("menuitemradio", { name: "Histórico geral" }).click()
+  await overall
+  await expect(season).toHaveText("Histórico geral")
+  await expectNoHorizontalScroll(page)
+
+  await page.getByRole("link", { name: "Ranking", exact: true }).click()
+  await expect(season).toHaveText("Histórico geral")
+  await expect(page.getByRole("table", { name: "Classificação" })).toBeVisible()
+})
+
 test("ranking: sorting from the keyboard keeps the column label in place", async ({ page }) => {
   await open(page, `${PELADA}/ranking`)
   const button = page.getByRole("button", { name: "Ordenar por assistências" })
@@ -471,6 +660,7 @@ test("dialog finalize", async ({ page }) => {
   await page.getByRole("button", { name: "Finalizar sessão" }).first().click()
   const dialog = page.getByRole("dialog", { name: "Finalizar sessão" })
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole("region", { name: "Destaques automáticos" })).toContainText("Leal, Bruno")
   await settle(page)
   await expect(dialog).toHaveScreenshot("dialog-finalize.png", DIALOG_SHOT)
 
@@ -486,10 +676,15 @@ test("dialog finalize", async ({ page }) => {
 // still opens the new pelada (an error there made people create it twice)
 test("sheet create pelada", async ({ page }) => {
   let body: unknown = null
+  let attempts = 0
   await open(page, "/home", true, "h1, h2", async (p) => {
     await p.route(/\/api\/v1\/peladas$/, (route) => {
       if (route.request().method() !== "POST") return route.fallback()
       body = route.request().postDataJSON()
+      if (++attempts === 1) return route.fulfill({
+        status: 400,
+        json: { errors: { firstSeasonEndsOn: "Escolha outra data para a temporada" } },
+      })
       return route.fulfill({ status: 201, json: { ...peladaDetail, id: PELADA_ID } })
     })
     await p.route(/\/api\/v1\/peladas\/\d+\/image$/, (route) =>
@@ -514,11 +709,317 @@ test("sheet create pelada", async ({ page }) => {
   await sheet.getByLabel("Nome *").fill("Pelada Nova")
   await sheet.getByLabel("Horário *").fill("21:00")
   await sheet.getByRole("button", { name: /Outras opções/ }).click()
+  await sheet.getByLabel("Endereço (opcional)").fill("Quadra A")
   await sheet.getByLabel("Imagem (opcional)").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: Buffer.from("png") })
+  await sheet.getByRole("button", { name: "Criar Pelada" }).click()
+  await expect(sheet.getByText("Escolha outra data para a temporada")).toBeVisible()
+  await expect(sheet.getByLabel("Nome *")).toHaveValue("Pelada Nova")
+  await expect(sheet.getByLabel("Horário *")).toHaveValue("21:00")
+  await expect(sheet.getByLabel("Endereço (opcional)")).toHaveValue("Quadra A")
+
+  await sheet.getByLabel("Fim da primeira temporada").click()
+  await page.getByRole("button", { name: /20 de dezembro de 2026/ }).click()
   await sheet.getByRole("button", { name: "Criar Pelada" }).click()
   await expect(page.getByText("Pelada criada, mas a foto não foi enviada. Envie de novo nas configurações.")).toBeVisible()
   await expect(page).toHaveURL(PELADA)
-  expect(body).toMatchObject({ name: "Pelada Nova", timeOfDay: "21:00", dayOfWeek: "MONDAY", timeZone: "America/Sao_Paulo" })
+  expect(body).toMatchObject({
+    name: "Pelada Nova",
+    timeOfDay: "21:00",
+    dayOfWeek: "MONDAY",
+    timeZone: "America/Sao_Paulo",
+    address: "Quadra A",
+    firstSeasonEndsOn: "2026-12-20",
+  })
+})
+
+test("pelada settings: edit first season", async ({ page }) => {
+  let body: unknown
+  await open(page, `${PELADA}/settings#temporadas`, true, "#temporadas", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/first-season`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      body = route.request().postDataJSON()
+      return route.fulfill({ json: { startsOn: "2026-11-04", endsOn: "2026-12-20" } })
+    }))
+  const season = page.locator("#temporadas")
+  await expect(season.getByText("04/11 – 31/12/2026")).toBeVisible()
+  await season.getByRole("button", { name: "Editar período" }).click()
+  await season.getByLabel("Fim da primeira temporada").click()
+  await page.getByRole("button", { name: /20 de dezembro de 2026/ }).click()
+  await season.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(season.getByText("04/11 – 20/12/2026")).toBeVisible()
+  await expect(season.getByRole("button", { name: "Salvar alterações" })).toBeDisabled()
+  expect(body).toEqual({ firstSeasonEndsOn: "2026-12-20" })
+})
+
+test("pelada settings: classify interseason games", async ({ page }) => {
+  let body: unknown
+  const anchor = "#jogos-entre-temporadas"
+  await open(page, `${PELADA}/settings${anchor}`, true, anchor, (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/interseason-policy`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      body = route.request().postDataJSON()
+      return route.fulfill({ json: body })
+    }))
+  const card = page.locator(anchor)
+  const friendly = card.getByRole("radio", { name: "Amistosos" })
+  const preseason = card.getByRole("radio", { name: "Pré-temporada" })
+  const save = card.getByRole("button", { name: "Salvar alterações" })
+  await expect(friendly).toBeChecked()
+  await expect(save).toBeDisabled()
+  await expect(card.getByText("Entram só no histórico geral.")).toBeVisible()
+  await expect(card.getByText("Pontuam na próxima temporada e no geral.")).toBeVisible()
+  await expect(card).toHaveScreenshot("settings-interseason.png")
+
+  await friendly.focus()
+  // Radix updates roving focus on the next tick while the arrow is held.
+  await page.keyboard.down("ArrowDown")
+  await expect(preseason).toBeFocused()
+  await expect(preseason).toBeChecked()
+  await page.keyboard.up("ArrowDown")
+  await expect(save).toBeEnabled()
+  expect(body).toBeUndefined()
+  await card.getByRole("button", { name: "Cancelar" }).click()
+  await expect(friendly).toBeChecked()
+  await preseason.click()
+  await save.click()
+  await expect(save).toBeDisabled()
+  await expect(preseason).toBeChecked()
+  expect(body).toEqual({ interseasonPolicy: "PRESEASON" })
+})
+
+test("Lances settings keep the two switches independent", async ({ page }) => {
+  let settings: LancesSettings = lancesSettings
+  const path = `${PELADA}/settings#lances`
+  const unmatched = await open(page, path, true, "#lances", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/lances/settings`, (route) => {
+      if (route.request().method() === "PUT") settings = route.request().postDataJSON()
+      return route.fulfill({ json: settings })
+    }))
+  const card = page.locator("#lances")
+  const automatic = card.getByRole("switch", { name: "Publicar automaticamente" })
+  const notify = card.getByRole("switch", { name: "Avisar os membros" })
+  await expect(automatic).toBeChecked()
+  await expect(notify).toBeChecked()
+  await settle(page)
+  await expect(card).toHaveScreenshot("settings-lances.png")
+
+  await automatic.focus()
+  await page.keyboard.press("Space")
+  await page.keyboard.press("Tab")
+  await expect(notify).toBeFocused()
+  await expect(notify).toBeChecked()
+  await card.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(card.getByText("Tudo salvo.")).toBeVisible()
+  expect(settings).toEqual({ autoPublish: false, notifyMembers: true })
+  expect(unmatched).toEqual([])
+})
+
+test("Lances preview publishes the selected edition once", async ({ page }) => {
+  let publications = 0
+  const unmatched = await open(page, `${PELADA}/lances/2`, true, "h1", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/publish`, (route) => {
+      expect(route.request().method()).toBe("POST")
+      publications++
+      const { seasonId, startsOn, endsOn, title, cover } = lancesSummary
+      return route.fulfill({ json: { seasonId, startsOn, endsOn, publishedAt: NOW.toISOString(), title, cover } })
+    }))
+  const publish = page.getByRole("button", { name: "Publicar edição" })
+  await expect(page.getByText("Prévia para admins")).toBeVisible()
+  await publish.click()
+  await expect(page.getByRole("alertdialog")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(publish).toBeFocused()
+  expect(publications).toBe(0)
+  await publish.click()
+  await page.getByRole("button", { name: "Publicar", exact: true }).click()
+  await expect(page.getByText("Edição publicada", { exact: true })).toBeVisible()
+  await expect(publish).toHaveCount(0)
+  expect(publications).toBe(1)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances identity is previewed locally and discarded on cancel", async ({ page }) => {
+  test.slow() // Emulated Chromium can spend much of the default timeout loading the two image previews.
+  const base = `**/api/v1/peladas/${PELADA_ID}`
+  const edits = lancesEditions.editions.slice()
+  let writes = 0
+  const unmatched = await open(page, `${PELADA}/lances`, true, "h1", async (p) => {
+    await p.route(new RegExp(`/api/v1/peladas/${PELADA_ID}/lances(?:\\?.*)?$`), (route) =>
+      route.fulfill({ json: { ...lancesEditions, editions: edits } }))
+    await p.route(`${base}/dailies`, (route) => route.fulfill({
+      json: dailies.map((daily) => daily.status === "FINISHED" ? { ...daily, championImage: "visual-home-champions.webp" } : daily),
+    }))
+    await p.route(`${base}/seasons/2/appearance`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      expect(route.request().postData()).toContain('"title":"Copa da firma"')
+      expect(route.request().postData()).toContain('"zoom":110')
+      writes++
+      edits[0] = { ...edits[0], title: "Copa da firma", cover: { image: "visual-home-champions.webp", x: 50, y: 50, zoom: 110 } }
+      return route.fulfill({ json: edits[0] })
+    })
+  })
+  const edit = page.getByRole("button", { name: "Personalizar edição de 2025" })
+  const dialog = page.getByRole("dialog")
+  const title = dialog.getByLabel("Título", { exact: true })
+  const upload = dialog.getByLabel("Arquivo da capa")
+  await edit.click()
+  await expect(dialog.locator("img")).toHaveCount(0)
+  await title.fill("Título descartado")
+  await upload.setInputFiles({ name: "bad.txt", mimeType: "text/plain", buffer: Buffer.from("invalid") })
+  await expect(dialog.getByText("Escolha uma imagem JPG, PNG ou WebP de até 5 MB.")).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "Salvar edição" })).toBeDisabled()
+
+  await upload.setInputFiles({
+    name: "cover.png", mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN2YAAAAASUVORK5CYII=", "base64"),
+  })
+  await expect(dialog.locator("img")).toHaveAttribute("src", /^blob:/)
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(edit).toBeFocused()
+  expect(writes).toBe(0)
+  await edit.click()
+  await expect(title).toHaveValue("")
+  await title.fill("Copa da firma")
+  const gallery = dialog.getByRole("combobox", { name: "Foto da galeria" })
+  await gallery.click()
+  await page.getByRole("option").first().click()
+  const zoom = dialog.getByRole("slider", { name: "Zoom" })
+  for (let step = 0; step < 10; step++) await zoom.press("ArrowRight")
+  await expect(zoom).toHaveAttribute("aria-valuenow", "110")
+  await expect(dialog).toHaveScreenshot("lances-appearance.png")
+  await dialog.getByRole("button", { name: "Salvar edição" }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText("Copa da firma", { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("Copa da firma", { exact: true })).toBeVisible()
+  await expect(page.getByText("Ranking dos amigos", { exact: true })).toBeVisible()
+  expect(writes).toBe(1)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances highlight photos preserve a tied winner's crop and preview target", async ({ page }) => {
+  test.slow()
+  const base = `**/api/v1/peladas/${PELADA_ID}`
+  const image = "visual-home-champions.webp"
+  const daily = { ...dailies.find((item) => item.id === FINISHED_ID)!, championImage: image }
+  const writes: LancesHighlightPhotoValues[] = []
+  let removed = false
+  const unmatched = await open(page, `${PELADA}/lances/2`, true, "h1", async (p) => {
+    await p.route(`${base}/dailies`, (route) => route.fulfill({ json: removed ? [] : [daily] }))
+    await p.route(`${base}/seasons/2/highlight-photo`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      writes.push(route.request().postDataJSON())
+      return route.fulfill({ status: 204 })
+    })
+    await p.route(`${base}/seasons/2/summary`, (route) => {
+      const saved = writes.at(-1)
+      return route.fulfill({ json: {
+        ...lancesSummary,
+        awards: lancesSummary.awards.map((award) => ({
+          ...award,
+          winners: award.winners.map((winner) => ({
+            ...winner,
+            photo: saved?.image && !removed && saved.userId === winner.userId && saved.awardType === award.type
+              ? { image: saved.image, x: saved.x, y: saved.y, zoom: saved.zoom } : null,
+            photoUnavailable: !!saved?.image && removed && saved.userId === winner.userId && saved.awardType === award.type,
+          })),
+        })),
+      } })
+    })
+  })
+
+  const artilheiro = page.getByRole("navigation", { name: "Cenas do Lances" }).getByRole("button", { name: "Artilheiro" })
+  await artilheiro.click()
+  const trigger = page.getByRole("button", { name: "Editar fotos de Artilheiro" })
+  await trigger.click()
+  const panel = page.getByRole("dialog", { name: "Fotos dos destaques" })
+  const tied = panel.locator("section").filter({ has: page.getByRole("heading", { name: "Artilheiro · João Silva" }) })
+  await expect(tied.getByRole("radiogroup", { name: "Sugestões para João Silva" }).locator("img")).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(panel).toHaveScreenshot("lances-highlight-suggestions.png")
+  await tied.getByRole("button", { name: "Mais fotos e recorte" }).click()
+  await panel.getByRole("radiogroup", { name: "Galeria de fotos das sessões" }).getByRole("radio").click()
+  const x = panel.getByRole("slider", { name: "Posição horizontal" })
+  const y = panel.getByRole("slider", { name: "Posição vertical" })
+  const zoom = panel.getByRole("slider", { name: "Zoom" })
+  await zoom.press("End")
+  await panel.getByRole("button", { name: "Redefinir" }).click()
+  await expect(zoom).toHaveAttribute("aria-valuenow", "100")
+  await zoom.press("End")
+  await x.press("End")
+  await y.press("Home")
+  await expect(panel.locator('img[style*="scale(3)"]')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(panel).toHaveScreenshot("lances-highlight-crop.png")
+  await panel.getByRole("button", { name: "Salvar foto" }).click()
+  await panel.getByRole("button", { name: "Prévia" }).click()
+  await expect(panel.getByText("João Silva", { exact: true })).toBeVisible()
+  await expect(panel.locator('img[style*="scale(3)"]')).toHaveCSS("object-position", "100% 0%")
+  expect(writes[0]).toEqual({ awardType: "ARTILHEIRO", userId: 2, dailyId: daily.id, image, x: 100, y: 0, zoom: 300 })
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+
+  removed = true
+  await page.reload()
+  await artilheiro.click()
+  await trigger.click()
+  await expect(panel.getByText("Foto indisponível · seleção automática")).toBeVisible()
+  await tied.getByRole("button", { name: "Mais fotos e recorte" }).click()
+  await expect(panel.getByText("Nenhuma foto na galeria da pelada.")).toBeVisible()
+  await panel.getByRole("button", { name: "Usar seleção automática" }).click()
+  await expect(panel.getByText("Foto indisponível · seleção automática")).toHaveCount(0)
+  expect(writes[1]).toEqual({ awardType: "ARTILHEIRO", userId: 2, dailyId: null, image: null, x: 50, y: 50, zoom: 100 })
+  expect(unmatched).toEqual([])
+})
+
+test("pelada settings: configure awards and save an empty selection", async ({ page }) => {
+  let saved: typeof peladaDetail.enabledAwards | undefined
+  const base = `**/api/v1/peladas/${PELADA_ID}`
+  await open(page, `${PELADA}/settings#premios`, true, "#premios", async (p) => {
+    await p.route(base, (route) => route.fulfill({
+      json: saved ? { ...peladaDetail, enabledAwards: saved } : peladaDetail,
+    }))
+    await p.route(`${base}/award-settings`, (route) => {
+      expect(route.request().method()).toBe("PUT")
+      const body = route.request().postDataJSON()
+      saved = body.enabledAwards
+      return route.fulfill({ json: body })
+    })
+    await p.route(new RegExp(`/api/v1/peladas/${PELADA_ID}/awards(?:[?].*)?$`), (route) =>
+      route.fulfill({ json: { categories: [], totalCategories: 0, totalAwardsDistributed: 0 } }))
+  })
+  const card = page.locator("#premios")
+  const scorer = card.getByRole("switch", { name: "Artilheiro" })
+  const assists = card.getByRole("switch", { name: "Garçom" })
+  const playmaker = card.getByRole("switch", { name: "Playmaker" })
+  const save = card.getByRole("button", { name: "Salvar alterações" })
+  await expect(card.getByRole("switch")).toHaveCount(8)
+  await expect(scorer).toBeChecked()
+  await expect(assists).toBeChecked()
+  await expect(card.getByText("Gols + assistências")).toBeVisible()
+  await expect(save).toBeDisabled()
+  await expect(card).toHaveScreenshot("settings-awards.png")
+
+  await assists.focus()
+  await page.keyboard.press("Tab")
+  await expect(playmaker).toBeFocused()
+  await page.keyboard.press("Space")
+  await expect(card.getByText("3 de 8 ativos")).toBeVisible()
+  expect(saved).toBeUndefined()
+  await card.getByRole("button", { name: "Cancelar" }).click()
+  await expect(playmaker).not.toBeChecked()
+  await expect(save).toBeDisabled()
+
+  await scorer.click()
+  await assists.click()
+  await expect(card.getByText("0 de 8 ativos")).toBeVisible()
+  await save.click()
+  await expect(save).toBeDisabled()
+  expect(saved).toEqual([])
+  await page.reload()
+  await expect(card.getByText("0 de 8 ativos")).toBeVisible()
+  await page.goto(`${PELADA}/premios`)
+  await expect(page.getByText("Nenhum prêmio ativo nesta pelada.")).toBeVisible()
 })
 
 // Import from a WhatsApp message: an empty text and unresolved or repeated names show on their field / row;
@@ -973,4 +1474,274 @@ test("admin: a pending payment response stays on its own pelada", async ({ page 
   } finally {
     releasePayment()
   }
+})
+
+test("Lances renders the complete story and keeps the controls reachable", async ({ page }) => {
+  const photo = { image: "visual-home-champions.webp", x: 45, y: 62, zoom: 125 }
+  const longName = "Ana Carolina de Albuquerque Nascimento da Silva"
+  const unmatched = await open(page, `${PELADA}/lances/2`, true, "h1", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/summary`, (route) => route.fulfill({ json: {
+      ...lancesSummary,
+      title: "Nossa temporada de muito futebol", cover: photo,
+      awards: [
+        ...lancesSummary.awards,
+        { type: "PLAYMAKER", winners: [
+          { ...lancesSummary.awards[0].winners[0], username: longName, photo, playmaker: { goals: 12, assists: 9 } },
+          { ...lancesSummary.awards[0].winners[1], profileImage: photo.image, playmaker: { goals: 13, assists: 8 } },
+          { ...lancesSummary.awards[0].winners[1], userId: 4, username: "Bernardo", playmaker: { goals: 10, assists: 11 } },
+        ] },
+        { type: "GARCOM", winners: [] },
+      ],
+    } })))
+  const navigation = page.getByRole("navigation", { name: "Cenas do Lances" })
+  const scene = page.locator(".lances-stage")
+  const back = page.getByRole("link", { name: "Voltar" })
+  await expect(back).toBeFocused()
+  await expect(back).toHaveCSS("text-decoration-line", "underline")
+  await expect(scene.locator("img")).toBeVisible()
+  await page.keyboard.press("ArrowRight")
+  await expect(scene.getByRole("heading")).toContainText("20 sessões")
+  await expect(scene.getByText("84 partidas na temporada.")).toBeVisible()
+  await page.getByRole("button", { name: "Avançar" }).click()
+  await expect(scene.getByRole("heading")).toContainText("227 gols")
+  await navigation.getByRole("button", { name: "Recorde de gols no mês" }).click()
+  await expect(scene.getByText("novembro de 2025")).toBeVisible()
+  await navigation.getByRole("button", { name: "Recorde de jogadores no mês" }).click()
+  await expect(scene.getByText("maio de 2025")).toBeVisible()
+  await expect(scene.getByText("novembro de 2025")).toBeVisible()
+  await navigation.getByRole("button", { name: "Mais presente" }).click()
+  await expect(scene.getByText("90% de presença")).toBeVisible()
+  await expect(navigation.getByRole("button", { name: "Garçom" })).toHaveCount(0)
+  await navigation.getByRole("button", { name: "Playmaker" }).click()
+  await expect(scene.getByRole("listitem")).toHaveCount(3)
+  await expect(scene.getByText(longName)).toBeVisible()
+  await expect(scene.getByText("12 gols + 9 assistências")).toBeVisible()
+  await expect(scene.getByText("21 participações em gols")).toHaveCount(3)
+  await expect(scene.locator('img[style*="scale(1.25)"]')).toBeVisible()
+  await expect(scene.locator("img")).toHaveCount(2)
+  expect(await scene.evaluate((el) => {
+    const seal = el.querySelector(".lances-seal")?.getBoundingClientRect()
+    return seal && Array.from(el.querySelectorAll("img")).every((image) => {
+      const portrait = image.closest("figure")?.getBoundingClientRect()
+      return portrait && (seal.right <= portrait.left || seal.left >= portrait.right || seal.bottom <= portrait.top)
+    })
+  })).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width)
+  await settle(page)
+  await expect(page).toHaveScreenshot("lances-story-playmaker.png", { fullPage: true })
+  await navigation.getByRole("button", { name: "Apito final" }).click()
+  await expect(scene.getByRole("heading")).toContainText("Até a próxima")
+  await page.getByRole("button", { name: "Rever" }).click()
+  await expect(scene.getByRole("heading")).toContainText("Nossa temporada de muito futebol")
+  await expect(page.getByRole("button", { name: "Pausar" })).toHaveCount(0)
+  await back.focus()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(`${PELADA}/lances`)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances holds its playback time during gestures, tab changes and overlays", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await open(page, `${PELADA}/lances/2`, true, "h1")
+  const stage = page.locator(".lances-stage")
+  const indicator = page.locator('[role="progressbar"] > div')
+  const playbackTime = () => indicator.evaluate((el) => Number(el.getAnimations()[0]?.currentTime))
+  async function expectPaused() {
+    // Chromium can report "paused" one frame before the hold time is committed.
+    await expect.poll(() => indicator.evaluate((el) => el.getAnimations()[0]?.playState)).toBe("paused")
+    const animation = await indicator.evaluateHandle((el) => el.getAnimations()[0])
+    const heldAt = await animation.evaluate(async (clock) => {
+      await clock.ready
+      const time = clock.currentTime
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return time
+    })
+    expect(typeof heldAt).toBe("number")
+    expect(await playbackTime()).toBe(heldAt)
+
+    async function expectResumed() {
+      await expect.poll(() => indicator.evaluate((el, clock) => {
+        if (el.getAnimations()[0] !== clock || clock.playState !== "running") return -1
+        return Number(clock.currentTime)
+      }, animation)).toBeGreaterThan(Number(heldAt))
+    }
+    return { heldAt, expectResumed }
+  }
+
+  await page.getByRole("button", { name: "Dar o play" }).click()
+  await expect.poll(playbackTime).toBeGreaterThan(100)
+  const box = await stage.boundingBox()
+  if (!box) throw new Error("Cena sem área de gesto")
+  await page.mouse.move(box.x + box.width * 0.6, box.y + 100)
+  await page.mouse.down()
+  const gesture = await expectPaused()
+  await page.mouse.up()
+  await gesture.expectResumed()
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.2, box.y + 100)
+  await page.mouse.up()
+  await expect(stage.getByRole("heading")).toContainText("227 gols")
+
+  async function setHidden(hidden: boolean) {
+    await page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value })
+      document.dispatchEvent(new Event("visibilitychange"))
+    }, hidden)
+  }
+  await setHidden(true)
+  const hiddenTab = await expectPaused()
+  await setHidden(false)
+  await hiddenTab.expectResumed()
+
+  await page.getByRole("navigation", { name: "Cenas do Lances" }).getByRole("button", { name: "Artilheiro" }).click()
+  await expect.poll(playbackTime).toBeGreaterThan(100)
+  await page.getByRole("button", { name: "Pausar" }).click()
+  const manual = await expectPaused()
+  const edit = page.getByRole("button", { name: "Editar fotos de Artilheiro" })
+  await edit.click()
+  await expect(page.getByRole("dialog", { name: "Fotos dos destaques" })).toBeVisible()
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("Escape")
+  await expect(edit).toBeFocused()
+  await expect(page.getByRole("button", { name: "Continuar" })).toBeVisible()
+  expect(await playbackTime()).toBe(manual.heldAt)
+  await page.getByRole("button", { name: "Continuar" }).click()
+  await manual.expectResumed()
+  await edit.click()
+  const overlay = await expectPaused()
+  await page.keyboard.press("Escape")
+  await overlay.expectResumed()
+  await indicator.evaluate((el) => el.getAnimations()[0]?.finish())
+  await expect(stage.getByText("90% de presença")).toBeVisible()
+})
+
+test("Lances shares a published summary and opens the exact tied winner by link", async ({ page }) => {
+  const path = `${PELADA}/lances/2`
+  const image = { image: "visual-home-champions.webp", x: 30, y: 60, zoom: 130 }
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined })
+  })
+  const unmatched = await open(page, path, true, "h1", (p) =>
+    p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/summary`, (route) => route.fulfill({
+      json: {
+        ...lancesSummary,
+        publishedAt: "2026-01-01T12:00:00Z",
+        title: "Quinta é sagrada",
+        cover: image,
+        awards: [
+          ...lancesSummary.awards,
+          ...["GARCOM", "MAIOR_VENCEDOR", "REI_DA_PELADA", "PUSKAS", "BOLA_MURCHA"].map((type) => ({
+            type, winners: [lancesSummary.awards[0].winners[0]],
+          })),
+          {
+            type: "PLAYMAKER",
+            winners: lancesSummary.awards[0].winners.map((winner, index) => ({
+              ...winner,
+              playmaker: { goals: 12 + index, assists: 9 - index },
+              photo: index === 0 ? image : null,
+            })),
+          },
+        ],
+      },
+    })),
+  )
+  const trigger = page.getByRole("button", { name: "Compartilhar", exact: true })
+  const dialog = page.getByRole("dialog")
+  const preview = dialog.getByRole("img", { name: /^Lances / })
+  await trigger.click()
+  await expect(preview).toHaveJSProperty("naturalHeight", 1350)
+  await expect(preview).toHaveJSProperty("naturalWidth", 1080)
+  await expect(preview).toHaveAttribute("alt", /Artilheiro:[\s\S]+Mais presente:[\s\S]+Garçom:[\s\S]+Maior vencedor:[\s\S]+Rei da pelada:[\s\S]+Puskás:[\s\S]+Bola murcha:[\s\S]+Playmaker:/i)
+  await expect(dialog.getByRole("button", { name: "Compartilhar imagem" })).toHaveCount(0)
+  await page.mouse.move(0, 0)
+  await expect(dialog).toHaveScreenshot("lances-share-feed.png")
+
+  const scenes = page.getByRole("navigation", { name: "Cenas do Lances" })
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+  await scenes.getByRole("button", { name: "Playmaker" }).click()
+  await trigger.click()
+  const choice = dialog.getByRole("combobox", { name: "Escolher cartão" })
+  await expect(choice).toHaveText("Playmaker · Todos os vencedores")
+  await choice.click()
+  await page.getByRole("option", { name: "Playmaker · João Silva" }).click()
+  await dialog.getByRole("radio", { name: "Story · 9:16" }).click()
+  await expect(preview).toHaveJSProperty("naturalHeight", 1920)
+  await expect(preview).toHaveAttribute("alt", /13 gols \+ 8 assistências/)
+  await expect(dialog.getByRole("link", { name: "Baixar imagem" })).toHaveAttribute("download", "lances-2-playmaker-2-story.png")
+  const downloadPromise = page.waitForEvent("download")
+  await dialog.getByRole("link", { name: "Baixar imagem" }).click()
+  expect((await downloadPromise).suggestedFilename()).toBe("lances-2-playmaker-2-story.png")
+  await page.mouse.move(0, 0)
+  await expect(dialog).toHaveScreenshot("lances-share-story.png")
+  const whatsapp = await dialog.getByRole("link", { name: "Enviar texto pelo WhatsApp" }).getAttribute("href")
+  const message = new URL(whatsapp ?? "").searchParams.get("text")
+  const link = message?.split("\n").at(-1) ?? ""
+  expect(new URL(link).pathname).toBe(path)
+  expect(new URL(link).searchParams.get("cartao")).toBe("PLAYMAKER:2")
+
+  await page.goto(link)
+  await expect(choice).toHaveText("Playmaker · João Silva")
+  await expect(preview).toHaveJSProperty("naturalHeight", 1920)
+  await dialog.getByRole("button", { name: "Voltar à retrospectiva" }).click()
+  await expect(trigger).toBeFocused()
+  await expect(scenes.getByRole("button", { name: "Playmaker" })).toHaveAttribute("aria-current", "step")
+  await expect(page).toHaveURL(path)
+  expect(unmatched).toEqual([])
+})
+
+test("Lances share links keep the draft preview gated", async ({ page }) => {
+  await open(page, `${PELADA}/lances/2?cartao=ARTILHEIRO%3A2&formato=story`, true, "h1")
+  await expect(page.getByText("Prévia para admins")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Compartilhar", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
+
+test("Lances keeps the original scene and text options after share failures", async ({ page }) => {
+  const path = `${PELADA}/lances/2`
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true })
+    Object.defineProperty(navigator, "share", { value: async () => { throw new DOMException("Cancelado", "AbortError") } })
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async () => { throw new DOMException("Indisponível", "NotAllowedError") } },
+    })
+  })
+  await open(page, path, true, "h1", async (p) => {
+    await p.route("**/api/v1/files/visual-removed-photo.webp", (route) => route.fulfill({ status: 404 }))
+    await p.route(`**/api/v1/peladas/${PELADA_ID}/seasons/2/summary`, (route) =>
+      route.fulfill({
+        json: {
+          ...lancesSummary,
+          publishedAt: "2026-01-01T12:00:00Z",
+          awards: lancesSummary.awards.map((award) => ({
+            ...award,
+            winners: award.winners.map((winner) => ({
+              ...winner,
+              photo: { image: "visual-removed-photo.webp", x: 20, y: 70, zoom: 125 },
+              profileImage: "visual-home-champions.webp",
+            })),
+          })),
+        },
+      }),
+    )
+  })
+  const scenes = page.getByRole("navigation", { name: "Cenas do Lances" })
+  const attendance = scenes.getByRole("button", { name: "Mais presente" })
+  const trigger = page.getByRole("button", { name: "Compartilhar", exact: true })
+  const dialog = page.getByRole("dialog")
+  await attendance.click()
+  await trigger.click()
+  await expect(dialog.getByRole("img", { name: /^Lances / })).toHaveAttribute("alt", /90% de presença/)
+  await dialog.getByRole("button", { name: "Compartilhar imagem" }).click()
+  await expect(dialog.getByRole("status")).toHaveText("O link abre para membros da pelada.")
+  await expect(dialog.getByRole("link", { name: "Baixar imagem" })).toBeVisible()
+  await page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = (callback) => callback(null) })
+  await dialog.getByRole("radio", { name: "Story · 9:16" }).click()
+  await expect(dialog.getByRole("alert")).toHaveText(/Não foi possível gerar o PNG/)
+  await dialog.getByRole("button", { name: "Copiar texto" }).click()
+  await expect(dialog.getByRole("textbox", { name: "Texto" })).toHaveValue(/90% de presença/)
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+  await expect(attendance).toHaveAttribute("aria-current", "step")
 })

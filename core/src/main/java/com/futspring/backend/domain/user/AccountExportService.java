@@ -11,7 +11,7 @@ import com.futspring.backend.domain.notification.webpush.PushSubscriptionReposit
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStars;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStarsRepository;
-import com.futspring.backend.domain.pelada.PeladaRef;
+import com.futspring.backend.domain.pelada.dto.PeladaRef;
 import com.futspring.backend.domain.pelada.PeladaRepository;
 import com.futspring.backend.domain.stats.StatsService;
 import com.futspring.backend.domain.subscription.PeladaSubscriptionRepository;

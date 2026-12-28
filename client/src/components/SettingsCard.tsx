@@ -9,6 +9,7 @@ interface SettingsCardProps {
   // anchor of the "Nesta página" index
   id: string
   title: string
+  titleAside?: ReactNode
   description?: ReactNode
   children?: ReactNode
   // a card with a form gets its own footer (SettingsCardFooter) inside the <form>
@@ -17,7 +18,7 @@ interface SettingsCardProps {
   destructive?: boolean
 }
 
-export function SettingsCard({ id, title, description, children, onSubmit, footer, destructive }: SettingsCardProps) {
+export function SettingsCard({ id, title, titleAside, description, children, onSubmit, footer, destructive }: SettingsCardProps) {
   const body = (
     <>
       {children && <CardContent className="flex flex-col gap-5">{children}</CardContent>}
@@ -27,7 +28,14 @@ export function SettingsCard({ id, title, description, children, onSubmit, foote
   return (
     <Card id={id} className="scroll-mt-20 md:scroll-mt-6">
       <CardHeader>
-        <CardTitle className={cn(destructive && "text-destructive")}>{title}</CardTitle>
+        {titleAside ? (
+          <div className="flex items-baseline justify-between gap-3">
+            <CardTitle className={cn(destructive && "text-destructive")}>{title}</CardTitle>
+            {titleAside}
+          </div>
+        ) : (
+          <CardTitle className={cn(destructive && "text-destructive")}>{title}</CardTitle>
+        )}
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       {onSubmit ? (

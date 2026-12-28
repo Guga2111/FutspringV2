@@ -1,4 +1,5 @@
 import { z } from "@/lib/zod"
+import { AWARD_TYPES } from "@/types/pelada"
 import { DAYS_OF_WEEK } from "@/lib/constants"
 
 const DAY_VALUES = DAYS_OF_WEEK.map((d) => d.value) as [string, ...string[]]
@@ -65,16 +66,65 @@ export const peladaSlotsSchema = z
   })
 export type PeladaSlotsValues = z.infer<typeof peladaSlotsSchema>
 
-// mirrors CreatePeladaRequestDTO. The time zone is the creator's (Intl), added on submit; maxMensalistas keeps the
-// backend default (0) and is set later in the settings
-export const createPeladaSchema = z.object({
-  ...peladaInfoSchema.shape,
-  ...peladaScheduleSchema.omit({ timeZone: true }).shape,
-  ...peladaLocationSchema.shape,
-  ...teamSizeFields,
-  autoCreateDailyEnabled: z.boolean(),
+export function latestFirstSeasonEnd(startsOn: string) {
+  return `${startsOn.slice(0, 4)}-12-31`
+}
+
+function firstSeasonEnd(getStartsOn: () => string) {
+  return z.iso.date("Escolha uma data válida").refine((endsOn) => {
+    const startsOn = getStartsOn()
+    return endsOn >= startsOn && endsOn <= latestFirstSeasonEnd(startsOn)
+  }, "Escolha uma data entre o início da temporada e 31 de dezembro do mesmo ano")
+}
+
+// Mirrors CreatePeladaRequestDTO. The UI always sends its selected end date.
+export function makeCreatePeladaSchema(getStartsOn: () => string) {
+  return z.object({
+    ...peladaInfoSchema.shape,
+    ...peladaScheduleSchema.omit({ timeZone: true }).shape,
+    ...peladaLocationSchema.shape,
+    ...teamSizeFields,
+    autoCreateDailyEnabled: z.boolean(),
+    firstSeasonEndsOn: firstSeasonEnd(getStartsOn),
+  })
+}
+export type CreatePeladaValues = z.infer<ReturnType<typeof makeCreatePeladaSchema>>
+
+// Mirrors UpdateFirstSeasonRequestDTO, with the immutable start supplied by the API.
+export function makeUpdateFirstSeasonSchema(startsOn: string) {
+  return z.object({ firstSeasonEndsOn: firstSeasonEnd(() => startsOn) })
+}
+export type UpdateFirstSeasonValues = z.infer<ReturnType<typeof makeUpdateFirstSeasonSchema>>
+
+export const interseasonPolicySchema = z.object({
+  interseasonPolicy: z.enum(["FRIENDLY", "PRESEASON"], {
+    error: "Escolha como classificar os jogos entre temporadas",
+  }),
 })
-export type CreatePeladaValues = z.infer<typeof createPeladaSchema>
+export type InterseasonPolicyValues = z.infer<typeof interseasonPolicySchema>
+
+export const awardSettingsSchema = z.object({
+  enabledAwards: z.array(z.enum(AWARD_TYPES, { error: "Prêmio inválido" }))
+    .max(AWARD_TYPES.length, "Selecione até oito prêmios")
+    .refine((awards) => new Set(awards).size === awards.length, "Selecione cada prêmio apenas uma vez"),
+})
+
+// Mirrors UpdateSeasonRenewalRequestDTO. The server supplies the earliest allowed start.
+export function makeSeasonRenewalSchema(earliestStart: string) {
+  return z.object({
+    seasonId: z.number().int().positive(),
+    revision: z.number().int().nonnegative(),
+    startsOn: z.iso.date("Escolha uma data válida").refine(
+      (date) => date >= earliestStart, "Escolha um início disponível",
+    ),
+    endsOn: z.iso.date("Escolha uma data válida"),
+  }).refine(({ startsOn, endsOn }) => endsOn >= startsOn, {
+    path: ["endsOn"],
+    message: "O fim deve ser no início ou depois dele",
+  })
+}
+
+export type UpdateSeasonRenewalValues = z.infer<ReturnType<typeof makeSeasonRenewalSchema>>
 
 // Client only: destructive actions ask for the pelada's name, typed as it is shown (surrounding spaces ignored)
 function typedName(peladaName: string) {
@@ -100,3 +150,115 @@ export const playerStarsSchema = z.object({
   stars: z.number().int().min(1, "Mínimo de 1 estrela").max(5, "Máximo de 5 estrelas"),
 })
 export type PlayerStarsValues = z.infer<typeof playerStarsSchema>
+
+const seasonPeriodSchema = z.object({
+  id: z.number().int().positive(),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+})
+
+export const peladaSeasonCatalogSchema = z.object({
+  defaultSeason: seasonPeriodSchema.nullable(),
+  interseason: z.boolean(),
+  seasons: z.array(seasonPeriodSchema),
+  hasMore: z.boolean(),
+})
+
+export const peladaAwardsSchema = z.object({
+  totalCategories: z.number().int().nonnegative(),
+  totalAwardsDistributed: z.number().int().nonnegative(),
+  categories: z.array(z.object({
+    type: z.enum(AWARD_TYPES),
+    name: z.string(),
+    description: z.string(),
+    topWinners: z.array(z.object({
+      userId: z.number().int().positive(),
+      username: z.string(),
+      userImage: z.string().nullable(),
+      count: z.number().int().nonnegative(),
+      attendancePercentage: z.number().int().min(0).max(100).optional(),
+    })),
+  })),
+})
+
+const monthlySeasonRecordSchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  count: z.number().int().nonnegative(),
+})
+
+export const lancesSettingsSchema = z.object({
+  autoPublish: z.boolean(),
+  notifyMembers: z.boolean(),
+})
+
+export const defaultLancesCrop = { x: 50, y: 50, zoom: 100 }
+
+const lancesCropSchema = z.object({
+  x: z.number().int().min(0).max(100),
+  y: z.number().int().min(0).max(100),
+  zoom: z.number().int().min(100).max(300),
+})
+
+const lancesTitleSchema = z.string()
+  .max(32, "O título deve ter até 32 caracteres")
+  .regex(/^[^\p{Cc}]*$/u, "O título deve ter apenas caracteres de texto")
+
+export const lancesAppearanceSchema = lancesCropSchema.extend({
+  title: lancesTitleSchema,
+  source: z.enum(["KEEP", "REMOVE", "GALLERY", "UPLOAD"]),
+  dailyId: z.number().int().positive().nullable(),
+})
+
+export type LancesAppearanceValues = z.infer<typeof lancesAppearanceSchema>
+
+const lancesPhotoSchema = lancesCropSchema.extend({ image: z.string().min(1) })
+
+export const lancesHighlightPhotoSchema = lancesCropSchema.extend({
+  awardType: z.enum(AWARD_TYPES),
+  userId: z.number().int().positive(),
+  dailyId: z.number().int().positive().nullable(),
+  image: z.string().regex(/^[A-Za-z0-9._-]{1,255}$/).nullable(),
+}).refine(({ dailyId, image }) => (dailyId === null) === (image === null), {
+  path: ["image"],
+  message: "Informe a sessão e a foto juntas",
+})
+
+export type LancesHighlightPhotoValues = z.infer<typeof lancesHighlightPhotoSchema>
+
+export const lancesEditionSchema = z.object({
+  seasonId: z.number().int().positive(),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+  publishedAt: z.iso.datetime().nullable(),
+  title: lancesTitleSchema.nullable(),
+  cover: lancesPhotoSchema.nullable(),
+})
+
+export const lancesEditionPageSchema = z.object({
+  editions: z.array(lancesEditionSchema),
+  hasMore: z.boolean(),
+})
+
+export const peladaSeasonSummarySchema = lancesEditionSchema.extend({
+  sessions: z.number().int().nonnegative(),
+  matches: z.number().int().nonnegative(),
+  goals: z.number().int().nonnegative(),
+  goalRecords: z.array(monthlySeasonRecordSchema),
+  playerRecords: z.array(monthlySeasonRecordSchema.extend({ count: z.number().int().positive() })),
+  awards: z.array(z.object({
+    type: z.enum(AWARD_TYPES),
+    winners: z.array(z.object({
+      userId: z.number().int().positive().nullable(),
+      username: z.string(),
+      count: z.number().int().positive(),
+      attendancePercentage: z.number().int().min(0).max(100).nullable(),
+      profileImage: z.string().min(1).nullable(),
+      photo: lancesPhotoSchema.nullable(),
+      photoUnavailable: z.boolean(),
+      playmaker: z.object({
+        goals: z.number().int().nonnegative(),
+        assists: z.number().int().nonnegative(),
+      }).optional(),
+    })),
+  })),
+})

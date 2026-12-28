@@ -3,6 +3,10 @@ package com.futspring.backend.domain.daily.results;
 import com.futspring.backend.domain.daily.dto.DailyDetailDTO.MatchDTO;
 import com.futspring.backend.domain.daily.dto.MatchResultDTO;
 import com.futspring.backend.domain.daily.Daily;
+import com.futspring.backend.domain.daily.DailyService;
+import com.futspring.backend.domain.daily.dto.DailyDetailDTO.AutomaticAwardDTO;
+import com.futspring.backend.domain.pelada.award.AwardType;
+import com.futspring.backend.domain.stats.model.UserDailyStatsRepository;
 import com.futspring.backend.domain.daily.DailyStatus;
 import com.futspring.backend.domain.daily.team.Team;
 import com.futspring.backend.domain.daily.DailyRepository;
@@ -24,6 +28,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,6 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DailyResultsQueryCountTest extends BaseIntegrationTest {
 
     @Autowired DailyResultsService resultsService;
+    @Autowired DailyService dailyService;
+    @Autowired UserDailyStatsRepository statsRepository;
     @Autowired DailyFinalizeService finalizeService;
     @Autowired DailyRepository dailyRepository;
     @Autowired TeamRepository teamRepository;
@@ -93,6 +100,48 @@ class DailyResultsQueryCountTest extends BaseIntegrationTest {
         long create = queryCounter.reads(() -> ids.addAll(submit(s, results(s, count, null, 1))));
         long edit = queryCounter.reads(() -> submit(s, results(s, count, ids, 2)));
         return List.of(create, edit);
+    }
+
+    @Test
+    void highlightsKeepTiesAndReprocessingKeepsSingleRowsAndRecordedChoices() {
+        pelada.setAwardMask(AwardType.maskOf(List.of(AwardType.values())));
+        Session s = session();
+        Long dailyId = s.daily().getId();
+        Long left = s.team1().getPlayers().iterator().next().getId();
+        Long right = s.team2().getPlayers().iterator().next().getId();
+        assertThat(dailyService.getDailyDetail(dailyId, admin.getEmail()).automaticAwards())
+                .allSatisfy(highlight -> {
+                    assertThat(highlight.winnerIds()).isEmpty();
+                    assertThat(highlight.score()).isZero();
+                });
+
+        var scoring = List.of(new MatchResultDTO.PlayerStatInputDTO(left, 1, 1),
+                new MatchResultDTO.PlayerStatInputDTO(right, 1, 1));
+        long matchId = submit(s, List.of(new MatchResultDTO(null, s.team1().getId(), s.team2().getId(), 2, 2, scoring))).getFirst();
+        List<Long> tied = Stream.of(left, right).sorted().toList();
+        var live = dailyService.getDailyDetail(dailyId, admin.getEmail());
+        assertThat(live.automaticAwards()).containsExactly(
+                new AutomaticAwardDTO(AwardType.ARTILHEIRO, 1, tied),
+                new AutomaticAwardDTO(AwardType.GARCOM, 1, tied),
+                new AutomaticAwardDTO(AwardType.PLAYMAKER, 2, tied));
+
+        finalizeService.finalizeDaily(dailyId, List.of(left, left), List.of(right), admin.getEmail());
+        finalizeService.finalizeDaily(dailyId, List.of(left), List.of(right), admin.getEmail());
+        var finished = dailyService.getDailyDetail(dailyId, admin.getEmail());
+        assertThat(finished.automaticAwards()).isEqualTo(live.automaticAwards());
+        assertThat(finished.award().puskasWinnerIds()).containsExactly(left);
+        assertThat(finished.award().wiltballWinnerIds()).containsExactly(right);
+        assertThat(finished.award().artilheiroWinnerIds()).containsExactlyInAnyOrder(left, right);
+        assertThat(finished.award().garcomWinnerIds()).containsExactlyInAnyOrder(left, right);
+        assertThat(statsRepository.findByDaily(s.daily())).hasSize(4);
+
+        submit(s, List.of(new MatchResultDTO(matchId, s.team1().getId(), s.team2().getId(), 1, 0,
+                List.of(new MatchResultDTO.PlayerStatInputDTO(left, 1, 0)))));
+        var edited = dailyService.getDailyDetail(dailyId, admin.getEmail());
+        assertThat(edited.automaticAwards()).contains(new AutomaticAwardDTO(AwardType.PLAYMAKER, 1, List.of(left)));
+        assertThat(edited.award().puskasWinnerIds()).containsExactly(left);
+        assertThat(edited.award().wiltballWinnerIds()).containsExactly(right);
+        assertThat(statsRepository.findByDaily(s.daily())).hasSize(4);
     }
 
     @Test

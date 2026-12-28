@@ -29,10 +29,13 @@ import com.futspring.backend.domain.subscription.SubscriptionGuard;
 import com.futspring.backend.domain.pelada.member.PeladaMensalistaRepository;
 import com.futspring.backend.domain.pelada.member.PeladaPlayerStarsRepository;
 import com.futspring.backend.domain.pelada.PeladaRepository;
+import com.futspring.backend.domain.pelada.PeladaSeasonAssignmentService;
 import com.futspring.backend.shared.exception.AppException;
 import com.futspring.backend.shared.helper.PeladaAccessHelper;
 import com.futspring.backend.shared.helper.UserAuthenticationHelper;
 import com.futspring.backend.domain.stats.AggregateRebuildService;
+import com.futspring.backend.domain.stats.AwardScores;
+import com.futspring.backend.domain.pelada.award.AwardType;
 import com.futspring.backend.domain.stats.model.DailyAwardRepository;
 import com.futspring.backend.domain.stats.model.UserDailyStatsRepository;
 import com.futspring.backend.domain.user.User;
@@ -75,21 +78,17 @@ public class DailyService {
     private final NotificationRepository notificationRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final SubscriptionGuard subscriptionGuard;
+    private final PeladaSeasonAssignmentService seasonAssignment;
 
     @Transactional
     public DailyListItemDTO createDaily(Long peladaId, CreateDailyRequestDTO request, String currentUserEmail) {
         User caller = userAuthHelper.getAuthenticatedUser(currentUserEmail);
-        Pelada pelada = findPelada(peladaId);
+        Pelada pelada = peladaRepository.findByIdForUpdate(peladaId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
         accessHelper.requireAdmin(pelada, caller);
         subscriptionGuard.requireWritable(pelada);
 
-        Daily daily = Daily.builder()
-                .pelada(pelada)
-                .dailyDate(request.dailyDate())
-                .dailyTime(request.dailyTime())
-                .build();
-
-        Daily saved = dailyRepository.save(daily);
+        Daily saved = dailyRepository.save(seasonAssignment.prepareDaily(pelada, request.dailyDate(), request.dailyTime()));
         eventPublisher.publishEvent(new DailyCreatedEvent(saved, caller));
         return dailyListItemAssembler.toNewListItem(saved, caller);
     }
@@ -144,6 +143,8 @@ public class DailyService {
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
         // under the pelada lock, which subscription changes take too
         subscriptionGuard.requireWritable(pelada);
+        dailyRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Sessão não encontrada"));
         financePreservation.detachDaily(daily, caller);
         Set<User> affected = deleteDailyData(daily);
         aggregateRebuildService.rebuild(pelada, affected);
@@ -297,6 +298,7 @@ public class DailyService {
                 .playerStats(playerStats)
                 .leagueTable(leagueTable)
                 .award(award)
+                .automaticAwards(automaticAwards(daily, teamDTOs, matchDTOs, playerStats))
                 .peladaId(pelada.getId())
                 .peladaName(pelada.getName())
                 .creatorId(pelada.getCreator() != null ? pelada.getCreator().getId() : null)
@@ -317,6 +319,29 @@ public class DailyService {
     private Pelada findPelada(Long id) {
         return peladaRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Pelada não encontrada"));
+    }
+
+    private static List<DailyDetailDTO.AutomaticAwardDTO> automaticAwards(
+            Daily daily, List<TeamDTO> teams, List<MatchDTO> matches, List<UserDailyStatsDTO> stats) {
+        List<AwardType> enabled = daily.getPelada().enabledAwards();
+        Map<Long, AwardScores> scores = new HashMap<>();
+        if (daily.getStatus() == DailyStatus.IN_COURSE) {
+            teams.forEach(team -> team.players().forEach(player ->
+                    scores.put(player.id(), AwardScores.contributions(0, 0))));
+            matches.forEach(match -> match.playerStats().forEach(row ->
+                    scores.computeIfPresent(row.userId(), (id, score) ->
+                            score.plusContributions(AwardScores.contributions(row.goals(), row.assists())))));
+        } else if (daily.getStatus() == DailyStatus.FINISHED) {
+            stats.forEach(row -> scores.put(row.userId(), AwardScores.contributions(row.goals(), row.assists())));
+        } else {
+            return List.of();
+        }
+        return AwardScores.SESSION_AUTOMATIC.stream().filter(enabled::contains).map(type -> {
+            List<Long> leaders = AwardScores.leaders(scores.keySet(), id -> scores.get(id).score(type))
+                    .stream().sorted().toList();
+            long score = leaders.isEmpty() ? 0 : scores.get(leaders.getFirst()).score(type);
+            return new DailyDetailDTO.AutomaticAwardDTO(type, score, leaders);
+        }).toList();
     }
 
     private Daily findDaily(Long id) {

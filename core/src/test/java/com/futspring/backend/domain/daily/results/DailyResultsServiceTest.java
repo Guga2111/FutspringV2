@@ -144,7 +144,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_success_returnsMatchDTOs() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
 
         Match savedMatch = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
@@ -169,7 +169,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_matchIdFromAnotherDaily_throwsNotFoundAndChangesNothing() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
         // match 999 exists, but in another pelada's daily: it is not among this session's matches
         when(matchRepository.findByDaily(inCourseDaily)).thenReturn(List.of());
@@ -190,7 +190,7 @@ class DailyResultsServiceTest {
     void submitResults_statsForPlayerOutsideTheMatch_throwsBadRequest() {
         User stranger = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(9L).email("x@example.com").username("x").password("hash").build();
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
 
         MatchResultDTO result = new MatchResultDTO(null, 1L, 2L, 1, 0, List.of(new MatchResultDTO.PlayerStatInputDTO(stranger.getId(), 1, 0)));
@@ -204,7 +204,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_sameTeamTwice_throwsBadRequest() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
 
         MatchResultDTO result = new MatchResultDTO(null, 1L, 1L, 0, 0, null);
@@ -222,7 +222,7 @@ class DailyResultsServiceTest {
         attendance.confirm(inCourseDaily, benched);
 
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2, team3));
         Match savedMatch = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
                 .team1Score(1).team2Score(0).winner(team1).build();
@@ -250,7 +250,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_callerNotAdmin_throwsForbidden() {
         when(userAuthHelper.getAuthenticatedUser("member@example.com")).thenReturn(member);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
 
         assertThatThrownBy(() -> resultsService.submitResults(100L, List.of(), "member@example.com"))
                 .isInstanceOf(AppException.class)
@@ -270,7 +270,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_dailyNotFound_throwsNotFound() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(999L)).thenReturn(Optional.empty());
+        when(dailyRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> resultsService.submitResults(999L, List.of(), "admin@example.com"))
                 .isInstanceOf(AppException.class)
@@ -281,7 +281,7 @@ class DailyResultsServiceTest {
     void submitResults_invalidStatus_throwsBadRequest() {
         inCourseDaily.setStatus(DailyStatus.SCHEDULED);
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
 
         assertThatThrownBy(() -> resultsService.submitResults(100L, List.of(), "admin@example.com"))
                 .isInstanceOf(AppException.class)
@@ -291,7 +291,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_invalidTeamIds_throwsBadRequest() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
 
         MatchResultDTO result = new MatchResultDTO(null, 99L, 2L, 1, 0, null); // unknown team
@@ -306,7 +306,7 @@ class DailyResultsServiceTest {
     @Test
     void finalizeDaily_callerNotAdmin_throwsForbidden() {
         when(userAuthHelper.getAuthenticatedUser("member@example.com")).thenReturn(member);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
 
         assertThatThrownBy(() -> finalizeService.finalizeDaily(100L, null, null, "member@example.com"))
                 .isInstanceOf(AppException.class)
@@ -326,7 +326,7 @@ class DailyResultsServiceTest {
     @Test
     void finalizeDaily_dailyNotFound_throwsNotFound() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(999L)).thenReturn(Optional.empty());
+        when(dailyRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> finalizeService.finalizeDaily(999L, null, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
@@ -337,7 +337,7 @@ class DailyResultsServiceTest {
     void finalizeDaily_invalidStatus_throwsBadRequest() {
         inCourseDaily.setStatus(DailyStatus.SCHEDULED);
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
 
         assertThatThrownBy(() -> finalizeService.finalizeDaily(100L, null, null, "admin@example.com"))
                 .isInstanceOf(AppException.class)
@@ -347,7 +347,7 @@ class DailyResultsServiceTest {
     @Test
     void finalizeDaily_noMatches_throwsBadRequest() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(matchRepository.findByDaily(inCourseDaily)).thenReturn(Collections.emptyList());
 
         assertThatThrownBy(() -> finalizeService.finalizeDaily(100L, null, null, "admin@example.com"))
@@ -358,7 +358,7 @@ class DailyResultsServiceTest {
     @Test
     void finalizeDaily_invalidPuskasWinner_throwsBadRequest() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         Match match = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
                 .team1Score(1).team2Score(0).winner(team1).build();
         when(matchRepository.findByDaily(inCourseDaily)).thenReturn(List.of(match));
@@ -372,7 +372,7 @@ class DailyResultsServiceTest {
     @Test
     void finalizeDaily_success_marksFinishedAndSavesStats() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
 
         Match match = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
                 .team1Score(2).team2Score(0).winner(team1).build();
@@ -407,7 +407,7 @@ class DailyResultsServiceTest {
         User bench = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(3L).email("bench@example.com").username("bench").password("hash").build();
         attendance.confirm(inCourseDaily, admin, bench);
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
 
         Match match = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
                 .team1Score(0).team2Score(1).winner(team2).build();
@@ -452,7 +452,7 @@ class DailyResultsServiceTest {
         inCourseDaily.setStatus(DailyStatus.FINISHED);
         inCourseDaily.setFinished(true);
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         Match match = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
                 .team1Score(1).team2Score(0).winner(team1).build();
         when(matchRepository.findByDaily(inCourseDaily)).thenReturn(List.of(match));
@@ -471,7 +471,7 @@ class DailyResultsServiceTest {
         User bench = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(3L).email("bench@example.com").username("bench").password("hash").build();
         attendance.confirm(inCourseDaily, bench);
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         Match match = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
                 .team1Score(1).team2Score(0).winner(team1).build();
         when(matchRepository.findByDaily(inCourseDaily)).thenReturn(List.of(match));
@@ -487,7 +487,7 @@ class DailyResultsServiceTest {
     void finalizeDaily_again_rebuildsPlayersOfThePreviousFinalize() {
         User former = User.builder().emailVerifiedAt(java.time.Instant.EPOCH).id(4L).email("former@example.com").username("former").password("hash").build();
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         Match match = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2)
                 .team1Score(1).team2Score(0).winner(team1).build();
         when(matchRepository.findByDaily(inCourseDaily)).thenReturn(List.of(match));
@@ -524,7 +524,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_savedMatchLeftOut_isDeleted() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
 
         Match kept = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2).team1Score(0).team2Score(0).build();
@@ -551,7 +551,7 @@ class DailyResultsServiceTest {
     @Test
     void submitResults_sameMatchIdTwice_throwsBadRequest() {
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
         Match existing = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2).build();
         when(matchRepository.findByDaily(inCourseDaily)).thenReturn(List.of(existing));
@@ -568,7 +568,7 @@ class DailyResultsServiceTest {
         inCourseDaily.setStatus(DailyStatus.FINISHED);
         inCourseDaily.setFinished(true);
         when(userAuthHelper.getAuthenticatedUser("admin@example.com")).thenReturn(admin);
-        when(dailyRepository.findById(100L)).thenReturn(Optional.of(inCourseDaily));
+        when(dailyRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(inCourseDaily));
         when(teamRepository.findByDailyWithPlayers(inCourseDaily)).thenReturn(List.of(team1, team2));
 
         Match match = Match.builder().id(50L).daily(inCourseDaily).team1(team1).team2(team2).team1Score(1).team2Score(0).build();
